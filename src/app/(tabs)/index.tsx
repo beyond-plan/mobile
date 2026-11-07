@@ -1,30 +1,17 @@
-import { Link, useTheme } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 
-// Foundation placeholder. The approved Home design is built after F8.
-export default function HomePlaceholder() {
-  const { colors } = useTheme();
+import { homeFixture } from '@/__fixtures__/home';
+import { HomeScreen } from '@/features/home/HomeScreen';
 
+// Display-only Home with SAMPLE fixture data until F7 wires real data.
+export default function HomeRoute() {
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <Text style={{ color: colors.text }}>VORA</Text>
-
-      {/* Temporary F5 spike entry point (web and Expo Go). Removed in F8. */}
-      <Link href="/nativewind-spike" style={[styles.link, { color: colors.primary }]}>
-        Open NativeWind spike
-      </Link>
-    </View>
+    <HomeScreen
+      {...homeFixture}
+      onOpenItinerary={(tripId) =>
+        // withAnchor puts the Trips list (the Trips stack anchor) beneath the itinerary.
+        router.push({ pathname: '/trips/[tripId]/itinerary', params: { tripId } }, { withAnchor: true })
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  link: {
-    marginTop: 24,
-    paddingVertical: 12,
-  },
-});

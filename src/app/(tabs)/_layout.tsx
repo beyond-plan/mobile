@@ -1,16 +1,15 @@
-import { Tabs } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 
-import { useClientOnlyValue } from '@/hooks/useClientOnlyValue';
+import { AppTabBar } from '@/components/navigation/AppTabBar';
 
-// Temporary single-tab shell. F8 replaces this with Home, Trips, Budget and Profile.
+/** Phase 1 four-tab shell: Home / Trips / Budget / Profile. Explore is deferred. */
 export default function TabLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        // Disable the static render of the header on web to prevent a hydration error.
-        headerShown: useClientOnlyValue(false, true),
-      }}>
+    <Tabs tabBar={(props) => <AppTabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
+      <Tabs.Screen name="trips" options={{ title: 'Trips' }} />
+      <Tabs.Screen name="budget" options={{ title: 'Budget' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
     </Tabs>
   );
 }

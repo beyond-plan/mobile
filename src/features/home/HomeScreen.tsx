@@ -1,0 +1,216 @@
+import { View } from 'react-native';
+
+import {
+  AppText,
+  Card,
+  Divider,
+  Icon,
+  IconButton,
+  MissingImageArea,
+  ProgressRing,
+  Screen,
+  ScreenHeader,
+  SectionHeader,
+  ShortcutTile,
+  StatusPill,
+  TitleBlock,
+} from '@/components/ui';
+import {
+  ArrowRight,
+  Bell,
+  CalendarDays,
+  ChartNoAxesColumnIncreasing,
+  ChevronRight,
+  ContactRound,
+  Plane,
+  UsersRound,
+} from '@/components/ui/icons';
+import { formatMoney, percentFloor } from '@/lib/money';
+import { provisional } from '@/theme/provisional';
+import { spacing } from '@/theme/tokens';
+
+/** Status pill treatment chosen by the data source (status rules are defined in F7). */
+export type StatusDisplay = { label: string; tone: 'emphasis' | 'muted' };
+
+export type HomeTrip = {
+  id: string;
+  destination: string;
+  /** Display string, e.g. "Jun 10 – Jun 20" (date formatting is owned by the data layer). */
+  dateRange: string;
+  status: StatusDisplay;
+};
+
+export type HomeNextTrip = {
+  id: string;
+  destination: string;
+  dateRange: string;
+  /** Display string, e.g. "10 Days". */
+  durationLabel: string;
+};
+
+export type HomeScreenProps = {
+  /** Locale for money formatting. */
+  locale: string;
+  greetingName: string;
+  upcomingTripCount: number;
+  nextTrip: HomeNextTrip | null;
+  trips: readonly HomeTrip[];
+  /** Global Travel Budget: spent / total (Actual ÷ Allocated), per the approved Home reference. */
+  globalBudget: { actualMinor: number; allocatedMinor: number; currency: string } | null;
+  /** Opens the Next Trip's itinerary. The only wired Home control in this scope. */
+  onOpenItinerary?: (tripId: string) => void;
+};
+
+/**
+ * Home (display-only). Layout follows docs/design/mobile/references/01-home/approved-home.png.
+ * Controls whose destinations are out of scope render as presentational elements (no role/action):
+ * notifications, Next Trip arrow, trip rows, Plan a Trip, Expenses, Documents, View All.
+ * Empty states (no next trip, no trips, no budget) are undesigned: the section is omitted.
+ */
+export function HomeScreen({
+  locale,
+  greetingName,
+  upcomingTripCount,
+  nextTrip,
+  trips,
+  globalBudget,
+  onOpenItinerary,
+}: HomeScreenProps) {
+  return (
+    <Screen
+      testID="home-screen"
+      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" />} />}>
+      <TitleBlock
+        title={`Hi ${greetingName},`}
+        subtitle={
+          <>
+            You have{' '}
+            <AppText variant="body" tone="ivory">
+              {upcomingTripCount}
+            </AppText>{' '}
+            upcoming {upcomingTripCount === 1 ? 'trip' : 'trips'}.
+          </>
+        }
+      />
+
+      {nextTrip ? <NextTripCard trip={nextTrip} /> : null}
+
+      <View className="flex-row" style={{ gap: provisional.shortcutTile.gap }}>
+        <ShortcutTile icon={Plane} title="Plan a Trip" helper="Create a new trip" testID="shortcut-plan" />
+        <ShortcutTile
+          icon={CalendarDays}
+          title="Itinerary"
+          helper="View & manage"
+          testID="shortcut-itinerary"
+          onPress={nextTrip && onOpenItinerary ? () => onOpenItinerary(nextTrip.id) : undefined}
+        />
+        <ShortcutTile icon={UsersRound} title="Expenses" helper="Split & settle" testID="shortcut-expenses" />
+        <ShortcutTile icon={ContactRound} title="Documents" helper="Visas, tickets & more" testID="shortcut-documents" />
+      </View>
+
+      {trips.length > 0 ? (
+        <View style={{ gap: spacing.grid }}>
+          <SectionHeader title="Your Trips" actionLabel="View All" />
+          {trips.map((t) => (
+            <HomeTripRow key={t.id} trip={t} />
+          ))}
+        </View>
+      ) : null}
+
+      {globalBudget ? <GlobalBudgetCard locale={locale} {...globalBudget} /> : null}
+    </Screen>
+  );
+}
+
+function NextTripCard({ trip }: { trip: HomeNextTrip }) {
+  return (
+    <View
+      testID="next-trip-card"
+      className="overflow-hidden rounded-card"
+      style={{ height: provisional.heroCardHeight }}>
+      <MissingImageArea
+        description={`${trip.destination} destination photo`}
+        testID="next-trip-photo-missing"
+        className="absolute inset-0"
+      />
+      <View className="flex-1 justify-end" style={{ padding: provisional.cardPadding, gap: spacing.grid }}>
+        <StatusPill label="Next Trip" tone="emphasis" />
+        <AppText variant="heroHeading">{trip.destination}</AppText>
+        <View className="flex-row items-center justify-between">
+          <View className="flex-1 flex-row items-center" style={{ gap: spacing.grid }}>
+            <Icon icon={CalendarDays} size={provisional.icon.smallSize} />
+            <AppText variant="label">
+              {trip.dateRange} · {trip.durationLabel}
+            </AppText>
+          </View>
+          <IconButton icon={ArrowRight} variant="ivory" accessibilityLabel={`${trip.destination} trip details`} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function HomeTripRow({ trip }: { trip: HomeTrip }) {
+  return (
+    <Card surface="dark" testID={`home-trip-${trip.id}`}>
+      <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+        <MissingImageArea
+          description={`${trip.destination} thumbnail`}
+          testID={`home-trip-thumb-missing-${trip.id}`}
+          className="rounded-xl"
+          style={{ width: provisional.iconWellLarge, height: provisional.iconWellLarge }}
+        />
+        <View className="flex-1">
+          <AppText variant="cardHeading">{trip.destination}</AppText>
+          <AppText variant="label">{trip.dateRange}</AppText>
+        </View>
+        <StatusPill label={trip.status.label} tone={trip.status.tone} />
+        <Icon icon={ChevronRight} />
+      </View>
+    </Card>
+  );
+}
+
+function GlobalBudgetCard({
+  locale,
+  actualMinor,
+  allocatedMinor,
+  currency,
+}: {
+  locale: string;
+  actualMinor: number;
+  allocatedMinor: number;
+  currency: string;
+}) {
+  const pct = percentFloor(actualMinor, allocatedMinor);
+  const spent = formatMoney(actualMinor, currency, locale);
+  const total = formatMoney(allocatedMinor, currency, locale);
+  return (
+    <Card surface="ivory" testID="global-budget-card">
+      <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+        <Icon icon={ChartNoAxesColumnIncreasing} tone="darkText" />
+        <View className="flex-1">
+          <AppText variant="label" tone="dark">
+            <AppText variant="labelEmphasis" tone="dark">
+              Travel Budget
+            </AppText>{' '}
+            (All Trips)
+          </AppText>
+          <AppText variant="figure" tone="dark">
+            {spent}{' '}
+            <AppText variant="label" tone="dark">
+              / {total}
+            </AppText>
+          </AppText>
+        </View>
+        <Divider orientation="vertical" surface="onIvory" />
+        <ProgressRing
+          value={allocatedMinor > 0 ? actualMinor / allocatedMinor : 0}
+          label={`${pct}%`}
+          caption="Spent"
+          accessibilityLabel={`Travel budget, all trips: ${spent} spent of ${total}, ${pct} percent`}
+        />
+      </View>
+    </Card>
+  );
+}

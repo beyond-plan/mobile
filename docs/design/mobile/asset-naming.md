@@ -12,4 +12,5 @@ Examples: `references/01-home/approved-home.png`, `references/03-itinerary/appro
 - Use descriptive lowercase kebab-case names for documented components and screen specs. Use exact Lucide component names for icons.
 - No VORA logo/vector asset is supplied. The wordmark is shown in the screenshot; do not invent a standalone brand asset.
 - Trip destination photography shown inside references has no separately supplied image asset/provenance. Do not extract or substitute it without approval and usage rights.
-- Missing Trip Overview source is explicitly recorded in `references/02-trip-overview/MISSING-REFERENCE.md`.
+- The approved Trip Overview screenshot is preserved at `references/02-trip-overview/approved-trip-overview.png`; its separate hero photo asset is still unavailable.
+

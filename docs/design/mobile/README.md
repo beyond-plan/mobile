@@ -4,43 +4,35 @@ Claude Code entry point: read this file first, then `CLAUDE.md`, `design-tokens.
 
 ## Source of truth
 
-The three images in `references/` are the supplied approved visual references. They are preserved PNG originals copied byte-for-byte from the current conversation attachments. They are the source for visible hierarchy, composition, and component appearance. Written tokens and explicit product decisions define their exact values. Flag conflicts rather than silently resolving them.
+The four images in `references/` are the supplied approved visual references. They are preserved PNG originals copied byte-for-byte from conversation attachments. They are the source for visible hierarchy, composition, and component appearance. Written tokens and explicit product decisions define exact values. Flag conflicts rather than silently resolving them.
 
 | Screen | Reference | Source dimensions | Status |
 |---|---|---:|---|
-| Home | `references/01-home/approved-home.png` | 768 × 1536 px | Approved reference supplied in this conversation |
-| Itinerary | `references/03-itinerary/approved-itinerary.png` | 887 × 1774 px | Approved reference supplied in this conversation |
-| Budget | `references/04-budget/approved-budget.png` | 887 × 1774 px | Approved reference supplied in this conversation |
-| Trip Overview | `references/02-trip-overview/MISSING-REFERENCE.md` | — | Screenshot not supplied; do not fabricate |
+| Home | `references/01-home/approved-home.png` | 768 × 1536 px | Approved reference supplied in conversation |
+| Trip Overview | `references/02-trip-overview/approved-trip-overview.png` | $dims | Approved reference supplied 2026-11-08; screen implementation not started |
+| Itinerary | `references/03-itinerary/approved-itinerary.png` | 887 × 1774 px | Approved reference supplied in conversation |
+| Budget | `references/04-budget/approved-budget.png` | 887 × 1774 px | Approved reference supplied in conversation |
 
-No image has been upscaled or redrawn. Source images lack reliable pixel-density metadata; do not call them 3× exports. Request original design-tool exports if true 3× assets or exact measurements are needed. Original conversation attachment filenames are recorded in `references/README.md`.
+No image has been upscaled or redrawn. Source images lack reliable 3× density metadata; do not call them 3× exports. Request original design-tool exports if true 3× assets or exact measurements are needed.
 
 ## Product decisions
 
 - Dark-only matte VORA palette and typography are frozen. See `design-tokens.json` and `design-tokens.md`.
 - Reference canvas: 393 × 852 dp; responsive, not a fixed device constraint. 20 dp horizontal margin, 8 dp spacing grid, 18 dp standard card radius, minimum 48 dp touch targets.
-- Phase 1 bottom navigation is exactly Home / Trips / Budget / Profile. Explore is deferred. The five-tab bars visible in Itinerary and Budget screenshots are historical visual references; do not implement Explore or change product scope. Home shows the approved four-tab Phase 1 navigation.
+- Phase 1 global bottom navigation is exactly Home / Trips / Budget / Profile. Explore is deferred. Explore appears in the supplied screen references; do not implement it in the global Phase 1 bar. The Trip Overview screenshot also shows a separate five-item in-trip selector; see its screen spec and do not conflate it with global navigation.
 - No gradients, glassmorphism, decorative artwork, default shadows, unapproved colors, or invented VORA logo assets.
-- Use Lucide outline icons. Exact mappings are in `icon-mapping.md`; confirm installed package availability before coding, and do not add dependencies as part of this handoff.
+- Use Lucide outline icons. Exact mappings are in `icon-mapping.md`; verify package exports before coding and do not add dependencies as part of this handoff.
 
 ## Files
 
 - `design-tokens.json`, `design-tokens.md`: approved visual tokens and limits.
 - `component-inventory.md`, `components/component-specifications.md`: reusable component contracts.
 - `icon-mapping.md`: Lucide icon registry and notes about screenshot imagery.
-- `screens/`: screen content and layout specifications, including the missing Trip Overview note.
+- `screens/`: screen content and layout specifications for all four screens.
 - `interaction-navigation.md`: navigation, behavior, and unresolved decisions.
 - `asset-naming.md`: asset naming and provenance rules.
 - `accessibility-responsive.md`: accessibility and responsive constraints.
 - `references/`: original screenshots and provenance.
+- `STATUS.md`: implementation status and known limitations.
 
-This is a design handoff only. It does not authorize F6 implementation or change application source/dependencies.
-
-## Platform verification status
-
-- **Web:** Home, Itinerary, Budget and the F6 component gallery have been rendered and checked in a browser (Expo web dev server and static export).
-- **Android:** the app builds (Android bundle exports successfully), but it has **not been rendered or visually verified on a device or emulator**. Do not treat web results or a successful build as evidence of Android visual correctness; verify on Expo Go or a local emulator at a later integrated milestone (no EAS builds for routine testing).
-- **iOS:** not tested.
-
-Current implementation status and limitations are recorded in [STATUS.md](STATUS.md).
-
+This design handoff does not itself authorize a new implementation milestone. Follow the repository `CLAUDE.md` approval gates.

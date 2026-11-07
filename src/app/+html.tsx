@@ -1,6 +1,8 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { ReactNode } from 'react';
 
+import { colors } from '@/theme/tokens';
+
 // This file is web-only and used to configure the root HTML for every
 // web page during static rendering.
 // The contents of this function only run in Node.js environments and
@@ -38,5 +40,5 @@ export default function Root({ children }: { children: ReactNode }) {
 // VORA is dark-theme only: approved background token.
 const background = `
 body {
-  background-color: #0D0D0D;
+  background-color: ${colors.background};
 }`;

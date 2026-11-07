@@ -1,8 +1,16 @@
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
+import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { useFonts } from 'expo-font';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
+
+import { navigationTheme } from '@/theme/navigation';
+import { fonts } from '@/theme/tokens';
 
 import '../../global.css';
 
@@ -19,9 +27,13 @@ export const unstable_settings = {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  // Template font kept until F6 replaces it with Manrope and Inter.
+  // Only the approved weights: Manrope 600/700, Inter 400/500/600.
   const [loaded, error] = useFonts({
-    SpaceMono: require('../../assets/fonts/SpaceMono-Regular.ttf'),
+    [fonts.manropeSemiBold]: Manrope_600SemiBold,
+    [fonts.manropeBold]: Manrope_700Bold,
+    [fonts.interRegular]: Inter_400Regular,
+    [fonts.interMedium]: Inter_500Medium,
+    [fonts.interSemiBold]: Inter_600SemiBold,
   });
 
   // Expo Router uses Error Boundaries to catch errors in the navigation tree.
@@ -43,9 +55,8 @@ export default function RootLayout() {
 }
 
 function RootLayoutNav() {
-  // VORA is dark-theme only. Approved tokens replace this theme in F6.
   return (
-    <ThemeProvider value={DarkTheme}>
+    <ThemeProvider value={navigationTheme}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>

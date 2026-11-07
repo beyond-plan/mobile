@@ -1,10 +1,12 @@
 import type { ExpoConfig } from 'expo/config';
 
+import tokens from './src/theme/tokens.json';
+
 // Android package and iOS bundle identifier. Override with APP_BUNDLE_ID.
 const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.vora.travel';
 
-// Approved VORA background (dark-theme only). Mirrors `background` in src/theme/tokens.ts (F6).
-const BACKGROUND = '#0D0D0D';
+// Approved VORA background (dark-theme only), from the single token source.
+const BACKGROUND = tokens.colors.background;
 
 const config: ExpoConfig = {
   name: 'VORA',

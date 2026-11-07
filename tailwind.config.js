@@ -1,3 +1,7 @@
+const tokens = require('./src/theme/tokens.json');
+
+const px = (n) => `${n}px`;
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
@@ -7,8 +11,34 @@ module.exports = {
   // is type 'media'") thrown when stylesheets are injected into <head> in dev.
   darkMode: 'class',
   theme: {
-    // Approved VORA tokens are added in F6 (from src/theme/tokens.ts).
-    extend: {},
+    // Replaces Tailwind's default palette: only the eight approved VORA colours exist as classes.
+    colors: {
+      transparent: 'transparent',
+      background: tokens.colors.background,
+      card: tokens.colors.card,
+      'ivory-primary': tokens.colors.ivoryPrimary,
+      'ivory-secondary': tokens.colors.ivorySecondary,
+      white: tokens.colors.white,
+      dark: tokens.colors.darkText,
+      secondary: tokens.colors.secondaryText,
+      border: tokens.colors.border,
+    },
+    fontFamily: {
+      'manrope-semibold': [tokens.fonts.manropeSemiBold],
+      'manrope-bold': [tokens.fonts.manropeBold],
+      inter: [tokens.fonts.interRegular],
+      'inter-medium': [tokens.fonts.interMedium],
+      'inter-semibold': [tokens.fonts.interSemiBold],
+    },
+    extend: {
+      spacing: {
+        screen: px(tokens.spacing.horizontalMarginDp),
+        touch: px(tokens.spacing.minimumTouchTargetDp),
+      },
+      minHeight: { touch: px(tokens.spacing.minimumTouchTargetDp) },
+      minWidth: { touch: px(tokens.spacing.minimumTouchTargetDp) },
+      borderRadius: { card: px(tokens.radius.standardCardDp) },
+    },
   },
   plugins: [],
 };

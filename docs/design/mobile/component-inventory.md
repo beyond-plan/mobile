@@ -1,0 +1,21 @@
+# Component inventory
+
+Reusable components should follow the visual patterns in supplied reference screenshots and shared token file. Dimensions not explicitly approved remain reference-calibrated, not assumed.
+
+| Component | Used on | Contract |
+|---|---|---|
+| VORA screen header | Home, Budget, Trip Overview | Brand wordmark is text treatment visible in reference, notification action where shown; never invent a logo file |
+| Screen title block | Home, Itinerary, Budget | Heading plus optional descriptive subtitle |
+| Phase 1 bottom navigation | All Phase 1 main screens | Four tabs: Home, Trips, Budget, Profile; active ivory pill; Explore deferred |
+| Primary ivory summary card | Home, Itinerary, Budget | Ivory surface, dark text/icons, grouped financial or insight information |
+| Dark trip card | Home, Budget | Destination, dates/status, optional progress/budget, disclosure affordance |
+| Shortcut tile | Home | Icon, title, short helper label; four-tile group |
+| Budget progress ring | Home, Itinerary, Budget | Percentage/spent label with accessible textual equivalent |
+| Filter segmented control | Budget | All Trips / Active / Upcoming / Completed as reference shows |
+| Itinerary day selector | Itinerary | Horizontal day/date choices; selected day uses ivory surface |
+| Itinerary timeline item | Itinerary | Time, activity title, optional subtitle, icon well, disclosure; connected timeline |
+| Contextual suggestion banner | Itinerary, Budget | Plan B or Budget Insight content; only using approved palette |
+| Icon well | Multiple | Dark/tonal inset surface with Lucide outline icon; no decorative image generation |
+| Divider | Multiple | Use approved border/divider tone; precise thickness from reference calibration |
+
+Phase 1 destinations, data and click behavior beyond explicit reference labels require product confirmation. See individual specs and `interaction-navigation.md`.

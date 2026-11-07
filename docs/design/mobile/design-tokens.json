@@ -1,0 +1,25 @@
+{
+  "theme": "dark-only",
+  "canvas": { "widthDp": 393, "heightDp": 852, "responsiveReferenceOnly": true },
+  "spacing": { "gridDp": 8, "horizontalMarginDp": 20, "minimumTouchTargetDp": 48 },
+  "radius": { "standardCardDp": 18 },
+  "effects": { "defaultShadow": false, "gradients": false, "glassmorphism": false },
+  "colors": {
+    "background": "#0D0D0D",
+    "card": "#1A1A1A",
+    "ivoryPrimary": "#F3E6DB",
+    "ivorySecondary": "#FAF6EE",
+    "white": "#FFFFFF",
+    "darkText": "#111111",
+    "secondaryText": "#A5A5A5",
+    "border": "#333333"
+  },
+  "typography": {
+    "heading": { "family": "Manrope", "weights": [600, 700] },
+    "financial": { "family": "Manrope", "weights": [600, 700] },
+    "body": { "family": "Inter", "weights": [400, 500, 600] }
+  },
+  "navigation": { "phase1Tabs": ["Home", "Trips", "Budget", "Profile"], "explore": "deferred" },
+  "icons": { "set": "Lucide outline", "strokeStyle": "outline" },
+  "provenance": "Approved values transcribed from Travel App Product Strategy conversation and current user request; see design-tokens.md."
+}

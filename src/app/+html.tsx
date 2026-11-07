@@ -28,12 +28,8 @@ export default function Root({ children }: { children: ReactNode }) {
   );
 }
 
+// VORA is dark-theme only: approved background token.
 const responsiveBackground = `
 body {
-  background-color: #fff;
-}
-@media (prefers-color-scheme: dark) {
-  body {
-    background-color: #000;
-  }
+  background-color: #0D0D0D;
 }`;

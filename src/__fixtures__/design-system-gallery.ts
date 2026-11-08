@@ -8,7 +8,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   Coffee,
-  ContactRound,
+  BookText,
   House,
   Layers2,
   Mountain,
@@ -32,7 +32,7 @@ export const sampleShortcuts = [
   { key: 'plan', icon: Plane, title: 'Plan a Trip', helper: 'Create a new trip' },
   { key: 'itinerary', icon: CalendarDays, title: 'Itinerary', helper: 'View & manage' },
   { key: 'expenses', icon: UsersRound, title: 'Expenses', helper: 'Split & settle' },
-  { key: 'documents', icon: ContactRound, title: 'Documents', helper: 'Visas, tickets & more' },
+  { key: 'documents', icon: BookText, title: 'Documents', helper: 'Visas, tickets & more' },
 ] as const;
 
 export const sampleFilters: readonly FilterOption<'all' | 'active' | 'upcoming' | 'completed'>[] = [

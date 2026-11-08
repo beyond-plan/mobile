@@ -5,7 +5,7 @@ Before changing any VORA screen, read `../README.md`, `../design-tokens.md`, `..
 Rules:
 
 1. Treat supplied screenshots as approved source material. Never redraw, regenerate, crop destructively, recolor, or replace them. They are visual references, not assets to embed as the finished app screen.
-2. Implement only explicitly approved scope. The Trip Overview screenshot is now present, and its screen spec records the visible composition and unresolved content conflicts. Do not start that screen until the milestone is explicitly approved.
+2. Implement only explicitly approved scope. The Trip Overview screenshot and display-only screen are now present. Preserve the prototype-only status of its cropped hero image, and do not proceed to F7/F8 without explicit approval.
 3. Preserve the frozen dark-only palette, fonts, spacing, and component constraints. No gradients, glassmorphism, decorative artwork, default shadows, new colors, or fabricated VORA logo.
 4. Phase 1 bottom navigation is Home / Trips / Budget / Profile. Explore is deferred even though the Itinerary and Budget reference captures show a five-item bar. Do not silently change scope.
 5. Use exact Lucide names in `icon-mapping.md`; verify the installed package/API before implementation. This handoff adds no dependency.

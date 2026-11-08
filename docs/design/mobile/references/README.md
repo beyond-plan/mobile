@@ -5,7 +5,7 @@ These PNG files were attached to conversations and identified by the user as app
 | Screen | Handoff file | Original attachment | Pixels | Integrity handling |
 |---|---|---|---:|---|
 | Home | `01-home/approved-home.png` | `image(20261107-153516).png` | 768 × 1536 | Byte-for-byte copy |
-| Trip Overview | `02-trip-overview/approved-trip-overview.png` | `codex-clipboard-3e7e96b2-ec12-46b6-92c7-3cc32ebc3464.png` | $dims | Byte-for-byte copy |
+| Trip Overview | `02-trip-overview/approved-trip-overview.png` | `codex-clipboard-3e7e96b2-ec12-46b6-92c7-3cc32ebc3464.png` | 887 × 1774 | Byte-for-byte copy |
 | Itinerary | `03-itinerary/approved-itinerary.png` | `image(20261107-153548).png` | 887 × 1774 | Byte-for-byte copy |
 | Budget | `04-budget/approved-budget.png` | `image(20261107-153625).png` | 887 × 1774 | Byte-for-byte copy |
 

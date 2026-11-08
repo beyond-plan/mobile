@@ -13,10 +13,12 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | More actions | `Ellipsis` |
 | Disclosure / next | `ChevronRight` or `ArrowRight` |
 | Calendar / dates | `CalendarDays` |
+| Compact trip calendar | `Calendar` |
 | Plan a Trip | `Plane` |
 | Itinerary shortcut | `CalendarDays` |
 | Expenses shortcut | `UsersRound` (verify: reference resembles travellers/split expenses) |
-| Documents | `ContactRound` (verify against approved screenshot; no exact asset export) |
+| Documents / passport-like document | `BookText` (Lucide has no exact passport glyph; this is a closer booklet-shaped approximation than a contact card) |
+| Trip checklist | `ClipboardCheck` |
 | Wallet / budget | `Wallet` |
 | Coins / remaining | `Coins` |
 | Budget insight chart | `ChartNoAxesColumnIncreasing` |
@@ -27,5 +29,8 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Hotel / rest | `BedDouble` |
 | Mountain | `Mountain` |
 | City/destination | no fixed Lucide mapping; use approved photo asset if supplied |
+| Add Activity (Trip Overview quick action) | `MapPin` (added for Trip Overview; not in the original handoff conversation — flag for confirmation) |
+| Invite Traveller (Trip Overview quick action) | `UserRoundPlus` (added for Trip Overview; not in the original handoff conversation — flag for confirmation) |
+| Weather summary (Trip Overview) | `CloudSun` (added for Trip Overview; no weather icon was specified in the original handoff — flag for confirmation) |
 
 Some screenshot glyphs may resemble other symbols or use custom strokes. Treat names above as implementation candidates, not pixel-perfect validation. Do not recreate screenshot destination photography or the VORA wordmark as icon assets. No individual SVG files are supplied; use the installed Lucide registry.

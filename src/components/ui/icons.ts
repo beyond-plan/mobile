@@ -8,21 +8,26 @@ import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ArrowRight from 'lucide-react-native/icons/arrow-right';
 import BedDouble from 'lucide-react-native/icons/bed-double';
 import Bell from 'lucide-react-native/icons/bell';
+import BookText from 'lucide-react-native/icons/book-text';
 import BriefcaseBusiness from 'lucide-react-native/icons/briefcase-business';
+import Calendar from 'lucide-react-native/icons/calendar';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartNoAxesColumnIncreasing from 'lucide-react-native/icons/chart-no-axes-column-increasing';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import ClipboardCheck from 'lucide-react-native/icons/clipboard-check';
+import CloudSun from 'lucide-react-native/icons/cloud-sun';
 import Coffee from 'lucide-react-native/icons/coffee';
 import Coins from 'lucide-react-native/icons/coins';
-import ContactRound from 'lucide-react-native/icons/contact-round';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import House from 'lucide-react-native/icons/house';
 import Layers2 from 'lucide-react-native/icons/layers-2';
+import MapPin from 'lucide-react-native/icons/map-pin';
 import Mountain from 'lucide-react-native/icons/mountain';
 import Plane from 'lucide-react-native/icons/plane';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import TrainFront from 'lucide-react-native/icons/train-front';
 import UserRound from 'lucide-react-native/icons/user-round';
+import UserRoundPlus from 'lucide-react-native/icons/user-round-plus';
 import UsersRound from 'lucide-react-native/icons/users-round';
 import Utensils from 'lucide-react-native/icons/utensils';
 import Wallet from 'lucide-react-native/icons/wallet';
@@ -32,21 +37,26 @@ export {
   ArrowRight,
   BedDouble,
   Bell,
+  BookText,
   BriefcaseBusiness,
+  Calendar,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   ChevronRight,
+  ClipboardCheck,
+  CloudSun,
   Coffee,
   Coins,
-  ContactRound,
   Ellipsis,
   House,
   Layers2,
+  MapPin,
   Mountain,
   Plane,
   Sparkles,
   TrainFront,
   UserRound,
+  UserRoundPlus,
   UsersRound,
   Utensils,
   Wallet,

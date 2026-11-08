@@ -28,6 +28,10 @@ export const provisional = {
     figureCompact: { fontSize: 20, lineHeight: 28 },
     /** Figures in three-up metric rows (Budget Spent / Committed / Remaining). */
     figureMetric: { fontSize: 15, lineHeight: 20 },
+    /** Compact Trip Essentials labels so titles remain on one line on two-column cards. */
+    tripEssentialTitle: { fontSize: 13, lineHeight: 18 },
+    tripEssentialValue: { fontSize: 11, lineHeight: 14 },
+    tripOverviewActionLabel: { fontSize: 10, lineHeight: 14 },
     body: { fontSize: 16, lineHeight: 24 },
     label: { fontSize: 14, lineHeight: 20 },
     control: { fontSize: 14, lineHeight: 20 },
@@ -51,6 +55,12 @@ export const provisional = {
   iconWellLarge: 56,
   /** Home Next Trip card height (destination-photo area; photo is a missing asset). */
   heroCardHeight: 232,
+  /** Trip Overview hero is shorter than the Home feature card. PROVISIONAL. */
+  tripOverviewHeroHeight: 152,
+  /** Compact Trip Overview quick action tiles. PROVISIONAL. */
+  tripOverviewQuickAction: { paddingVertical: 12, paddingHorizontal: 2, iconSize: 20 },
+  /** Compact two-column Trip Essentials cards. PROVISIONAL. */
+  tripEssentials: { padding: 8, iconWellSize: 32, iconSize: 18 },
   /** Gap between the bottom tab bar and the device's bottom safe-area edge. */
   tabBarBottomGap: 8,
   /** size: standard ring; compactSize: ring sharing a row with two figures (Itinerary). */

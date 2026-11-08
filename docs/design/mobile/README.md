@@ -9,7 +9,7 @@ The four images in `references/` are the supplied approved visual references. Th
 | Screen | Reference | Source dimensions | Status |
 |---|---|---:|---|
 | Home | `references/01-home/approved-home.png` | 768 × 1536 px | Approved reference supplied in conversation |
-| Trip Overview | `references/02-trip-overview/approved-trip-overview.png` | $dims | Approved reference supplied 2026-11-08; screen implementation not started |
+| Trip Overview | `references/02-trip-overview/approved-trip-overview.png` | 887 × 1774 px | Approved reference supplied 2026-11-08; display-only screen implemented (see `STATUS.md`) |
 | Itinerary | `references/03-itinerary/approved-itinerary.png` | 887 × 1774 px | Approved reference supplied in conversation |
 | Budget | `references/04-budget/approved-budget.png` | 887 × 1774 px | Approved reference supplied in conversation |
 

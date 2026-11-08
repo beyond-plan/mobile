@@ -21,7 +21,7 @@ import {
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   ChevronRight,
-  ContactRound,
+  BookText,
   Plane,
   UsersRound,
 } from '@/components/ui/icons';
@@ -105,7 +105,7 @@ export function HomeScreen({
           onPress={nextTrip && onOpenItinerary ? () => onOpenItinerary(nextTrip.id) : undefined}
         />
         <ShortcutTile icon={UsersRound} title="Expenses" helper="Split & settle" testID="shortcut-expenses" />
-        <ShortcutTile icon={ContactRound} title="Documents" helper="Visas, tickets & more" testID="shortcut-documents" />
+        <ShortcutTile icon={BookText} title="Documents" helper="Visas, tickets & more" testID="shortcut-documents" />
       </View>
 
       {trips.length > 0 ? (

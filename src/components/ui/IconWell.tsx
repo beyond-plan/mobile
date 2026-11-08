@@ -20,17 +20,18 @@ type Props = {
   icon?: LucideIcon;
   surface?: keyof typeof surfaces;
   size?: number;
+  iconSize?: number;
 };
 
 /** Inset icon surface. Edge length and corner radius are PROVISIONAL. */
-export function IconWell({ icon, surface = 'onDark', size = provisional.iconWell }: Props) {
+export function IconWell({ icon, surface = 'onDark', size = provisional.iconWell, iconSize = provisional.icon.size }: Props) {
   const s = surfaces[surface];
   return (
     <View
       className={`items-center justify-center rounded-xl ${s.className}`}
       style={{ width: size, height: size }}
       aria-hidden>
-      {icon ? <Icon icon={icon} tone={s.tone} /> : null}
+      {icon ? <Icon icon={icon} tone={s.tone} size={iconSize} /> : null}
     </View>
   );
 }

@@ -1,6 +1,6 @@
-# Trip Overview — approved reference supplied; implementation pending
+# Trip Overview — display-only implementation in progress (see STATUS.md)
 
-Reference: `../references/02-trip-overview/approved-trip-overview.png` ($dims). The screenshot is preserved as supplied. It establishes this screen's visual composition; the unknown screenshot density means pixel values must not be converted to dp by scaling.
+Reference: `../references/02-trip-overview/approved-trip-overview.png` (887 × 1774 px). The screenshot is preserved as supplied. It establishes this screen's visual composition; the unknown screenshot density means pixel values must not be converted to dp by scaling.
 
 ## Visible hierarchy
 1. Header with back control, VORA wordmark and more-actions control.
@@ -16,8 +16,8 @@ Reference: `../references/02-trip-overview/approved-trip-overview.png` ($dims). 
 ## Conflicts and limits to resolve before implementation
 - The earlier written Trip Overview outline mentioned summary tiles for days/cities/bookings and a Bookings section. This screenshot instead shows quick actions, Trip Essentials, a checklist/weather card, and Plan B; it does not show those earlier summary tiles or a Bookings section. Treat the screenshot as the approved visual reference and flag this content discrepancy for product review before deciding whether to add omitted content.
 - The screenshot's in-trip selector is distinct from the global bottom navigation. Its navigation behavior and destinations have not been specified.
-- The hero photograph is embedded in the screenshot, but no standalone image asset or usage rights were supplied. Do not extract or substitute a photo; use the documented missing-image treatment until an approved asset is provided.
+- The hero photograph is embedded in the screenshot. A direct crop is used at `assets/images/switzerland-trip-overview-reference-crop.png` for this prototype only, with user approval dated 2026-11-08. It is not a production or licensed standalone destination image.
 - Buttons, cards, counts, checklist behavior, weather source, and Plan B actions are visible, but exact interaction/data behavior is not defined here. Follow existing approved routes/data where present; otherwise leave presentational until approved.
 - Screenshot sample values are not production data. Exact sizes remain provisional unless separately measured/approved.
 
-Trip Overview implementation has not started. Follow the repository's explicit milestone approval gates before coding.
+Display-only Trip Overview is implemented (`src/features/trip-overview/TripOverviewScreen.tsx`), gated as its own explicitly-approved milestone per the repository's approval gates. See `STATUS.md` for what is and is not wired, and for icon/content gaps raised during implementation.

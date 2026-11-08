@@ -5,9 +5,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { budgetFixture } from '@/__fixtures__/budget';
 import { homeFixture, SAMPLE_NEXT_TRIP_ID } from '@/__fixtures__/home';
 import { itineraryFixtures } from '@/__fixtures__/itinerary';
+import { tripOverviewFixtures } from '@/__fixtures__/trip-overview';
 import { BudgetScreen } from '@/features/budget/BudgetScreen';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
+import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
 
 const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const renderScreen = (ui: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
@@ -99,6 +101,53 @@ describe('Budget (display-only)', () => {
     expect(String(screen.getByTestId('filter-completed').props.className)).not.toContain('bg-ivory-primary');
     // The full sample list is shown; no status filtering exists.
     expect(screen.getByText('Your Trips (3)')).toBeTruthy();
+  });
+});
+
+describe('Trip Overview (display-only)', () => {
+  const fixture = tripOverviewFixtures[SAMPLE_NEXT_TRIP_ID];
+
+  it('renders the reference hierarchy from typed inputs', async () => {
+    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} />);
+    expect(screen.getByText('Trip Overview')).toBeTruthy();
+    expect(screen.getByText('Everything for your Switzerland trip')).toBeTruthy();
+    expect(screen.getByTestId('trip-overview-hero-photo')).toBeTruthy();
+    expect(screen.getByText('Upcoming')).toBeTruthy();
+    expect(screen.getByText('Jun 10 – Jun 20 · 10 Days')).toBeTruthy();
+    expect(screen.getByText('Overview')).toBeTruthy();
+    // "Itinerary", "Budget", "Travellers" and "Documents" each appear twice: once in the in-trip
+    // selector and once as a Trip Essentials row title.
+    for (const t of ['Itinerary', 'Budget', 'Travellers', 'Documents']) {
+      expect(screen.getAllByText(t)).toHaveLength(2);
+    }
+    for (const t of [
+      'Add Flight',
+      'Add Stay',
+      'Add Activity',
+      'Invite Traveller',
+      'Trip Essentials',
+      '12 Activities',
+      '4 Members',
+      '6 Items',
+    ]) {
+      expect(screen.getByText(t)).toBeTruthy();
+    }
+    expect(screen.getByText(/₹1,32,500 \/ ₹2,40,000/)).toBeTruthy();
+    expect(screen.getByText('6 of 8 completed')).toBeTruthy();
+    expect(screen.getByText('75%')).toBeTruthy();
+    expect(screen.getByText('12°C')).toBeTruthy();
+    expect(screen.getByText('Interlaken, CH')).toBeTruthy();
+    expect(screen.getByTestId('plan-b-banner')).toBeTruthy();
+  });
+
+  it('wires only the back control; the in-trip selector stays presentational', async () => {
+    const onBack = jest.fn();
+    await renderScreen(<TripOverviewScreen {...fixture} onBack={onBack} />);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId('trip-overview-back'));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.queryAllByRole('tablist')).toHaveLength(0);
   });
 });
 

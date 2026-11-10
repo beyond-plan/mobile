@@ -3,20 +3,20 @@ import type { ExpoConfig } from 'expo/config';
 import tokens from './src/theme/tokens.json';
 
 // Android package and iOS bundle identifier. Override with APP_BUNDLE_ID.
-const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.vora.travel';
+const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.prava.travel';
 
-// Approved VORA background (dark-theme only), from the single token source.
+// Approved Prava background (dark-theme only), from the single token source.
 const BACKGROUND = tokens.colors.background;
 
 const config: ExpoConfig = {
-  name: 'VORA',
-  slug: 'vora',
+  name: 'Prava',
+  slug: 'prava',
   version: '1.0.0',
   orientation: 'portrait',
-  scheme: 'vora',
+  scheme: 'prava',
   userInterfaceStyle: 'dark',
   backgroundColor: BACKGROUND,
-  // Temporary placeholder images until VORA brand assets exist.
+  // Temporary placeholder images until Prava brand assets exist.
   icon: './assets/images/icon.png',
   ios: {
     bundleIdentifier: BUNDLE_ID,

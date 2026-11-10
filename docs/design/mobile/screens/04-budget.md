@@ -3,7 +3,7 @@
 Reference: `../references/04-budget/approved-budget.png` (887 × 1774 px original PNG).
 
 ## Visible hierarchy
-1. VORA header and notifications control.
+1. Prava header and notifications control.
 2. Budget title and descriptive subtitle.
 3. Total Travel Budget card with total, spent ring, Spent / Committed / Remaining summary row.
 4. Trip status filter: All Trips / Active / Upcoming / Completed.

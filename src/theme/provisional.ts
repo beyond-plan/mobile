@@ -1,7 +1,7 @@
 /**
  * PROVISIONAL VALUES — NOT APPROVED.
  *
- * The VORA handoff specifies colours, fonts/weights, the 20 dp margin, 8 dp grid, 18 dp card radius
+ * The Prava handoff specifies colours, fonts/weights, the 20 dp margin, 8 dp grid, 18 dp card radius
  * and 48 dp touch target, but NOT text sizes, line heights, icon sizes, stroke widths or component
  * dimensions. The screenshots have unknown pixel density, so these values are deliberately NOT
  * derived from them. They are neutral placeholders (8 dp grid multiples where possible, otherwise a
@@ -42,7 +42,7 @@ export const provisional = {
     tileHelper: { fontSize: 11, lineHeight: 14 },
     filterLabel: { fontSize: 13, lineHeight: 18 },
   },
-  /** VORA text wordmark: "restrained" letter spacing still needs an approved value. */
+  /** Prava text wordmark: "restrained" letter spacing still needs an approved value. */
   wordmark: { fontSize: 20, lineHeight: 28, letterSpacing: 6 },
   icon: { size: 24, smallSize: 16, strokeWidth: 1.75 },
   /** Card inner padding (8 dp grid). */

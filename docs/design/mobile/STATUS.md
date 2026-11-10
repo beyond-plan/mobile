@@ -1,4 +1,4 @@
-# VORA implementation status
+# Prava implementation status
 
 Last updated: 2026-11-08
 

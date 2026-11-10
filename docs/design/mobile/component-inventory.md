@@ -4,7 +4,7 @@ Reusable components should follow the visual patterns in supplied reference scre
 
 | Component | Used on | Contract |
 |---|---|---|
-| VORA screen header | Home, Budget, Trip Overview | Brand wordmark is text treatment visible in reference, notification action where shown; never invent a logo file |
+| Prava screen header | Home, Budget, Trip Overview | Brand wordmark is text treatment visible in reference, notification action where shown; never invent a logo file |
 | Screen title block | Home, Itinerary, Budget | Heading plus optional descriptive subtitle |
 | Phase 1 bottom navigation | All Phase 1 main screens | Four tabs: Home, Trips, Budget, Profile; active ivory pill; Explore deferred |
 | Primary ivory summary card | Home, Itinerary, Budget | Ivory surface, dark text/icons, grouped financial or insight information |

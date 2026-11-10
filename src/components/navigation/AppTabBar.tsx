@@ -16,7 +16,7 @@ export const PHASE1_TABS = [
 type TabKey = (typeof PHASE1_TABS)[number]['key'];
 
 /**
- * Adapts Expo Router's JS tab navigator to the VORA TabBar. Mirrors the default tab bar's press
+ * Adapts Expo Router's JS tab navigator to the Prava TabBar. Mirrors the default tab bar's press
  * behaviour: emit `tabPress`, then switch tabs unless already focused or prevented.
  * Sits inside the 20 dp screen margin, above the bottom safe area.
  */

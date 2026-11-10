@@ -1,4 +1,4 @@
-// Approved VORA design tokens (typed). Values live in tokens.json, which mirrors
+// Approved Prava design tokens (typed). Values live in tokens.json, which mirrors
 // docs/design/mobile/design-tokens.json. Do not add colours here without explicit approval.
 import raw from './tokens.json';
 

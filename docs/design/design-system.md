@@ -1,4 +1,4 @@
-# VORA design system handoff
+# Prava design system handoff
 
 Status: decisions transcribed from the Travel App Product Strategy conversation. This document is not a screen specification and does not approve any missing mockup.
 

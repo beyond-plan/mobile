@@ -187,8 +187,8 @@ describe('shared UI components', () => {
     expect(opacityOf()).toBeUndefined();
   });
 
-  it('Wordmark renders VORA as text', async () => {
+  it('Wordmark renders PRAVA as text', async () => {
     await render(<Wordmark />);
-    expect(screen.getByText('VORA')).toBeTruthy();
+    expect(screen.getByText('PRAVA')).toBeTruthy();
   });
 });

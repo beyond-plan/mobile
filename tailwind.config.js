@@ -6,12 +6,12 @@ const px = (n) => `${n}px`;
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
-  // VORA is dark-theme only and uses no dark: variants. 'class' (instead of the default 'media')
+  // Prava is dark-theme only and uses no dark: variants. 'class' (instead of the default 'media')
   // avoids a NativeWind 4.2.7 web runtime error ("Cannot manually set color scheme, as dark mode
   // is type 'media'") thrown when stylesheets are injected into <head> in dev.
   darkMode: 'class',
   theme: {
-    // Replaces Tailwind's default palette: only the eight approved VORA colours exist as classes.
+    // Replaces Tailwind's default palette: only the eight approved Prava colours exist as classes.
     colors: {
       transparent: 'transparent',
       background: tokens.colors.background,

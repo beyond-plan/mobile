@@ -18,7 +18,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
 };
 
 /**
- * Shared pressable for every VORA control. Pressed feedback is opacity only (approved F6 decision).
+ * Shared pressable for every Prava control. Pressed feedback is opacity only (approved F6 decision).
  *
  * The pressed state is tracked here and applied as a static style: with NativeWind, a Pressable
  * that has a className ignores a function `style` on web, which silently dropped layout styles and

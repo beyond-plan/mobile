@@ -10,7 +10,7 @@ type Props = {
   right?: ReactNode;
 };
 
-/** Header with centred VORA wordmark and optional side actions (Home, Itinerary, Budget). */
+/** Header with centred Prava wordmark and optional side actions (Home, Itinerary, Budget). */
 export function ScreenHeader({ left, right }: Props) {
   return (
     <View className="min-h-touch flex-row items-center justify-between">

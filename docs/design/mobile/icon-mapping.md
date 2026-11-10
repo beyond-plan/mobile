@@ -33,4 +33,4 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Invite Traveller (Trip Overview quick action) | `UserRoundPlus` (added for Trip Overview; not in the original handoff conversation — flag for confirmation) |
 | Weather summary (Trip Overview) | `CloudSun` (added for Trip Overview; no weather icon was specified in the original handoff — flag for confirmation) |
 
-Some screenshot glyphs may resemble other symbols or use custom strokes. Treat names above as implementation candidates, not pixel-perfect validation. Do not recreate screenshot destination photography or the VORA wordmark as icon assets. No individual SVG files are supplied; use the installed Lucide registry.
+Some screenshot glyphs may resemble other symbols or use custom strokes. Treat names above as implementation candidates, not pixel-perfect validation. Do not recreate screenshot destination photography or the Prava wordmark as icon assets. No individual SVG files are supplied; use the installed Lucide registry.

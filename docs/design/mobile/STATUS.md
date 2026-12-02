@@ -1,6 +1,8 @@
 # Prava implementation status
 
-Last updated: 2026-11-08
+Last updated: 2026-11-28
+
+**Product scope, journey status, and release readiness are tracked in `docs/product/phase-1-scope-and-success-metrics.md` and `docs/product/phase-1-production-readiness.md` — those are the source of truth for what's in scope, what's live-verified against Supabase, and what's still blocked or awaiting a product decision. This file keeps only design/implementation-specific technical notes that aren't duplicated there.**
 
 ## Completed
 
@@ -10,24 +12,24 @@ Last updated: 2026-11-08
 - Budget status filter is presentational until F7; Itinerary returns to the Trips tab. Trip Overview's in-trip selector (Overview / Itinerary / Budget / Travellers / Documents) is also presentational, fixed to Overview; its destinations are not implemented.
 - Trip Overview route: `src/app/(tabs)/trips/[tripId]/index.tsx`, sample fixture only, reachable by trip id but not yet linked from any trip row/card.
 - Three Lucide icons were added beyond the original icon-mapping handoff for Trip Overview (`MapPin` for Add Activity, `UserRoundPlus` for Invite Traveller, `CloudSun` for weather) — flagged in `icon-mapping.md` as unconfirmed additions, pending product sign-off.
-- The implementation session reported `tsc --noEmit` and `expo lint` passing, with Jest passing all 91 tests across 6 suites after the latest refinements. The 393 dp browser review also reported no clipping. Android device rendering and pixel-exact overlay comparison remain unverified.
+- F7 (Supabase/data integration groundwork) and sign-in (email/password + Google, forgot password) are implemented on branch `prava/f7-supabase-data-integration` — see `supabase/README.md` for the data-layer specifics, and `docs/product/phase-1-production-readiness.md` §1–§2 for exactly what's been verified against the live development project versus what's only implemented in code (they're kept strictly separate there, and should not be assumed equivalent). **No approved visual reference exists for the sign-in screen** (approved via chat 2026-11-20/21, not a supplied screenshot); it reuses only frozen tokens plus two new primitives (`Button`, `TextField` — see `component-inventory.md`). The four approved screens (Home, Trip Overview, Itinerary, Budget) remain untouched by that work.
+- Destination photography exists for exactly two sample trips — Switzerland and Dubai — used on the Home Next Trip card and "Your Trips" row thumbnails, with a dark fallback for any other destination. See `docs/product/phase-1-scope-and-success-metrics.md` §4 for the exact (deliberately small) scope of this: it is a two-entry fixed map, not a general image system, and extending it needs a product decision.
+- Trip creation with owner membership (Create Trip screen + a wired Trips tab) is implemented on branch `prava/f7-supabase-data-integration` as of 2026-11-28 — see `supabase/README.md`'s "Built" section and `docs/product/phase-1-production-readiness.md` §1.4a/§2.7/§2.7b. Both supporting migrations are **applied** to the development project `beyond-plan`: the `trip_members` owner-insert policy, and the schema change making `trips.start_date`/`end_date` nullable (dates are optional on Create Trip). `src/types/database.ts` has been regenerated against the live schema to match. None of this has been live-exercised with a real account yet.
+- Current `tsc`/lint/Jest pass counts, and what they do and don't cover, are tracked in `docs/product/phase-1-production-readiness.md` §3 rather than here — that number changes with nearly every session, and this file was previously left stale after it did (see "Last updated" history: this note was 91 tests/6 suites as of 2026-11-08; it is materially higher now, but the current count belongs in the readiness doc, not here).
 
-## Known limitations
+## Known limitations (design/implementation-specific)
 
 - Android compiles, but no screen has been rendered or visually verified on an Android device or emulator. Do not claim Android UI compatibility as verified.
 - The static web export returns 404 when opening a dynamic `/trips/<id>/itinerary` or `/trips/<id>` URL directly. In-app navigation works. This is deferred for follow-up.
-- The local Trip Overview page was visually checked in a browser at 393 dp after the latest text and icon refinements. No device rendering or pixel-exact overlay comparison was performed.
+- The local Trip Overview page was visually checked in a browser at 393 dp after the 2026-11-08 text and icon refinements. No device rendering or pixel-exact overlay comparison was performed.
 - Values in `src/theme/provisional.ts` are provisional and were not measured from screenshot pixels. No screenshot density was known. Trip Overview now has separate provisional hero, quick-action, and compact-card values.
-- Standalone destination photography was not supplied. The Trip Overview sample uses `assets/images/switzerland-trip-overview-reference-crop.png`, a user-authorized crop from its reference screenshot for prototype use only; it is not a production photo. Other missing image areas remain plain charcoal.
-- No EAS build has been requested or run for this UI milestone.
+- The Trip Overview sample uses `assets/images/switzerland-trip-overview-reference-crop.png`, a user-authorized crop from its reference screenshot for **prototype use only**; it is not a production photo. This is a separate asset from the Switzerland/Dubai destination photos added later for the Home screen — the two must not be confused or reused for each other (explicit product instruction).
+- No EAS build has been requested or run for this UI milestone, or for any later one — see `docs/product/phase-1-production-readiness.md` §9 for the current build/release-pipeline status, including why a separate production Supabase project (not yet created) is a release gate.
 
-## Not started
+## Not started (design/implementation-specific)
 
-- F7 (Supabase/data integration and real status behavior).
 - F8 route-skeleton milestone.
-- Wiring Trip Overview's in-trip selector, quick actions, Trip Essentials chevrons, or checklist/weather disclosure to real destinations.
+- Wiring Trip Overview's in-trip selector, quick actions, Trip Essentials chevrons, or checklist/weather disclosure to real behavior. Several of these quick actions currently render as visually active tiles with no `onPress` handler at all (e.g. "Invite Traveller") — `docs/product/phase-1-production-readiness.md` §1.4d–1.4f now tracks this precisely as a pending product decision (build it, or visibly mark it unavailable), not just an open technical TODO.
 - Linking any trip row/card elsewhere (Home, Budget) to the new Trip Overview route.
 
-Keep milestone approval gates intact. Do not start a later phase or claim unverified Android rendering without explicit authorization and device verification.
-
-
+Keep milestone approval gates intact. Do not start a later phase, claim unverified Android rendering, or treat anything in `docs/product/` as approved scope without explicit authorization — those documents record recommendations and draft status pending your decisions, not sign-off.

@@ -17,5 +17,7 @@ Reusable components should follow the visual patterns in supplied reference scre
 | Contextual suggestion banner | Itinerary, Budget | Plan B or Budget Insight content; only using approved palette |
 | Icon well | Multiple | Dark/tonal inset surface with Lucide outline icon; no decorative image generation |
 | Divider | Multiple | Use approved border/divider tone; precise thickness from reference calibration |
+| Button | Sign-in (new, no approved reference) | Ivory or dark+bordered surface, 48 dp touch target, 18 dp radius, opacity-only pressed/disabled/loading feedback; added for F7 auth, approved via chat 2026-11-21 |
+| Text field | Sign-in (new, no approved reference) | Dark card surface, 1 dp border (white when `error` is set — no semantic error color exists in the token set), Inter label/body; added for F7 auth, approved via chat 2026-11-21 |
 
 Phase 1 destinations, data and click behavior beyond explicit reference labels require product confirmation. See individual specs and `interaction-navigation.md`.

@@ -9,6 +9,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { AuthProvider, useAuth } from '@/lib/supabase/AuthProvider';
 import { navigationTheme } from '@/theme/navigation';
 import { fonts } from '@/theme/tokens';
 
@@ -41,24 +42,36 @@ export default function RootLayout() {
     if (error) throw error;
   }, [error]);
 
-  useEffect(() => {
-    if (loaded) {
-      SplashScreen.hideAsync();
-    }
-  }, [loaded]);
-
   if (!loaded) {
     return null;
   }
 
-  return <RootLayoutNav />;
+  return (
+    <AuthProvider>
+      <RootLayoutNav />
+    </AuthProvider>
+  );
 }
 
 function RootLayoutNav() {
+  // Splash stays up until the initial session lookup resolves too, so sign-in/tabs never flash.
+  const { initializing } = useAuth();
+
+  useEffect(() => {
+    if (!initializing) {
+      SplashScreen.hideAsync();
+    }
+  }, [initializing]);
+
+  if (initializing) {
+    return null;
+  }
+
   return (
     <ThemeProvider value={navigationTheme}>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

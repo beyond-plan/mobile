@@ -32,5 +32,8 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Add Activity (Trip Overview quick action) | `MapPin` (added for Trip Overview; not in the original handoff conversation — flag for confirmation) |
 | Invite Traveller (Trip Overview quick action) | `UserRoundPlus` (added for Trip Overview; not in the original handoff conversation — flag for confirmation) |
 | Weather summary (Trip Overview) | `CloudSun` (added for Trip Overview; no weather icon was specified in the original handoff — flag for confirmation) |
+| Destination field (Create Trip) | `MapPin` (reused from Trip Overview's Add Activity mapping above) |
+| Date fields (Create Trip) | `Calendar` (reused, see "Compact trip calendar" above) |
+| Currency selector chevron (Create Trip) | `ChevronDown` (added for the approved Create Trip mockup, 2026-11-28; not in the original handoff conversation — flag for confirmation) |
 
 Some screenshot glyphs may resemble other symbols or use custom strokes. Treat names above as implementation candidates, not pixel-perfect validation. Do not recreate screenshot destination photography or the Prava wordmark as icon assets. No individual SVG files are supplied; use the installed Lucide registry.

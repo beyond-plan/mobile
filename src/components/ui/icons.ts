@@ -13,6 +13,7 @@ import BriefcaseBusiness from 'lucide-react-native/icons/briefcase-business';
 import Calendar from 'lucide-react-native/icons/calendar';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartNoAxesColumnIncreasing from 'lucide-react-native/icons/chart-no-axes-column-increasing';
+import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import ClipboardCheck from 'lucide-react-native/icons/clipboard-check';
 import CloudSun from 'lucide-react-native/icons/cloud-sun';
@@ -42,6 +43,7 @@ export {
   Calendar,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
+  ChevronDown,
   ChevronRight,
   ClipboardCheck,
   CloudSun,

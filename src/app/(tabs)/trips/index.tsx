@@ -1,13 +1,27 @@
-import { IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
-import { Bell } from '@/components/ui/icons';
+import { router } from 'expo-router';
 
-// PLACEHOLDER: Trips list has no approved reference yet. Tab destination only; no content invented.
+import { TripsScreen } from '@/features/trips/TripsScreen';
+import { useTripsList } from '@/features/trips/useTripsList';
+import { useAuth } from '@/lib/supabase/AuthProvider';
+
+/**
+ * "Create a trip" is the one wired control here — the first F7 core journey (trip creation with
+ * owner membership). See docs/product/phase-1-scope-and-success-metrics.md §3a. The empty state
+ * (2026-11-28) distinguishes "no trips yet" from a populated list by actually fetching the signed-in
+ * user's trips, refetched on every focus — see useTripsList's own doc comment for the live bug
+ * (2026-11-29) that fix addresses, and TripsScreen's for why the non-empty list is a minimal,
+ * unapproved placeholder rather than a designed Trips screen.
+ */
 export default function TripsRoute() {
+  const { session } = useAuth();
+  const { trips, errorMessage, retry } = useTripsList(session?.user.id ?? null);
+
   return (
-    <Screen
-      testID="trips-placeholder"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" />} />}>
-      <TitleBlock title="Trips" subtitle="Placeholder: no approved design yet." />
-    </Screen>
+    <TripsScreen
+      trips={trips}
+      errorMessage={errorMessage}
+      onCreateTrip={() => router.push('/trips/new')}
+      onRetry={retry}
+    />
   );
 }

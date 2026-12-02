@@ -75,8 +75,9 @@ export type TripOverviewScreenProps = {
   heroImageSource?: ImageSourcePropType;
   /** Display string, e.g. "Jun 10 – Jun 20". */
   dateRange: string;
-  /** Display string, e.g. "10 Days". */
-  durationLabel: string;
+  /** Display string, e.g. "10 Days". Null when a duration can't be computed (one or both dates
+   * missing — dates are optional, 2026-11-28); the separator and label are both omitted. */
+  durationLabel: string | null;
   status: TripOverviewStatus;
   essentials: TripEssentials;
   checklist: TripChecklist | null;
@@ -189,7 +190,7 @@ function TripHero({
   destination: string;
   heroImageSource?: ImageSourcePropType;
   dateRange: string;
-  durationLabel: string;
+  durationLabel: string | null;
   status: TripOverviewStatus;
 }) {
   return (
@@ -215,7 +216,10 @@ function TripHero({
         <View className="flex-row items-center justify-between" style={{ gap: spacing.grid }}>
           <View className="flex-1 flex-row items-center" style={{ gap: spacing.grid }}>
             <Icon icon={CalendarDays} size={provisional.icon.smallSize} />
-            <AppText variant="label">{dateRange} · {durationLabel}</AppText>
+            <AppText variant="label">
+              {dateRange}
+              {durationLabel ? ` · ${durationLabel}` : ''}
+            </AppText>
           </View>
           <StatusPill label={status.label} tone={status.tone} />
         </View>

@@ -80,4 +80,6 @@ export const provisional = {
   pressedOpacity: 0.6,
   divider: { thickness: 1 },
   timeline: { nodeSize: 16, lineWidth: 2 },
+  /** Sign-in/create-account/password-reset forms (no approved reference exists yet). */
+  textField: { labelGap: 4, errorGap: 4 },
 } as const;

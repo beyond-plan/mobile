@@ -1,0 +1,86 @@
+# F7 — Supabase data integration
+
+**Product scope, journey status, and release readiness are tracked in `docs/product/phase-1-scope-and-success-metrics.md` and `docs/product/phase-1-production-readiness.md` — those are the source of truth for what's decided, what's recommended-but-unapproved, and what's verified against Supabase versus only implemented in code. This file keeps only the technical specifics of what's in this directory and in `src/lib/supabase/`, `src/types/database.ts`, and `src/data/`.**
+
+This directory and the matching code are the data-layer and auth prep for F7. As of 2026-12-02, verified directly against the live development project `beyond-plan` (`esblpeboaqfoqfulqkdy`): the Supabase CLI **is** linked (`supabase/.temp` exists; `supabase migration list --remote` and other commands operate against it directly), and **all six** migrations below have been applied — confirmed via `supabase migration list --remote` (all six show matched `local`/`remote` entries) and direct read-only queries against the live schema/policies (see each migration's own bullet below for its specific evidence). See `docs/product/phase-1-production-readiness.md` §1–§2 for the fuller evidence trail — this file doesn't restate all of it.
+
+## What's here
+
+- `migrations/20261108120000_init_schema.sql` — the schema migration. **Applied** to `beyond-plan`. Every table's comment says which screen/field it backs and cites the evidence for its shape; anywhere a screen shows a value with no evidenced computation/ownership rule, the file says so explicitly (`OPEN DECISION`) instead of guessing. Read the file's own header before changing anything here.
+- `migrations/20261121000000_profile_bootstrap_trigger.sql` — the provider-independent profile-bootstrap trigger (`private.handle_new_user`, `SECURITY DEFINER`, revoked execute from `public`/`anon`/`authenticated`). **Applied** to `beyond-plan`; the function and trigger's *existence* was confirmed with a direct read-only query, but the trigger has never actually fired on a real sign-up (no account has been created yet) — see the readiness doc §2.2 for that distinction.
+- `migrations/20261128000000_trip_members_owner_insert_policy.sql` — the `trip_members` insert policy that unblocks trip creation (an owner may insert only themselves, only into a trip they own). **Applied** to `beyond-plan` on 2026-11-28; confirmed via a direct read-only `pg_policies` query showing the policy's `with_check` text matches this file exactly. No trigger was used, per the user's explicit instruction for this journey.
+- `migrations/20261128000100_trips_optional_dates.sql` — drops the `NOT NULL` constraint on `trips.start_date`/`end_date` and relaxes `trips_date_range_valid` to only compare the two dates when both are present. **Applied** to `beyond-plan` on 2026-11-28; confirmed via a direct read-only `information_schema.columns` query (`is_nullable = YES` for both columns) and the constraint's regenerated definition.
+- `migrations/20261128000200_fix_trip_members_recursive_policy.sql` — fixes a live `42P17` infinite-recursion bug in `trip_members`'s own SELECT policy (it subqueried itself) via a `SECURITY DEFINER` helper function in the existing `private` schema. **Applied** to `beyond-plan` on 2026-11-28; confirmed via a direct read-only query showing the live policy now calls the helper, and that the helper's owner (`postgres`) has `rolbypassrls = true`.
+- `migrations/20261202000000_trips_dates_required_for_new_rows.sql` — re-enforces "both dates required" at the database level (the app layer already requires them again, 2026-11-29 — see `src/data/trips.ts`) via a `CHECK` constraint, not a trigger: every `trips` row must have both dates **except** the one existing Paris trip, exempted by its exact row id (`4249815e-b0b3-4e69-b912-a8b83ee08082`), never by destination name — a *future* trip also named "Paris" still needs dates. **Applied** to `beyond-plan` on 2026-12-02; confirmed via a direct read-only `pg_constraint` query matching this file's `CHECK` exactly, and that the Paris row itself is unmodified (same id, still no dates).
+- `src/types/database.ts` — **generated**, not hand-authored (its own header states it was produced by `supabase gen types typescript --remote --schema public`). Regenerated twice: once against `20261108120000`, and again on 2026-11-28 after the two migrations above, so `trips.start_date`/`end_date` are now typed `string | null` throughout (Row/Insert/Update). Regenerate it the same way after any future migration that changes the `public` schema; the profile-bootstrap migration didn't need it, since it only adds a trigger/function in a separate `private` schema.
+- `src/lib/supabase/client.ts`, `env.ts` — a lazy Supabase client singleton reading
+  `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (see `.env.example`, already
+  present in the repo from F4). Throws a clear error if those aren't set rather than silently no-op'ing.
+- `src/lib/supabase/AuthProvider.tsx`, `authCallback.ts` — Supabase Auth (email/password + Google via PKCE), the native cold/warm deep-link handling for the email-confirmation and OAuth redirects, and the shared PKCE-code dedupe logic. See the readiness doc §1.5–§1.10 for exactly what's live-verified versus code-only here. In particular: whether the Google provider is actually configured is **Unconfirmed** — not checkable via the Supabase CLI's read-only commands in the installed version, and Claude has no browser/dashboard access in this environment to check Authentication → Providers → Google directly. Needs the user to check the dashboard themselves.
+- `src/lib/dateFormat.ts`, `src/lib/statusDisplay.ts` — pure helpers the data layer uses to derive
+  display strings (date ranges, durations, weekday labels, status pill tone) from stored values instead
+  of storing redundant text.
+- `src/data/home.ts`, `budget.ts`, `itinerary.ts`, `tripOverview.ts` — one file per screen, each split
+  into:
+  - an `assemble*Props` function: **pure**, maps already-fetched DB rows to that screen's existing
+    prop type exactly (`HomeScreenProps`, `BudgetScreenProps`, etc.). Unit-tested in
+    `src/__tests__/data-test.ts` with literal row objects — these tests need no live project.
+  - a `fetch*Data` function: calls the Supabase client, then calls the matching `assemble*Props`. Each
+    takes an explicit `userId`/`tripId` parameter rather than reading the session internally — true
+    before auth existed and still true now that it does; this is a data-layer design choice, not a
+    gap caused by auth being unfinished. **Still not runnable or tested here** — no route calls these
+    yet (see below).
+
+Sample UI fixtures in `src/__fixtures__/` are untouched and still what Home, Budget, and Itinerary use for trip/budget/itinerary data. Two exceptions, both added 2026-11-28: the Trips tab (`src/app/(tabs)/trips/index.tsx`) is wired to live data, not fixtures — see "Built" below — and `trips/[tripId]/index.tsx` now falls back to a live fetch for any trip id that isn't one of the four sample fixtures (e.g. a trip just created). Auth routes (`src/app/(auth)/`) are the other part of the app wired to live Supabase — see the readiness doc for what "wired" does and doesn't mean here (code-complete vs. live-exercised vs. production).
+
+## Built — trip creation with owner membership (code; not yet live-verified with a real account)
+
+The user approved this as Phase 1 scope on 2026-11-28 (see `docs/product/phase-1-scope-and-success-metrics.md` §3a). The `trip_members` insert-policy gap below is now **resolved** — both migrations above are applied — and the journey is implemented in code:
+
+- `src/data/trips.ts` — `createTrip()` (two sequential inserts: `trips`, then `trip_members`, with compensating cleanup if the second fails), `validateCreateTripInput()` (destination from the curated list, dates genuinely optional, budget optional, end date not before start date when both are given), `fetchUserTrips()`/`assembleTripsListItems()` for the Trips tab's list.
+- `src/features/trips/CreateTripScreen.tsx`, `TripsScreen.tsx`, and the routes `src/app/(tabs)/trips/index.tsx`/`new.tsx`/`[tripId]/index.tsx` — the searchable-destination create form, the Trips tab's loading/error/empty/list states, and real-data Trip Overview for a freshly created trip.
+- Not yet done: exercising this against the live project with a real, disposable test account (no account has been created in this work) — see the readiness doc §1.4a for the exact status tier.
+
+## Approved, not yet built
+
+The user approved this as Phase 1 scope on 2026-11-28 (see `docs/product/phase-1-scope-and-success-metrics.md` §3a and the readiness doc §1.4c/§2.7a). Nothing below has been built, and — per the user's explicit instruction — no migration file has been drafted or applied for any of it yet; this is a plan, not code.
+
+1. **Expense ledger — planned migration shape, for review before anything is drafted:**
+   - A new table, tentatively `public.expenses`: `id uuid primary key default gen_random_uuid()`, `trip_id uuid references public.trips(id)`, `amount_minor integer`, `currency text`, `description text`, `created_by uuid references auth.users(id)`, `created_at timestamptz default now()`.
+   - RLS mirroring the existing `trip_members`-gated pattern already used for `itinerary_days`/`documents`/`checklist_items`: select and insert restricted to `exists (select 1 from trip_members m where m.trip_id = expenses.trip_id and m.user_id = auth.uid())`.
+   - **Open question, not decided here:** whether `trips.budget_actual_minor` stays a column (kept in sync by a trigger on `expenses` insert/update/delete) or becomes a derived value (summed from `expenses` at read time instead of stored). Either is workable; picking one is a real decision, not an implementation detail — flag it before writing the migration.
+   - This is a plan for review, not a drafted migration file — nothing has been written to `migrations/` for this yet.
+
+## Proposed, not approved
+
+Everything below is still genuinely undecided — search the migration and `src/data/*.ts` for `OPEN DECISION` to find each one inline:
+
+1. **Trip status is stored, not derived.** The Home fixture has an "Upcoming" trip and a "Planning"
+   trip with equally complete dates, so status can't be computed from dates alone. Who sets it, and
+   whether "active" should auto-roll from "upcoming", is unresolved.
+2. **Only two of four status→tone mappings are evidenced** (`upcoming`→emphasis, `planning`→muted).
+   `active`/`completed` default to `muted` in `src/lib/statusDisplay.ts` pending confirmation.
+3. **Cross-trip budget totals (Home, Budget) assume one shared currency.** Trips in a different
+   currency are excluded from the total rather than summed incorrectly across currencies.
+4. **"Next trip" selection rule** (Home) is proposed as "earliest-starting trip with status upcoming or
+   active" — not stated anywhere.
+5. **Budget's filter keys have no `planning` option**, but `trips.status` does. A `planning` trip is
+   only counted in the "All Trips" total; this mismatch is unresolved.
+6. **Weather is explicitly out of scope for this schema** — it's a live external source, not product
+   data. `fetchTripOverviewData` takes it as a parameter rather than fetching it.
+7. **Budget's global "Budget Insight" banner** has no evidenced computation rule; `insight` is passed
+   through as `null` until one is decided (authored copy vs. a real rule).
+
+## What's still blocked
+
+- Running any `fetch*Data`/`fetchUserTrips` function against a real account, and therefore confirming
+  the PostgREST embedded-resource filter syntax used in a few of them (e.g.
+  `.eq('trip_members.user_id', userId)`) actually behaves as documented end-to-end — not yet done,
+  since no account has been created in this work (`fetchUserTrips` and the Trips tab's create flow are
+  Code-tier per the readiness doc, not Verified (dev)).
+- Wiring Home/Trip Overview/Itinerary/Budget's remaining routes to this data layer instead of the
+  sample fixtures — left alone deliberately so the app that currently works keeps working until
+  there's something real to verify it against. (The Trips tab itself is the one exception: it's wired
+  to live data as of 2026-11-28.)
+- Drafting and applying the expense-ledger migration above, and deciding the still-open
+  "Proposed, not approved" items.

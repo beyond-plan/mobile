@@ -6,8 +6,9 @@ import { budgetFixture } from '@/__fixtures__/budget';
 import { homeFixture, SAMPLE_NEXT_TRIP_ID } from '@/__fixtures__/home';
 import { itineraryFixtures } from '@/__fixtures__/itinerary';
 import { tripOverviewFixtures } from '@/__fixtures__/trip-overview';
+import { DESTINATIONS } from '@/data/destinations';
 import { BudgetScreen } from '@/features/budget/BudgetScreen';
-import { HomeScreen } from '@/features/home/HomeScreen';
+import { DESTINATION_PHOTOS, HomeScreen } from '@/features/home/HomeScreen';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
 import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
 
@@ -19,13 +20,34 @@ describe('Home (display-only)', () => {
     await renderScreen(<HomeScreen {...homeFixture} onOpenItinerary={() => {}} />);
     expect(screen.getByText('Hi Sambit,')).toBeTruthy();
     expect(screen.getByTestId('next-trip-card')).toBeTruthy();
-    // Missing destination photo is a decorative, screen-reader-hidden area.
-    expect(screen.getByTestId('next-trip-photo-missing', { includeHiddenElements: true })).toBeTruthy();
+    // The sample next trip (Switzerland) now has a real destination photo.
+    expect(screen.getByTestId('next-trip-photo')).toBeTruthy();
     for (const t of ['Plan a Trip', 'Itinerary', 'Expenses', 'Documents', 'Your Trips', 'Upcoming', 'Planning']) {
       expect(screen.getByText(t)).toBeTruthy();
     }
     expect(screen.getByText(/₹1,32,500 \/ ₹2,40,000/)).toBeTruthy();
     expect(screen.getByText('55%')).toBeTruthy();
+    // Both sample trip rows (Switzerland, Dubai) have a mapped destination photo.
+    expect(screen.getByTestId('home-trip-thumb-sample-switzerland')).toBeTruthy();
+    expect(screen.getByTestId('home-trip-thumb-sample-dubai')).toBeTruthy();
+  });
+
+  it('has a real destination photo mapped for every curated destination, not the missing-image fallback', () => {
+    for (const destination of DESTINATIONS) {
+      expect(DESTINATION_PHOTOS[destination.name]).toBeTruthy();
+    }
+  });
+
+  it('renders a mapped photo (not the missing-image fallback) for a curated destination beyond the two samples', async () => {
+    await renderScreen(
+      <HomeScreen
+        {...homeFixture}
+        nextTrip={{ ...homeFixture.nextTrip!, destination: 'Santorini' }}
+        onOpenItinerary={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('next-trip-photo')).toBeTruthy();
+    expect(screen.queryByTestId('next-trip-photo-missing')).toBeNull();
   });
 
   it('wires only the Itinerary shortcut; other controls are presentational', async () => {
@@ -41,6 +63,40 @@ describe('Home (display-only)', () => {
     await renderScreen(<HomeScreen {...homeFixture} nextTrip={null} onOpenItinerary={() => {}} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryByTestId('next-trip-card')).toBeNull();
+  });
+
+  it('falls back to the missing-image placeholder for a destination with no photo', async () => {
+    await renderScreen(
+      <HomeScreen
+        {...homeFixture}
+        nextTrip={{ ...homeFixture.nextTrip!, destination: 'Atlantis' }}
+        onOpenItinerary={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('next-trip-photo-missing', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('next-trip-photo')).toBeNull();
+  });
+
+  it('falls back to the missing-image placeholder for a trip row with no mapped photo', async () => {
+    await renderScreen(
+      <HomeScreen
+        {...homeFixture}
+        trips={[{ ...homeFixture.trips[0], id: 'sample-atlantis', destination: 'Atlantis' }]}
+        onOpenItinerary={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('home-trip-thumb-missing-sample-atlantis', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('home-trip-thumb-sample-atlantis')).toBeNull();
+  });
+
+  // Dates are optional (2026-11-28); a null duration label must be omitted cleanly, not rendered as
+  // a stray "· null"/"· " next to the date range.
+  it('omits the duration separator (not "· null") when the next trip has no duration label', async () => {
+    await renderScreen(
+      <HomeScreen {...homeFixture} nextTrip={{ ...homeFixture.nextTrip!, durationLabel: null }} onOpenItinerary={() => {}} />,
+    );
+    expect(screen.queryByText(/·/)).toBeNull();
+    expect(screen.queryByText(/null/)).toBeNull();
   });
 });
 
@@ -148,6 +204,15 @@ describe('Trip Overview (display-only)', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryAllByRole('tablist')).toHaveLength(0);
+  });
+
+  // Dates are optional (2026-11-28); a null duration label must be omitted cleanly, not rendered as
+  // a stray "· null"/"· " next to the date range.
+  it('omits the duration separator (not "· null") when the trip has no duration label', async () => {
+    await renderScreen(<TripOverviewScreen {...fixture} dateRange="Dates not set" durationLabel={null} onBack={() => {}} />);
+    expect(screen.getByText('Dates not set')).toBeTruthy();
+    expect(screen.queryByText(/·/)).toBeNull();
+    expect(screen.queryByText(/null/)).toBeNull();
   });
 });
 

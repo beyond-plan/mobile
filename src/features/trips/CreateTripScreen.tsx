@@ -1,0 +1,256 @@
+import { useState } from 'react';
+import { TextInput, View } from 'react-native';
+
+import {
+  AppText,
+  Button,
+  Card,
+  Divider,
+  Icon,
+  IconButton,
+  PressableOpacity,
+  Screen,
+  ScreenHeader,
+  TextField,
+  TitleBlock,
+} from '@/components/ui';
+import { ArrowLeft, ArrowRight, Calendar, ChevronDown, MapPin } from '@/components/ui/icons';
+import { CURRENCY_OPTIONS } from '@/data/currencies';
+import { searchDestinations } from '@/data/destinations';
+import type { CreateTripFieldErrors } from '@/data/trips';
+import { provisional } from '@/theme/provisional';
+import { spacing } from '@/theme/tokens';
+import tokens from '@/theme/tokens.json';
+
+export type CreateTripScreenProps = {
+  destinationQuery: string;
+  onDestinationQueryChange: (value: string) => void;
+  /** True once a result from the curated list was tapped; false while still searching/typing. */
+  destinationConfirmed: boolean;
+  onSelectDestination: (name: string) => void;
+  /** Re-opens search (clears the confirmed selection). */
+  onChangeDestination: () => void;
+  /** Free-text, expected 'YYYY-MM-DD'; required (product decision reversed 2026-11-29) — see
+   * src/data/trips.ts's CreateTripInput for why the underlying schema column stays nullable anyway. */
+  startDate: string;
+  onStartDateChange: (value: string) => void;
+  endDate: string;
+  onEndDateChange: (value: string) => void;
+  budgetAmount: string;
+  onBudgetAmountChange: (value: string) => void;
+  currency: string;
+  onCurrencyChange: (value: string) => void;
+  fieldErrors: CreateTripFieldErrors | null;
+  errorMessage: string | null;
+  submitting: boolean;
+  onSubmit: () => void;
+  onBack: () => void;
+};
+
+/**
+ * Built to match the approved Create Trip mockup (shared 2026-11-28, saved at
+ * C:\Users\sambi\.codex\generated_images\01a1b6a9-03be-7a43-b675-c099433d1aec\exec-d997a936-efbd-4509-8f6e-f066ea47bc3f.png)
+ * — restrained typography, compact spacing, bold white field labels, and the pill-shaped trailing-
+ * arrow submit button. Uses only frozen tokens and existing primitives (Button, TextField, Card,
+ * Divider), extended with a couple of backward-compatible optional props (TextField's `icon`/label
+ * overrides, Button's `radius`/`trailingIcon`) rather than new one-off components — see each
+ * primitive's own doc comment. One interaction choice the still image doesn't show, flagged rather
+ * than guessed silently: the currency chip opens an inline list of the curated options below the
+ * budget field (same expand-in-place pattern as the destination search results), instead of a native
+ * picker or a modal sheet — neither of which exists anywhere else in this codebase yet.
+ */
+export function CreateTripScreen({
+  destinationQuery,
+  onDestinationQueryChange,
+  destinationConfirmed,
+  onSelectDestination,
+  onChangeDestination,
+  startDate,
+  onStartDateChange,
+  endDate,
+  onEndDateChange,
+  budgetAmount,
+  onBudgetAmountChange,
+  currency,
+  onCurrencyChange,
+  fieldErrors,
+  errorMessage,
+  submitting,
+  onSubmit,
+  onBack,
+}: CreateTripScreenProps) {
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const results = destinationConfirmed ? [] : searchDestinations(destinationQuery);
+  const selectedCurrency = CURRENCY_OPTIONS.find((c) => c.key === currency) ?? CURRENCY_OPTIONS[0];
+
+  return (
+    <Screen
+      testID="create-trip-screen"
+      header={
+        <ScreenHeader
+          left={
+            <IconButton
+              icon={ArrowLeft}
+              accessibilityLabel="Back"
+              onPress={submitting ? undefined : onBack}
+              testID="create-trip-back"
+            />
+          }
+        />
+      }
+      footer={<Button label="Create trip" onPress={onSubmit} loading={submitting} radius="full" trailingIcon={ArrowRight} testID="create-trip-submit" />}>
+      <TitleBlock title="Create a trip" subtitle="Start planning somewhere new." />
+
+      {errorMessage ? (
+        <AppText variant="caption" tone="white" testID="create-trip-error">
+          {errorMessage}
+        </AppText>
+      ) : null}
+
+      {destinationConfirmed ? (
+        <View>
+          <TextField
+            label="Destination"
+            labelVariant="labelEmphasis"
+            labelTone="white"
+            icon={MapPin}
+            value={destinationQuery}
+            editable={false}
+            testID="create-trip-destination-search"
+          />
+          <AppText
+            variant="label"
+            tone="secondary"
+            onPress={submitting ? undefined : onChangeDestination}
+            accessibilityRole="button"
+            style={{ marginTop: provisional.textField.errorGap }}
+            testID="create-trip-destination-change">
+            Change destination
+          </AppText>
+        </View>
+      ) : (
+        <View style={{ gap: spacing.grid }}>
+          <TextField
+            label="Destination"
+            labelVariant="labelEmphasis"
+            labelTone="white"
+            icon={MapPin}
+            placeholder="Where are you going?"
+            value={destinationQuery}
+            onChangeText={onDestinationQueryChange}
+            autoCapitalize="words"
+            editable={!submitting}
+            error={fieldErrors?.destination}
+            testID="create-trip-destination-search"
+          />
+          {results.length > 0 ? (
+            <View style={{ gap: spacing.grid }}>
+              {results.map((d) => (
+                <Card key={d.id} onPress={() => onSelectDestination(d.name)} testID={`create-trip-destination-option-${d.id}`}>
+                  <AppText variant="body">{d.name}</AppText>
+                </Card>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      )}
+
+      <View className="flex-row" style={{ gap: spacing.grid }}>
+        <View className="flex-1">
+          <TextField
+            label="Start date"
+            labelVariant="labelEmphasis"
+            labelTone="white"
+            icon={Calendar}
+            placeholder="Select date"
+            value={startDate}
+            onChangeText={onStartDateChange}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="numbers-and-punctuation"
+            editable={!submitting}
+            error={fieldErrors?.startDate}
+            testID="create-trip-start-date"
+          />
+        </View>
+        <View className="flex-1">
+          <TextField
+            label="End date"
+            labelVariant="labelEmphasis"
+            labelTone="white"
+            icon={Calendar}
+            placeholder="Select date"
+            value={endDate}
+            onChangeText={onEndDateChange}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="numbers-and-punctuation"
+            editable={!submitting}
+            error={fieldErrors?.endDate}
+            testID="create-trip-end-date"
+          />
+        </View>
+      </View>
+
+      <View>
+        <AppText variant="labelEmphasis" tone="white" style={{ marginBottom: provisional.textField.labelGap }}>
+          Total budget
+        </AppText>
+        <View
+          className={`min-h-touch flex-row items-stretch rounded-card border bg-card ${
+            fieldErrors?.budgetAmount ? 'border-white' : 'border-border'
+          }`}>
+          <PressableOpacity
+            onPress={submitting ? undefined : () => setCurrencyOpen((open) => !open)}
+            accessibilityLabel={`Currency: ${selectedCurrency.label}`}
+            accessibilityRole="button"
+            testID="create-trip-currency-toggle"
+            className="flex-row items-center px-4"
+            style={{ gap: spacing.grid }}>
+            <AppText variant="control">
+              {selectedCurrency.label} {selectedCurrency.symbol}
+            </AppText>
+            <Icon icon={ChevronDown} tone="secondaryText" size={provisional.icon.smallSize} />
+          </PressableOpacity>
+          <Divider orientation="vertical" surface="onDark" />
+          <TextInput
+            value={budgetAmount}
+            onChangeText={onBudgetAmountChange}
+            placeholder="Enter amount"
+            placeholderTextColor={tokens.colors.secondaryText}
+            keyboardType="decimal-pad"
+            editable={!submitting}
+            accessibilityLabel="Budget amount"
+            testID="create-trip-budget"
+            className="flex-1 px-4 font-inter text-white"
+          />
+        </View>
+        {currencyOpen ? (
+          <View style={{ marginTop: spacing.grid, gap: spacing.grid }}>
+            {CURRENCY_OPTIONS.map((c) => (
+              <Card
+                key={c.key}
+                onPress={() => {
+                  onCurrencyChange(c.key);
+                  setCurrencyOpen(false);
+                }}
+                testID={`create-trip-currency-option-${c.key}`}>
+                <AppText variant="body">
+                  {c.label} {c.symbol}
+                </AppText>
+              </Card>
+            ))}
+          </View>
+        ) : null}
+        {fieldErrors?.budgetAmount ? (
+          <AppText variant="caption" tone="white" style={{ marginTop: provisional.textField.errorGap }} testID="create-trip-budget-error">
+            {fieldErrors.budgetAmount}
+          </AppText>
+        ) : null}
+        <AppText variant="caption" tone="secondary" style={{ marginTop: spacing.grid }}>
+          You can update this anytime.
+        </AppText>
+      </View>
+    </Screen>
+  );
+}

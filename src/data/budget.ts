@@ -1,0 +1,84 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import type { FilterOption } from '@/components/ui';
+import type { BudgetFilterKey, BudgetScreenProps, BudgetTotals, BudgetTrip } from '@/features/budget/BudgetScreen';
+import { formatDateRange } from '@/lib/dateFormat';
+import type { Database } from '@/types/database';
+
+type TripRow = Database['public']['Tables']['trips']['Row'];
+
+export type BudgetSourceData = {
+  trips: readonly TripRow[];
+  /**
+   * OPEN DECISION: no computation rule is evidenced anywhere for this screen-wide (not per-trip)
+   * banner. Pass authored content when one exists; omit (null) until a rule or copy is confirmed —
+   * do not synthesize a message here.
+   */
+  insight: { title: string; body: string } | null;
+};
+
+function toBudgetTrip(row: TripRow, locale: string): BudgetTrip {
+  return {
+    id: row.id,
+    destination: row.destination,
+    dateRange: formatDateRange(row.start_date, row.end_date, locale),
+    actualMinor: row.budget_actual_minor,
+    allocatedMinor: row.budget_allocated_minor,
+  };
+}
+
+/**
+ * NOTE: BudgetFilterKey ('all' | 'active' | 'upcoming' | 'completed') has no 'planning' option, but
+ * trips.status does include 'planning' (see supabase/migrations). A 'planning' trip is counted only
+ * in the 'all' total here — it has nowhere else to go until this mismatch is resolved. Flag before
+ * relying on the per-status counts.
+ */
+function countByFilter(trips: readonly TripRow[], key: BudgetFilterKey): number {
+  if (key === 'all') return trips.length;
+  return trips.filter((t) => t.status === key).length;
+}
+
+/** Pure — maps already-fetched rows to BudgetScreen's props. Unit-tested without a live project. */
+export function assembleBudgetProps(data: BudgetSourceData, locale: string): BudgetScreenProps {
+  const { trips, insight } = data;
+
+  // OPEN DECISION (same as Home): assumes one shared currency; trips in a different currency than the
+  // first trip's are excluded from totals rather than summed across currencies.
+  const currency = trips[0]?.currency ?? 'INR'; // arbitrary fallback only for an empty trip list
+  const sameCurrency = trips.filter((t) => t.currency === currency);
+
+  const totals: BudgetTotals = {
+    allocatedMinor: sameCurrency.reduce((sum, t) => sum + t.budget_allocated_minor, 0),
+    actualMinor: sameCurrency.reduce((sum, t) => sum + t.budget_actual_minor, 0),
+    committedMinor: sameCurrency.reduce((sum, t) => sum + t.budget_committed_minor, 0),
+    availableMinor: 0,
+  };
+  totals.availableMinor = totals.allocatedMinor - totals.actualMinor - totals.committedMinor;
+
+  const filters: FilterOption<BudgetFilterKey>[] = [
+    { key: 'all', label: 'All Trips' },
+    { key: 'active', label: `Active (${countByFilter(trips, 'active')})` },
+    { key: 'upcoming', label: `Upcoming (${countByFilter(trips, 'upcoming')})` },
+    { key: 'completed', label: `Completed (${countByFilter(trips, 'completed')})` },
+  ];
+
+  return {
+    locale,
+    currency,
+    totals,
+    filters,
+    // Stays hardcoded: the status filter remains PRESENTATIONAL per BudgetScreen's own design
+    // decision (no onChange is wired in the route). F7 makes the counts real, not the interaction.
+    selectedFilter: 'all',
+    trips: trips.map((t) => toBudgetTrip(t, locale)),
+    insight,
+  };
+}
+
+/** Requires a live Supabase project — UNVERIFIED, there is none yet (see supabase/README.md). */
+export async function fetchBudgetData(supabase: SupabaseClient<Database>, userId: string): Promise<BudgetSourceData> {
+  const { data, error } = await supabase.from('trips').select('*, trip_members!inner(user_id)').eq('trip_members.user_id', userId);
+  if (error) throw error;
+  // insight has no source yet (see BudgetSourceData); left null until that decision is made.
+  return { trips: data ?? [], insight: null };
+}

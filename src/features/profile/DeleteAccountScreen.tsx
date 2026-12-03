@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { AppText, Button, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
+import { ACCOUNT_DELETION_EFFECTS } from '@/content/accountDeletion';
 import { DELETE_CONFIRMATION_WORD } from '@/data/account';
 import { spacing } from '@/theme/tokens';
 
@@ -16,14 +17,6 @@ export type DeleteAccountScreenProps = {
   onBack: () => void;
 };
 
-const WHAT_HAPPENS = [
-  'Your account, name and email address are deleted, and you are signed out.',
-  'Trips you created that nobody else has joined are deleted, with their itinerary, expenses, checklist and documents.',
-  'Trips you created that others have joined are handed to the member who joined first, so they keep them.',
-  'Expenses and documents you added to shared trips stay with those trips, without your name.',
-  'This can’t be undone.',
-];
-
 /**
  * Account deletion (required by the app stores). No approved design; Create Trip style. Typing DELETE
  * enables the final button (user decision 2026-12-03), since this can't be undone.
@@ -36,7 +29,7 @@ export function DeleteAccountScreen({ confirmation, onConfirmationChange, canDel
       <TitleBlock title="Delete account" subtitle="What happens when you delete your account:" />
 
       <View style={{ gap: spacing.grid }}>
-        {WHAT_HAPPENS.map((line) => (
+        {ACCOUNT_DELETION_EFFECTS.map((line) => (
           <AppText key={line} variant="body" tone="secondary">
             • {line}
           </AppText>

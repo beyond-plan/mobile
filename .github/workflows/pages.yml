@@ -1,0 +1,48 @@
+# Publishes the public website (privacy policy and account-deletion page) to GitHub Pages.
+# Runs only when started by hand (Actions → Publish website → Run workflow), and the build fails while
+# any blank in src/content/privacyPolicy.ts is unfilled, so a draft can't go live by accident.
+# One-time setup: repo Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: Publish website
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the site (fails while any policy blank is unfilled)
+        run: node scripts/build-site.mjs --out _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

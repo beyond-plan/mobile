@@ -52,7 +52,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "site:preview": "node scripts/build-site.mjs --draft --out site-preview"
   },
   "jest": {
     "preset": "jest-expo",

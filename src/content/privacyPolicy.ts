@@ -1,23 +1,39 @@
 /**
  * Prava privacy policy — DRAFT (2026-12-03). Not legal advice: have it reviewed before publishing.
  *
- * This file is the only copy of the text; the in-app Privacy screen renders it. It describes what the
- * app actually does as of this date (see docs/legal/README.md for how each statement maps to the
- * code). Anything in [square brackets] is a blank only the operator can fill in; PRIVACY_POLICY_BLANKS
- * lists them. Update this text whenever the app starts collecting or sharing something new (e.g. when
- * crash reporting or an email provider is added).
+ * This file is the only copy of the text: the in-app Privacy screen and the public website
+ * (scripts/build-site.mjs) both read it. It describes what the app actually does as of this date (see
+ * docs/legal/README.md for how each statement maps to the code). Update it whenever the app starts
+ * collecting or sharing something new (e.g. when crash reporting or an email provider is added).
  */
+
+/**
+ * The details only the operator can supply. Replace each [BLANK] here; the policy, the app and the
+ * website all pick it up. The website refuses to publish while any is left.
+ */
+export const POLICY_DETAILS = {
+  effectiveDate: '[EFFECTIVE DATE]',
+  operatorName: '[OPERATOR NAME]',
+  country: '[COUNTRY]',
+  contactEmail: '[CONTACT EMAIL]',
+  emailProvider: '[EMAIL PROVIDER]',
+  deletionPeriod: '[DELETION PERIOD]',
+  rightsUnderLaw: '[RIGHTS UNDER APPLICABLE LAW]',
+  minimumAge: '[MINIMUM AGE]',
+};
+
+const D = POLICY_DETAILS;
 
 export type PolicySection = { heading: string; paragraphs: readonly string[] };
 
 export const PRIVACY_POLICY_TITLE = 'Privacy policy';
-export const PRIVACY_POLICY_EFFECTIVE = 'Effective [EFFECTIVE DATE]';
+export const PRIVACY_POLICY_EFFECTIVE = `Effective ${D.effectiveDate}`;
 
 export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'Who we are',
     paragraphs: [
-      'Prava is a travel planning app run by [OPERATOR NAME], [COUNTRY]. In this policy, "we" means [OPERATOR NAME]. Contact us about privacy at [CONTACT EMAIL].',
+      `Prava is a travel planning app run by ${D.operatorName}, ${D.country}. In this policy, "we" means ${D.operatorName}. Contact us about privacy at ${D.contactEmail}.`,
     ],
   },
   {
@@ -54,7 +70,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
     paragraphs: [
       'Supabase hosts our database, file storage and sign-in. Your data is stored in its Mumbai, India (ap-south-1) region.',
       'Google provides Google sign-in, if you choose to use it.',
-      '[EMAIL PROVIDER] sends our account emails.',
+      `${D.emailProvider} sends our account emails.`,
       'These providers process data only on our behalf and under their own security commitments.',
     ],
   },
@@ -67,19 +83,17 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'How long we keep it',
     paragraphs: [
-      'We keep your data while your account exists. You can delete your account at any time in the app, under Profile → Delete account. It takes effect straight away. If you can\'t use the app, email [CONTACT EMAIL] and we will delete it within [DELETION PERIOD].',
+      `We keep your data while your account exists. You can delete your account at any time in the app, under Profile → Delete account. It takes effect straight away. If you can't use the app, email ${D.contactEmail} and we will delete it within ${D.deletionPeriod}.`,
       'When you delete your account, trips you created that nobody else has joined are deleted, including their documents. Trips you created that others have joined are handed to the member who joined first. On shared trips, the expenses and documents you added stay with the trip, without your name attached, and the trip\'s owner can remove them.',
     ],
   },
   {
     heading: 'Your rights',
-    paragraphs: [
-      'You can ask us for a copy of your data, to correct it, or to delete it, by emailing [CONTACT EMAIL]. [RIGHTS UNDER APPLICABLE LAW].',
-    ],
+    paragraphs: [`You can ask us for a copy of your data, to correct it, or to delete it, by emailing ${D.contactEmail}. ${D.rightsUnderLaw}.`],
   },
   {
     heading: 'Children',
-    paragraphs: ['Prava is not meant for children under [MINIMUM AGE], and we don\'t knowingly collect their data.'],
+    paragraphs: [`Prava is not meant for children under ${D.minimumAge}, and we don't knowingly collect their data.`],
   },
   {
     heading: 'Changes',
@@ -87,14 +101,5 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   },
 ];
 
-/** Every blank still to fill in, in the order they appear. */
-export const PRIVACY_POLICY_BLANKS = [
-  '[EFFECTIVE DATE]',
-  '[OPERATOR NAME]',
-  '[COUNTRY]',
-  '[CONTACT EMAIL]',
-  '[EMAIL PROVIDER]',
-  '[DELETION PERIOD]',
-  '[RIGHTS UNDER APPLICABLE LAW]',
-  '[MINIMUM AGE]',
-] as const;
+/** The blanks not yet filled in. */
+export const PRIVACY_POLICY_BLANKS: readonly string[] = Object.values(POLICY_DETAILS).filter((v) => /^\[[A-Z ]+\]$/.test(v));

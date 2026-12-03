@@ -69,6 +69,7 @@ function LiveTripOverview({ tripId, onBack }: { tripId: string; onBack: () => vo
       onOpenItinerary={() => router.push({ pathname: '/trips/[tripId]/itinerary', params: { tripId } })}
       onOpenBudget={() => router.push({ pathname: '/trips/[tripId]/budget', params: { tripId } })}
       onOpenChecklist={() => router.push({ pathname: '/trips/[tripId]/checklist', params: { tripId } })}
+      onOpenDocuments={() => router.push({ pathname: '/trips/[tripId]/documents', params: { tripId } })}
     />
   );
 }

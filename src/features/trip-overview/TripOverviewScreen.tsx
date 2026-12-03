@@ -94,14 +94,16 @@ export type TripOverviewScreenProps = {
   onOpenBudget?: () => void;
   /** The checklist card. */
   onOpenChecklist?: () => void;
+  /** The Documents card. */
+  onOpenDocuments?: () => void;
 };
 
 /**
  * Trip Overview. Layout follows docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
  * Each callback wires its control (Add Flight/Stay/Activity, the Itinerary and Budget cards, the
- * checklist card); without one a control stays presentational. Never wired here: more actions, the
- * in-trip selector, the Travellers chevron, the weather chevron and the Plan B arrow. Invite Traveller
- * and the Documents card render dimmed with "Coming soon" until built (user decision 2026-12-03).
+ * checklist and Documents cards); without one a control stays presentational. Never wired here: more
+ * actions, the in-trip selector, the Travellers chevron, the weather chevron and the Plan B arrow.
+ * Invite Traveller renders dimmed with "Coming soon" until built (user decision 2026-12-03).
  * The sample Switzerland hero uses a prototype-only crop from
  * the approved screenshot; other trips without an image continue to show the missing-image surface.
  */
@@ -121,6 +123,7 @@ export function TripOverviewScreen({
   onOpenItinerary,
   onOpenBudget,
   onOpenChecklist,
+  onOpenDocuments,
 }: TripOverviewScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, essentials.budget.currency, locale);
 
@@ -176,7 +179,7 @@ export function TripOverviewScreen({
             title="Documents"
             value={`${essentials.documents.itemCount} Items`}
             testID="essential-documents"
-            unavailable
+            onPress={onOpenDocuments}
           />
         </View>
       </View>

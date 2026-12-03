@@ -1,7 +1,8 @@
 /**
  * Test-only stand-in for the Supabase client. Every awaited query records {table, op, values, filters}
  * and resolves to the next queued response for "table.op" (op: select | insert | update | delete).
- * Unqueued queries resolve to { data: null, error: null }.
+ * Storage calls are recorded with table "storage:<bucket>" and op upload | remove | signedUrl, queued
+ * under "storage.<op>". Unqueued calls resolve to { data: null, error: null }.
  */
 export type FakeCall = { table: string; op: string; values?: unknown; filters: [string, string, unknown][] };
 export type FakeResponse = { data?: unknown; error?: { code?: string; message: string } | null; count?: number };
@@ -28,5 +29,17 @@ export function fakeSupabase(queue: Record<string, FakeResponse[]>) {
     };
     return builder;
   };
-  return { client: { from } as never, calls };
+  const storageCall = async (bucket: string, op: string, values: unknown): Promise<FakeResponse> => {
+    calls.push({ table: `storage:${bucket}`, op, values, filters: [] });
+    const next = queue[`storage.${op}`]?.shift() ?? { data: null, error: null };
+    return { data: null, error: null, ...next };
+  };
+  const storage = {
+    from: (bucket: string) => ({
+      upload: (path: string, _body: unknown, options: unknown) => storageCall(bucket, 'upload', { path, options }),
+      remove: (paths: string[]) => storageCall(bucket, 'remove', paths),
+      createSignedUrl: (path: string, expiresIn: number) => storageCall(bucket, 'signedUrl', { path, expiresIn }),
+    }),
+  };
+  return { client: { from, storage } as never, calls };
 }

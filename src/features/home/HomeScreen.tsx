@@ -97,12 +97,14 @@ export type HomeScreenProps = {
   onOpenTrip?: (tripId: string) => void;
   /** "View All" → the Trips tab. */
   onViewAllTrips?: () => void;
+  /** Documents shortcut → the Next Trip's documents. */
+  onOpenDocuments?: (tripId: string) => void;
 };
 
 /**
  * Home. Layout follows docs/design/mobile/references/01-home/approved-home.png.
  * Each callback wires the matching control; a control without one renders presentational (no
- * role/action). Notifications, Expenses and Documents have no destination yet.
+ * role/action). Notifications and Expenses ("Split & settle") have no destination yet.
  * Empty states (no next trip, no trips, no budget) are undesigned: the section is omitted.
  */
 export function HomeScreen({
@@ -116,6 +118,7 @@ export function HomeScreen({
   onPlanTrip,
   onOpenTrip,
   onViewAllTrips,
+  onOpenDocuments,
 }: HomeScreenProps) {
   return (
     <Screen
@@ -146,7 +149,13 @@ export function HomeScreen({
           onPress={nextTrip && onOpenItinerary ? () => onOpenItinerary(nextTrip.id) : undefined}
         />
         <ShortcutTile icon={UsersRound} title="Expenses" helper="Split & settle" testID="shortcut-expenses" />
-        <ShortcutTile icon={BookText} title="Documents" helper="Visas, tickets & more" testID="shortcut-documents" />
+        <ShortcutTile
+          icon={BookText}
+          title="Documents"
+          helper="Visas, tickets & more"
+          testID="shortcut-documents"
+          onPress={nextTrip && onOpenDocuments ? () => onOpenDocuments(nextTrip.id) : undefined}
+        />
       </View>
 
       {trips.length > 0 ? (

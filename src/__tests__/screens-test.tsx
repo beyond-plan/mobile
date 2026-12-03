@@ -79,6 +79,13 @@ describe('Home (display-only)', () => {
     expect(onViewAllTrips).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the next trip’s documents from the Documents shortcut', async () => {
+    const onOpenDocuments = jest.fn();
+    await renderScreen(<HomeScreen {...homeFixture} onOpenDocuments={onOpenDocuments} />);
+    await fireEvent.press(screen.getByTestId('shortcut-documents'));
+    expect(onOpenDocuments).toHaveBeenCalledWith(SAMPLE_NEXT_TRIP_ID);
+  });
+
   it('has no wired shortcut when there is no next trip', async () => {
     await renderScreen(<HomeScreen {...homeFixture} nextTrip={null} onOpenItinerary={() => {}} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
@@ -339,18 +346,23 @@ describe('Trip Overview (display-only)', () => {
   });
 
   // Approved-but-unbuilt features must look unavailable, not active (user decision 2026-12-03).
-  it('marks Invite Traveller and Documents as "Coming soon" while keeping their data', async () => {
+  it('marks only Invite Traveller as "Coming soon"', async () => {
     await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} />);
     const invite = screen.getByTestId('quick-action-invite');
     expect(invite.props.accessibilityState).toEqual({ disabled: true });
     expect(invite.props.accessibilityLabel).toBe('Invite Traveller, coming soon');
     expect(screen.getByTestId('quick-action-invite-coming-soon')).toBeTruthy();
-    expect(screen.getByTestId('essential-documents-coming-soon')).toBeTruthy();
+    // Documents and the checklist are built now (2026-12-03), as are the other quick actions.
+    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
+    expect(screen.queryByTestId('essential-documents-coming-soon')).toBeNull();
+  });
+
+  it('opens documents from the Documents card', async () => {
+    const onOpenDocuments = jest.fn();
+    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onOpenDocuments={onOpenDocuments} />);
     expect(screen.getByText(`${fixture.essentials.documents.itemCount} Items`)).toBeTruthy();
-    // Only those two; the checklist is built now (2026-12-03), as are the other quick actions.
-    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
-    expect(screen.queryByTestId('quick-action-flight-coming-soon')).toBeNull();
-    expect(screen.queryByTestId('essential-itinerary-coming-soon')).toBeNull();
+    await fireEvent.press(screen.getByTestId('essential-documents'));
+    expect(onOpenDocuments).toHaveBeenCalledTimes(1);
   });
 
   it('opens the checklist from its card, and shows the card with an empty-state line when there are no items', async () => {

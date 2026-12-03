@@ -35,6 +35,7 @@ export default function HomeRoute() {
       onOpenTrip={(tripId) => router.push({ pathname: '/trips/[tripId]', params: { tripId } }, { withAnchor: true })}
       onPlanTrip={() => router.push('/trips/new', { withAnchor: true })}
       onViewAllTrips={() => router.navigate('/trips')}
+      onOpenDocuments={(tripId) => router.push({ pathname: '/trips/[tripId]/documents', params: { tripId } }, { withAnchor: true })}
     />
   );
 }

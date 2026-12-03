@@ -5,14 +5,16 @@ export type ProfileScreenProps = {
   onSignOut: () => void;
   signingOut: boolean;
   errorMessage: string | null;
+  /** Opens the privacy policy. */
+  onOpenPrivacy?: () => void;
 };
 
 /**
- * Profile has no approved design yet. The only content is Sign out (approved Phase 1 requirement;
- * placement on Profile chosen by the user 2026-12-03), using the existing dark Button. Nothing else is
- * invented here.
+ * Profile has no approved design yet. Its only content: Sign out (approved Phase 1 requirement;
+ * placement chosen by the user 2026-12-03), using the existing dark Button, and a plain "Privacy
+ * policy" text link (2026-12-03). Nothing else is invented here.
  */
-export function ProfileScreen({ onSignOut, signingOut, errorMessage }: ProfileScreenProps) {
+export function ProfileScreen({ onSignOut, signingOut, errorMessage, onOpenPrivacy }: ProfileScreenProps) {
   return (
     <Screen
       testID="profile-placeholder"
@@ -26,6 +28,12 @@ export function ProfileScreen({ onSignOut, signingOut, errorMessage }: ProfileSc
       ) : null}
 
       <Button label="Sign out" variant="dark" onPress={onSignOut} loading={signingOut} testID="profile-sign-out" />
+
+      {onOpenPrivacy ? (
+        <AppText variant="label" tone="secondary" onPress={onOpenPrivacy} accessibilityRole="link" testID="profile-privacy">
+          Privacy policy
+        </AppText>
+      ) : null}
     </Screen>
   );
 }

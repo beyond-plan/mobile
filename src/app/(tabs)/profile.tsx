@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
@@ -22,5 +23,12 @@ export default function ProfileRoute() {
     }
   };
 
-  return <ProfileScreen onSignOut={handleSignOut} signingOut={signingOut} errorMessage={errorMessage} />;
+  return (
+    <ProfileScreen
+      onSignOut={handleSignOut}
+      signingOut={signingOut}
+      errorMessage={errorMessage}
+      onOpenPrivacy={() => router.push('/privacy')}
+    />
+  );
 }

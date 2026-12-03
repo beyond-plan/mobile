@@ -1,0 +1,47 @@
+# Checks every push and pull request: types, lint, tests, and known vulnerabilities in app dependencies.
+# Needs no secrets: no test talks to Supabase (they use fakes), and .env.local is never committed.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# A newer push to the same branch cancels the run still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Generated locally by `expo start` and git-ignored; it declares Expo's types (e.g. CSS imports).
+      - name: Create expo-env.d.ts
+        run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npx expo lint
+
+      - name: Test
+        run: npx jest --ci
+
+      # Fails on high or critical advisories in what the app ships; moderate dev-tool findings are reported only.
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high

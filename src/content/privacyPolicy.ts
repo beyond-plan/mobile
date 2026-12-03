@@ -1,0 +1,100 @@
+/**
+ * Prava privacy policy — DRAFT (2026-12-03). Not legal advice: have it reviewed before publishing.
+ *
+ * This file is the only copy of the text; the in-app Privacy screen renders it. It describes what the
+ * app actually does as of this date (see docs/legal/README.md for how each statement maps to the
+ * code). Anything in [square brackets] is a blank only the operator can fill in; PRIVACY_POLICY_BLANKS
+ * lists them. Update this text whenever the app starts collecting or sharing something new (e.g. when
+ * crash reporting or an email provider is added).
+ */
+
+export type PolicySection = { heading: string; paragraphs: readonly string[] };
+
+export const PRIVACY_POLICY_TITLE = 'Privacy policy';
+export const PRIVACY_POLICY_EFFECTIVE = 'Effective [EFFECTIVE DATE]';
+
+export const PRIVACY_POLICY: readonly PolicySection[] = [
+  {
+    heading: 'Who we are',
+    paragraphs: [
+      'Prava is a travel planning app run by [OPERATOR NAME], [COUNTRY]. In this policy, "we" means [OPERATOR NAME]. Contact us about privacy at [CONTACT EMAIL].',
+    ],
+  },
+  {
+    heading: 'What we collect',
+    paragraphs: [
+      'Your account: your email address, the display name you choose, and your password. Passwords are stored only in a scrambled (hashed) form by our sign-in provider; we can never see them.',
+      'If you sign in with Google: your name, email address and profile picture link from your Google account. We ask Google for nothing else; we don\'t get access to your Gmail, contacts or files.',
+      'What you add to trips: destinations, dates, budgets and currency, itinerary activities, expenses (amounts, descriptions and dates), checklist items, and documents you upload (for example tickets, bookings, passport or visa copies), along with who added each item and when.',
+      'Trip membership and invites: which trips you belong to, and the invite links created for them.',
+      'Technical records: our hosting provider keeps standard server logs, which include IP addresses and the time of sign-ins and requests, to keep the service running and secure.',
+    ],
+  },
+  {
+    heading: 'What we don\'t do',
+    paragraphs: [
+      'We don\'t sell your data, show ads, or use advertising or analytics trackers. The app does not currently use crash reporting or usage analytics.',
+    ],
+  },
+  {
+    heading: 'How we use it',
+    paragraphs: [
+      'Only to run Prava for you: to sign you in, store and show your trips, let the people you invite plan with you, and send account emails such as sign-up confirmation and password resets.',
+    ],
+  },
+  {
+    heading: 'Who can see your trip data',
+    paragraphs: [
+      'Everyone who is a member of a trip can see that trip\'s details, itinerary, expenses, checklist and documents. People join a trip only through an invite link that a member shares, so only share links with people you trust. An invite link works for 7 days, or until a member resets it.',
+      'Other members cannot see your email address or your other trips.',
+    ],
+  },
+  {
+    heading: 'Service providers',
+    paragraphs: [
+      'Supabase hosts our database, file storage and sign-in. Your data is stored in its Mumbai, India (ap-south-1) region.',
+      'Google provides Google sign-in, if you choose to use it.',
+      '[EMAIL PROVIDER] sends our account emails.',
+      'These providers process data only on our behalf and under their own security commitments.',
+    ],
+  },
+  {
+    heading: 'How we protect it',
+    paragraphs: [
+      'Data travels encrypted (HTTPS). Access rules in our database let you reach only your own account and the trips you belong to. Uploaded documents are stored privately and opened only through links that expire after one minute.',
+    ],
+  },
+  {
+    heading: 'How long we keep it',
+    paragraphs: [
+      'We keep your data while your account exists. To delete your account and data, email [CONTACT EMAIL]; we will delete it within [DELETION PERIOD].',
+      'When an account is deleted, the trips that person created are deleted too, including for everyone they invited. On trips created by someone else, the expenses and documents they added stay with the trip, without their name attached.',
+    ],
+  },
+  {
+    heading: 'Your rights',
+    paragraphs: [
+      'You can ask us for a copy of your data, to correct it, or to delete it, by emailing [CONTACT EMAIL]. [RIGHTS UNDER APPLICABLE LAW].',
+    ],
+  },
+  {
+    heading: 'Children',
+    paragraphs: ['Prava is not meant for children under [MINIMUM AGE], and we don\'t knowingly collect their data.'],
+  },
+  {
+    heading: 'Changes',
+    paragraphs: ['If we change this policy, we will update the date above and, for significant changes, tell you in the app.'],
+  },
+];
+
+/** Every blank still to fill in, in the order they appear. */
+export const PRIVACY_POLICY_BLANKS = [
+  '[EFFECTIVE DATE]',
+  '[OPERATOR NAME]',
+  '[COUNTRY]',
+  '[CONTACT EMAIL]',
+  '[EMAIL PROVIDER]',
+  '[DELETION PERIOD]',
+  '[RIGHTS UNDER APPLICABLE LAW]',
+  '[MINIMUM AGE]',
+] as const;

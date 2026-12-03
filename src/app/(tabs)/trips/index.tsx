@@ -22,6 +22,8 @@ export default function TripsRoute() {
       errorMessage={errorMessage}
       onCreateTrip={() => router.push('/trips/new')}
       onRetry={retry}
+      onJoinTrip={() => router.push('/trips/join')}
+      onOpenTrip={(tripId) => router.push({ pathname: '/trips/[tripId]', params: { tripId } })}
     />
   );
 }

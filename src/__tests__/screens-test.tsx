@@ -341,20 +341,20 @@ describe('Trip Overview (display-only)', () => {
     expect(onAddActivity.mock.calls).toEqual([['flight'], ['hotel'], ['activity']]);
     await fireEvent.press(screen.getByTestId('essential-itinerary'));
     expect(onOpenItinerary).toHaveBeenCalledTimes(1);
-    // Still "Coming soon": not wired even when other callbacks are given.
-    expect(screen.getByTestId('quick-action-invite').props.accessibilityState).toEqual({ disabled: true });
+  });
+
+  it('opens the invite screen from Invite Traveller', async () => {
+    const onInvite = jest.fn();
+    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onInvite={onInvite} />);
+    await fireEvent.press(screen.getByTestId('quick-action-invite'));
+    expect(onInvite).toHaveBeenCalledTimes(1);
   });
 
   // Approved-but-unbuilt features must look unavailable, not active (user decision 2026-12-03).
-  it('marks only Invite Traveller as "Coming soon"', async () => {
+  it('shows no "Coming soon" controls now that every approved feature is built', async () => {
     await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} />);
-    const invite = screen.getByTestId('quick-action-invite');
-    expect(invite.props.accessibilityState).toEqual({ disabled: true });
-    expect(invite.props.accessibilityLabel).toBe('Invite Traveller, coming soon');
-    expect(screen.getByTestId('quick-action-invite-coming-soon')).toBeTruthy();
-    // Documents and the checklist are built now (2026-12-03), as are the other quick actions.
-    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
-    expect(screen.queryByTestId('essential-documents-coming-soon')).toBeNull();
+    expect(screen.queryAllByText('Coming soon')).toHaveLength(0);
+    expect(screen.queryByTestId('quick-action-invite-coming-soon')).toBeNull();
   });
 
   it('opens documents from the Documents card', async () => {

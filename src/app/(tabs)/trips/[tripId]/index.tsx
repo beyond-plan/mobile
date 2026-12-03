@@ -70,6 +70,7 @@ function LiveTripOverview({ tripId, onBack }: { tripId: string; onBack: () => vo
       onOpenBudget={() => router.push({ pathname: '/trips/[tripId]/budget', params: { tripId } })}
       onOpenChecklist={() => router.push({ pathname: '/trips/[tripId]/checklist', params: { tripId } })}
       onOpenDocuments={() => router.push({ pathname: '/trips/[tripId]/documents', params: { tripId } })}
+      onInvite={() => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } })}
     />
   );
 }

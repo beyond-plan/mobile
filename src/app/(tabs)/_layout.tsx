@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { AppTabBar } from '@/components/navigation/AppTabBar';
+import { peekPendingInvite } from '@/lib/pendingInvite';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 
 /** Phase 1 four-tab shell: Home / Trips / Budget / Profile. Explore is deferred. */
@@ -10,6 +11,9 @@ export default function TabLayout() {
 
   if (initializing) return null;
   if (!session) return <Redirect href="/sign-in" />;
+  // Signed in after opening an invite link: go back to it (the invite screen then forgets it).
+  const pendingInvite = peekPendingInvite();
+  if (pendingInvite) return <Redirect href={{ pathname: '/invite/[token]', params: { token: pendingInvite } }} />;
 
   return (
     <Tabs tabBar={(props) => <AppTabBar {...props} />} screenOptions={{ headerShown: false }}>

@@ -96,14 +96,17 @@ export type TripOverviewScreenProps = {
   onOpenChecklist?: () => void;
   /** The Documents card. */
   onOpenDocuments?: () => void;
+  /** Invite Traveller quick action. */
+  onInvite?: () => void;
 };
 
 /**
  * Trip Overview. Layout follows docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
- * Each callback wires its control (Add Flight/Stay/Activity, the Itinerary and Budget cards, the
- * checklist and Documents cards); without one a control stays presentational. Never wired here: more
- * actions, the in-trip selector, the Travellers chevron, the weather chevron and the Plan B arrow.
- * Invite Traveller renders dimmed with "Coming soon" until built (user decision 2026-12-03).
+ * Each callback wires its control (Add Flight/Stay/Activity, Invite Traveller, and the Itinerary,
+ * Budget, checklist and Documents cards); without one a control stays presentational. Never wired
+ * here: more actions, the in-trip selector, the Travellers chevron, the weather chevron and the Plan B
+ * arrow. The "Coming soon" treatment (QuickActionTile/EssentialCard `unavailable`) is kept for
+ * whatever is still unbuilt at the end (user decision 2026-12-03).
  * The sample Switzerland hero uses a prototype-only crop from
  * the approved screenshot; other trips without an image continue to show the missing-image surface.
  */
@@ -124,6 +127,7 @@ export function TripOverviewScreen({
   onOpenBudget,
   onOpenChecklist,
   onOpenDocuments,
+  onInvite,
 }: TripOverviewScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, essentials.budget.currency, locale);
 
@@ -146,7 +150,7 @@ export function TripOverviewScreen({
         <QuickActionTile icon={Plane} label="Add Flight" testID="quick-action-flight" onPress={onAddActivity && (() => onAddActivity('flight'))} />
         <QuickActionTile icon={BedDouble} label="Add Stay" testID="quick-action-stay" onPress={onAddActivity && (() => onAddActivity('hotel'))} />
         <QuickActionTile icon={MapPin} label="Add Activity" testID="quick-action-activity" onPress={onAddActivity && (() => onAddActivity('activity'))} />
-        <QuickActionTile icon={UserRoundPlus} label="Invite Traveller" testID="quick-action-invite" unavailable />
+        <QuickActionTile icon={UserRoundPlus} label="Invite Traveller" testID="quick-action-invite" onPress={onInvite} />
       </View>
 
       <View style={{ gap: spacing.grid }}>

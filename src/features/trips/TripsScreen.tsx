@@ -13,6 +13,10 @@ export type TripsScreenProps = {
   errorMessage: string | null;
   onCreateTrip: () => void;
   onRetry: () => void;
+  /** "Join a trip with an invite link" (pasting a shared link). */
+  onJoinTrip?: () => void;
+  /** Each trip row opens that trip. */
+  onOpenTrip?: (tripId: string) => void;
 };
 
 type Status = 'loading' | 'error' | 'empty' | 'list';
@@ -28,8 +32,13 @@ type Status = 'loading' | 'error' | 'empty' | 'list';
  * a minimal placeholder for "trips exist", since no approved trip-list design exists yet either —
  * flagged the same way as the rest of this screen.
  */
-export function TripsScreen({ trips, errorMessage, onCreateTrip, onRetry }: TripsScreenProps) {
+export function TripsScreen({ trips, errorMessage, onCreateTrip, onRetry, onJoinTrip, onOpenTrip }: TripsScreenProps) {
   const status: Status = errorMessage ? 'error' : trips === null ? 'loading' : trips.length === 0 ? 'empty' : 'list';
+  const joinAction = onJoinTrip ? (
+    <AppText variant="label" tone="secondary" onPress={onJoinTrip} accessibilityRole="button" className="text-center" testID="trips-join">
+      Join a trip with an invite link
+    </AppText>
+  ) : null;
 
   return (
     <Screen
@@ -61,17 +70,23 @@ export function TripsScreen({ trips, errorMessage, onCreateTrip, onRetry }: Trip
                 Create your first trip to start organizing your plans.
               </AppText>
             </View>
-            <View style={{ marginTop: spacing.grid }}>
+            <View style={{ marginTop: spacing.grid, gap: spacing.grid }}>
               <Button label="Create your first trip" onPress={onCreateTrip} testID="trips-create" />
+              {joinAction}
             </View>
           </Card>
         </View>
       ) : (
         <>
           <Button label="Create a trip" onPress={onCreateTrip} testID="trips-create" />
+          {joinAction}
           <View style={{ gap: spacing.grid }}>
             {(trips ?? []).map((t) => (
-              <Card key={t.id} testID={`trips-row-${t.id}`}>
+              <Card
+                key={t.id}
+                onPress={onOpenTrip ? () => onOpenTrip(t.id) : undefined}
+                accessibilityLabel={onOpenTrip ? `${t.destination}, ${t.dateRange}` : undefined}
+                testID={`trips-row-${t.id}`}>
                 <AppText variant="cardHeading">{t.destination}</AppText>
                 <AppText variant="label" tone="secondary">
                   {t.dateRange}

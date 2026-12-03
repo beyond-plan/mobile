@@ -424,3 +424,21 @@ enabled = true
 # formatted with uppercase keywords, indent 2, max width 180, trailing commas,
 # and column/key alignment. Set to "null" to emit raw, unformatted SQL.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
+
+# Production project (prava-production). These overrides apply only when targeting this project, e.g.
+# `supabase config push --remote=equpshtbwqugbyakopri`. Phase 1 launches as mobile apps only, so auth
+# emails redirect to the app's deep link rather than a website. The pooler and storage.vector values pin
+# production's existing free-tier settings so a push doesn't carry over the local dev values above.
+[remotes.production]
+project_id = "equpshtbwqugbyakopri"
+
+[remotes.production.auth]
+site_url = "prava://auth/callback"
+additional_redirect_urls = ["prava://auth/callback"]
+
+[remotes.production.db.pooler]
+default_pool_size = 15
+max_client_conn = 200
+
+[remotes.production.storage.vector]
+enabled = false

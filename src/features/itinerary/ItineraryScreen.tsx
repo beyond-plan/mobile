@@ -116,7 +116,14 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack }: 
 
       {days.length > 0 ? <DaySelector days={days} selectedKey={day.key} onSelect={setDayKey} /> : null}
 
-      {entries.length > 0 ? <Timeline entries={entries} /> : null}
+      {entries.length > 0 ? (
+        <Timeline entries={entries} />
+      ) : (
+        // Empty state is undesigned: plain secondary text only.
+        <AppText variant="label" tone="secondary" testID="itinerary-empty">
+          No activities planned yet.
+        </AppText>
+      )}
 
       {planB ? (
         <InsightBanner

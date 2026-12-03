@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { FilterOption } from '@/components/ui';
 import type { BudgetFilterKey, BudgetScreenProps, BudgetTotals, BudgetTrip } from '@/features/budget/BudgetScreen';
 import { formatDateRange } from '@/lib/dateFormat';
+import { effectiveTripStatus } from '@/lib/tripStatus';
 import type { Database } from '@/types/database';
 
 type TripRow = Database['public']['Tables']['trips']['Row'];
@@ -30,16 +31,16 @@ function toBudgetTrip(row: TripRow, locale: string): BudgetTrip {
 /**
  * NOTE: BudgetFilterKey ('all' | 'active' | 'upcoming' | 'completed') has no 'planning' option, but
  * trips.status does include 'planning' (see supabase/migrations). A 'planning' trip is counted only
- * in the 'all' total here — it has nowhere else to go until this mismatch is resolved. Flag before
- * relying on the per-status counts.
+ * in the 'all' total here — it has nowhere else to go until this mismatch is resolved. Counts use the
+ * date-driven status (src/lib/tripStatus.ts), so a planning trip moves to Active/Completed by date.
  */
-function countByFilter(trips: readonly TripRow[], key: BudgetFilterKey): number {
+function countByFilter(trips: readonly TripRow[], key: BudgetFilterKey, today: string): number {
   if (key === 'all') return trips.length;
-  return trips.filter((t) => t.status === key).length;
+  return trips.filter((t) => effectiveTripStatus(t, today) === key).length;
 }
 
-/** Pure — maps already-fetched rows to BudgetScreen's props. Unit-tested without a live project. */
-export function assembleBudgetProps(data: BudgetSourceData, locale: string): BudgetScreenProps {
+/** Pure — maps already-fetched rows to BudgetScreen's props. `today` is YYYY-MM-DD. */
+export function assembleBudgetProps(data: BudgetSourceData, locale: string, today: string): BudgetScreenProps {
   const { trips, insight } = data;
 
   // OPEN DECISION (same as Home): assumes one shared currency; trips in a different currency than the
@@ -57,9 +58,9 @@ export function assembleBudgetProps(data: BudgetSourceData, locale: string): Bud
 
   const filters: FilterOption<BudgetFilterKey>[] = [
     { key: 'all', label: 'All Trips' },
-    { key: 'active', label: `Active (${countByFilter(trips, 'active')})` },
-    { key: 'upcoming', label: `Upcoming (${countByFilter(trips, 'upcoming')})` },
-    { key: 'completed', label: `Completed (${countByFilter(trips, 'completed')})` },
+    { key: 'active', label: `Active (${countByFilter(trips, 'active', today)})` },
+    { key: 'upcoming', label: `Upcoming (${countByFilter(trips, 'upcoming', today)})` },
+    { key: 'completed', label: `Completed (${countByFilter(trips, 'completed', today)})` },
   ];
 
   return {
@@ -75,7 +76,7 @@ export function assembleBudgetProps(data: BudgetSourceData, locale: string): Bud
   };
 }
 
-/** Requires a live Supabase project — UNVERIFIED, there is none yet (see supabase/README.md). */
+/** Same `trip_members!inner` membership filter as `fetchUserTrips` (src/data/trips.ts). */
 export async function fetchBudgetData(supabase: SupabaseClient<Database>, userId: string): Promise<BudgetSourceData> {
   const { data, error } = await supabase.from('trips').select('*, trip_members!inner(user_id)').eq('trip_members.user_id', userId);
   if (error) throw error;

@@ -13,9 +13,12 @@ import { assembleItineraryProps } from '@/data/itinerary';
 import { assembleTripOverviewProps } from '@/data/tripOverview';
 import { formatDateRange, formatDurationLabel, formatShortDate, formatTimeOfDay, formatWeekday } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
+import { effectiveTripStatus, hasTripEnded, localIsoDate } from '@/lib/tripStatus';
 import type { Database } from '@/types/database';
 
 const LOCALE = 'en-IN';
+// Fixed "today", before every sample trip below, so stored statuses apply unless a test moves it.
+const TODAY = '2026-05-01';
 
 // Independently verifies formatWeekday (a different method than Intl's own weekday formatting),
 // rather than hardcoding a specific real-calendar weekday for a sample date by hand.
@@ -114,12 +117,12 @@ describe('assembleHomeProps', () => {
         budget_actual_minor: 2_000_000,
       }),
     ];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
 
     expect(result.greetingName).toBe('Sambit');
     expect(result.nextTrip).toEqual({ id: 'sw', destination: 'Switzerland', dateRange: 'Jun 10 – Jun 20', durationLabel: '10 Days' });
-    // Only 'upcoming'/'active' count toward upcomingTripCount: Dubai is 'planning'.
-    expect(result.upcomingTripCount).toBe(1);
+    // Every trip that hasn't ended counts, whatever its status (decision 2026-12-03): Dubai is 'planning'.
+    expect(result.upcomingTripCount).toBe(2);
     expect(result.trips).toHaveLength(2);
     expect(result.trips[0].status).toEqual({ label: 'Upcoming', tone: 'emphasis' });
     expect(result.trips[1].status).toEqual({ label: 'Planning', tone: 'muted' });
@@ -129,14 +132,46 @@ describe('assembleHomeProps', () => {
 
   it('excludes trips in a different currency from the global budget total', () => {
     const trips = [makeTrip({ id: 'sw', currency: 'INR' }), makeTrip({ id: 'us', currency: 'USD', budget_allocated_minor: 500_000, budget_actual_minor: 100_000 })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
     expect(result.globalBudget).toEqual({ actualMinor: 13_250_000, allocatedMinor: 24_000_000, currency: 'INR' });
   });
 
-  it('has no next trip when nothing is upcoming or active', () => {
+  it('has no next trip when every trip is completed', () => {
     const trips = [makeTrip({ status: 'completed' })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
     expect(result.nextTrip).toBeNull();
+  });
+
+  it('makes a newly created Planning trip the next trip', () => {
+    const trips = [makeTrip({ id: 'new', status: 'planning' })];
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
+    expect(result.nextTrip?.id).toBe('new');
+    expect(result.upcomingTripCount).toBe(1);
+    expect(result.trips[0].status).toEqual({ label: 'Planning', tone: 'muted' });
+  });
+
+  it('skips a trip that has ended and shows it as Completed', () => {
+    const trips = [
+      makeTrip({ id: 'past', status: 'planning', start_date: '2026-03-01', end_date: '2026-03-05' }),
+      makeTrip({ id: 'future', status: 'planning' }),
+    ];
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
+    expect(result.nextTrip?.id).toBe('future');
+    expect(result.upcomingTripCount).toBe(1);
+    expect(result.trips.find((t) => t.id === 'past')?.status).toEqual({ label: 'Completed', tone: 'muted' });
+  });
+
+  it('keeps an ongoing trip as the next trip and shows it as Active', () => {
+    const trips = [makeTrip({ id: 'now', status: 'planning', start_date: '2026-04-28', end_date: '2026-05-03' })];
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
+    expect(result.nextTrip?.id).toBe('now');
+    expect(result.trips[0].status).toEqual({ label: 'Active', tone: 'muted' });
+  });
+
+  it('lists trips earliest first', () => {
+    const trips = [makeTrip({ id: 'later', start_date: '2026-09-01', end_date: '2026-09-05' }), makeTrip({ id: 'sooner' })];
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
+    expect(result.trips.map((t) => t.id)).toEqual(['sooner', 'later']);
   });
 
   // Dates are optional (2026-11-28); a dateless trip must never crash the pure mapping layer.
@@ -145,20 +180,20 @@ describe('assembleHomeProps', () => {
       makeTrip({ id: 'no-dates', destination: 'Dubai', status: 'upcoming', start_date: null, end_date: null }),
       makeTrip({ id: 'dated', destination: 'Switzerland', status: 'upcoming', start_date: '2026-06-10', end_date: '2026-06-20' }),
     ];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
     expect(result.nextTrip?.id).toBe('dated');
   });
 
   it('a dateless next trip has a placeholder date range and no duration label', () => {
     const trips = [makeTrip({ id: 'no-dates', status: 'upcoming', start_date: null, end_date: null })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
     expect(result.nextTrip).toEqual({ id: 'no-dates', destination: 'Switzerland', dateRange: 'Dates not set', durationLabel: null });
     expect(result.trips[0].dateRange).toBe('Dates not set');
   });
 
   it('a next trip with only a start date shows it without a duration label', () => {
     const trips = [makeTrip({ id: 'one-date', status: 'upcoming', start_date: '2026-06-10', end_date: null })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips }, LOCALE, TODAY);
     expect(result.nextTrip).toEqual({ id: 'one-date', destination: 'Switzerland', dateRange: 'From Jun 10', durationLabel: null });
   });
 });
@@ -170,7 +205,7 @@ describe('assembleBudgetProps', () => {
       makeTrip({ id: 'b', status: 'upcoming', budget_allocated_minor: 20_000_00, budget_actual_minor: 2_000_00, budget_committed_minor: 0 }),
       makeTrip({ id: 'c', status: 'completed', budget_allocated_minor: 5_000_00, budget_actual_minor: 5_000_00, budget_committed_minor: 0 }),
     ];
-    const result = assembleBudgetProps({ trips, insight: null }, LOCALE);
+    const result = assembleBudgetProps({ trips, insight: null }, LOCALE, TODAY);
 
     expect(result.totals.allocatedMinor).toBe(35_000_00);
     expect(result.totals.actualMinor).toBe(12_000_00);
@@ -189,7 +224,7 @@ describe('assembleBudgetProps', () => {
 
   it('a "planning" trip is only counted in "All Trips" (BudgetFilterKey has no planning option)', () => {
     const trips = [makeTrip({ status: 'planning' })];
-    const result = assembleBudgetProps({ trips, insight: null }, LOCALE);
+    const result = assembleBudgetProps({ trips, insight: null }, LOCALE, TODAY);
     expect(result.filters.find((f) => f.key === 'all')?.label).toBe('All Trips');
     expect(result.filters.find((f) => f.key === 'active')?.label).toBe('Active (0)');
     expect(result.filters.find((f) => f.key === 'upcoming')?.label).toBe('Upcoming (0)');
@@ -198,8 +233,38 @@ describe('assembleBudgetProps', () => {
 
   it('a dateless trip gets a placeholder date range rather than crashing', () => {
     const trips = [makeTrip({ id: 'no-dates', start_date: null, end_date: null })];
-    const result = assembleBudgetProps({ trips, insight: null }, LOCALE);
+    const result = assembleBudgetProps({ trips, insight: null }, LOCALE, TODAY);
     expect(result.trips[0].dateRange).toBe('Dates not set');
+  });
+
+  it('counts planning trips as Active or Completed once their dates say so', () => {
+    const trips = [
+      makeTrip({ id: 'now', status: 'planning', start_date: '2026-04-28', end_date: '2026-05-03' }),
+      makeTrip({ id: 'past', status: 'planning', start_date: '2026-03-01', end_date: '2026-03-05' }),
+    ];
+    const result = assembleBudgetProps({ trips, insight: null }, LOCALE, TODAY);
+    expect(result.filters.find((f) => f.key === 'active')?.label).toBe('Active (1)');
+    expect(result.filters.find((f) => f.key === 'completed')?.label).toBe('Completed (1)');
+  });
+});
+
+describe('tripStatus', () => {
+  it('lets dates decide Active and Completed, and keeps the stored status otherwise', () => {
+    const trip = { status: 'planning', start_date: '2026-06-10', end_date: '2026-06-20' };
+    expect(effectiveTripStatus(trip, '2026-06-09')).toBe('planning');
+    expect(effectiveTripStatus(trip, '2026-06-10')).toBe('active');
+    expect(effectiveTripStatus(trip, '2026-06-20')).toBe('active');
+    expect(effectiveTripStatus(trip, '2026-06-21')).toBe('completed');
+    expect(effectiveTripStatus({ ...trip, status: 'upcoming' }, '2026-06-01')).toBe('upcoming');
+  });
+
+  it('keeps the stored status for a trip without both dates', () => {
+    expect(effectiveTripStatus({ status: 'planning', start_date: null, end_date: null }, '2026-06-21')).toBe('planning');
+    expect(hasTripEnded({ status: 'planning', start_date: null, end_date: null }, '2099-01-01')).toBe(false);
+  });
+
+  it('formats today as a local YYYY-MM-DD date', () => {
+    expect(localIsoDate(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
   });
 });
 
@@ -257,6 +322,7 @@ describe('assembleTripOverviewProps', () => {
         weather: { tempC: 12, location: 'Interlaken, CH' },
       },
       LOCALE,
+      TODAY,
     );
 
     expect(result.destination).toBe('Switzerland');
@@ -273,11 +339,22 @@ describe('assembleTripOverviewProps', () => {
     expect(result.planB).toEqual({ title: 'Plan B', body: 'Visit Glacier Palace or explore Interlaken town.' });
   });
 
+  it('shows a trip as Active while today falls within its dates', () => {
+    const trip = makeTrip({ status: 'planning' });
+    const result = assembleTripOverviewProps(
+      { trip, itineraryActivityCount: 0, travellerCount: 1, documentCount: 0, checklistItems: [], weather: null },
+      LOCALE,
+      '2026-06-15',
+    );
+    expect(result.status).toEqual({ label: 'Active', tone: 'muted' });
+  });
+
   it('shows no checklist card when there are no checklist rows', () => {
     const trip = makeTrip({});
     const result = assembleTripOverviewProps(
       { trip, itineraryActivityCount: 0, travellerCount: 1, documentCount: 0, checklistItems: [], weather: null },
       LOCALE,
+      TODAY,
     );
     expect(result.checklist).toBeNull();
   });
@@ -287,6 +364,7 @@ describe('assembleTripOverviewProps', () => {
     const result = assembleTripOverviewProps(
       { trip, itineraryActivityCount: 0, travellerCount: 1, documentCount: 0, checklistItems: [], weather: null },
       LOCALE,
+      TODAY,
     );
     expect(result.heroImageSource).toEqual({ uri: 'https://example.com/switzerland.jpg' });
   });
@@ -296,6 +374,7 @@ describe('assembleTripOverviewProps', () => {
     const result = assembleTripOverviewProps(
       { trip, itineraryActivityCount: 0, travellerCount: 1, documentCount: 0, checklistItems: [], weather: null },
       LOCALE,
+      TODAY,
     );
     expect(result.dateRange).toBe('Dates not set');
     expect(result.durationLabel).toBeNull();
@@ -306,6 +385,7 @@ describe('assembleTripOverviewProps', () => {
     const result = assembleTripOverviewProps(
       { trip, itineraryActivityCount: 0, travellerCount: 1, documentCount: 0, checklistItems: [], weather: null },
       LOCALE,
+      TODAY,
     );
     expect(result.dateRange).toBe('Until Jun 20');
     expect(result.durationLabel).toBeNull();

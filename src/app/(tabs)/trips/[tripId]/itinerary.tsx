@@ -1,32 +1,43 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
 
 import { itineraryFixtures } from '@/__fixtures__/itinerary';
-import { AppText, Screen, TitleBlock } from '@/components/ui';
+import { assembleItineraryProps, fetchItineraryData } from '@/data/itinerary';
+import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
+import { getSupabaseClient } from '@/lib/supabase/client';
+import { useFocusLoad } from '@/lib/useFocusLoad';
 
-// Display-only Itinerary with SAMPLE fixture data until F7 wires real data.
+// No central device-locale wiring exists yet; 'en-IN' matches every other route.
+const LOCALE = 'en-IN';
+
+// Sample fixture trips (kept for visual review against the approved references) render as before;
+// every other trip id is fetched live.
 //
 // KNOWN LIMITATION (deferred): with web `output: "static"`, this dynamic route has no
 // pre-generated page per trip, so opening /trips/<id>/itinerary directly on a static web host
-// returns 404. In-app navigation works, and native apps are unaffected. Resolve with F7 (e.g.
-// generateStaticParams from real trip data, or a different web output mode).
+// returns 404. In-app navigation works, and native apps are unaffected.
 export default function ItineraryRoute() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const fixture = tripId ? itineraryFixtures[tripId] : undefined;
 
   const onBack = () => (router.canGoBack() ? router.back() : router.replace('/trips'));
 
-  if (!fixture) {
-    // No sample itinerary for this trip id. Empty/error states are undesigned: plain text only.
-    return (
-      <Screen testID="itinerary-no-sample">
-        <TitleBlock title="Itinerary" />
-        <AppText variant="label" tone="secondary">
-          No sample itinerary for this trip.
-        </AppText>
-      </Screen>
-    );
-  }
+  if (fixture) return <ItineraryScreen {...fixture} onBack={onBack} />;
+  // `key` gives each trip id its own load state.
+  return <LiveItinerary key={tripId} tripId={tripId ?? null} onBack={onBack} />;
+}
 
-  return <ItineraryScreen {...fixture} onBack={onBack} />;
+function LiveItinerary({ tripId, onBack }: { tripId: string | null; onBack: () => void }) {
+  const load = useCallback(async () => {
+    const data = await fetchItineraryData(getSupabaseClient(), tripId!);
+    return assembleItineraryProps(data, LOCALE);
+  }, [tripId]);
+  const { state, retry } = useFocusLoad(tripId ? load : null, "Couldn't load this itinerary. Please try again.");
+
+  if (state.status === 'loading') return <LoadingScreen title="Itinerary" testID="itinerary-loading" />;
+  if (state.status === 'error') {
+    return <ErrorScreen title="Itinerary" message={state.message} actionLabel="Try again" onAction={retry} testID="itinerary-error" />;
+  }
+  return <ItineraryScreen {...state.data} onBack={onBack} />;
 }

@@ -3,7 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { HomeNextTrip, HomeScreenProps, HomeTrip } from '@/features/home/HomeScreen';
 import { formatDateRange, formatDurationLabel } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
-import type { Database, TripStatus } from '@/types/database';
+import { effectiveTripStatus, hasTripEnded } from '@/lib/tripStatus';
+import type { Database } from '@/types/database';
 
 type TripRow = Database['public']['Tables']['trips']['Row'];
 type ProfileRow = Database['public']['Tables']['profiles']['Row'];
@@ -14,24 +15,16 @@ export type HomeSourceData = {
   trips: readonly TripRow[];
 };
 
-function toHomeTrip(row: TripRow, locale: string): HomeTrip {
+function toHomeTrip(row: TripRow, locale: string, today: string): HomeTrip {
   return {
     id: row.id,
     destination: row.destination,
     dateRange: formatDateRange(row.start_date, row.end_date, locale),
-    status: statusDisplay(row.status as TripStatus), // the DB check constraint already limits this to TripStatus's values
+    status: statusDisplay(effectiveTripStatus(row, today)),
   };
 }
 
-/**
- * OPEN DECISION: no screen or spec states the "next trip" rule explicitly. Proposed here as the
- * earliest-starting trip with status 'upcoming' or 'active' ('planning'/'completed' trips are never
- * the next trip). Confirm before relying on this.
- *
- * Dates are optional (2026-11-28); a trip with no start_date has no evidenced position in "earliest
- * first", so it sorts after every dated candidate rather than first (which `''.localeCompare` would
- * otherwise produce) — flagged the same way as the rule above, not a given.
- */
+/** A trip without a start date (only the dev project's grandfathered Paris trip) sorts last. */
 function compareByStartDate(a: TripRow, b: TripRow): number {
   if (a.start_date === null && b.start_date === null) return 0;
   if (a.start_date === null) return 1;
@@ -39,16 +32,30 @@ function compareByStartDate(a: TripRow, b: TripRow): number {
   return a.start_date.localeCompare(b.start_date);
 }
 
-function pickNextTrip(trips: readonly TripRow[]): TripRow | null {
-  const candidates = trips.filter((t) => t.status === 'upcoming' || t.status === 'active');
-  if (candidates.length === 0) return null;
-  return [...candidates].sort(compareByStartDate)[0];
+/** Trips that still lie ahead or are under way: not ended and not marked completed. */
+function openTrips(trips: readonly TripRow[], today: string): TripRow[] {
+  return trips.filter((t) => !hasTripEnded(t, today) && effectiveTripStatus(t, today) !== 'completed');
 }
 
-/** Pure — maps already-fetched rows to HomeScreen's props. Unit-tested without a live project. */
-export function assembleHomeProps(data: HomeSourceData, locale: string): Omit<HomeScreenProps, 'onOpenItinerary'> {
+/**
+ * Next trip (user decision 2026-12-03): the earliest-starting trip that hasn't ended, whatever its
+ * status — so a newly created (Planning) trip shows up here.
+ */
+function pickNextTrip(trips: readonly TripRow[], today: string): TripRow | null {
+  return [...openTrips(trips, today)].sort(compareByStartDate)[0] ?? null;
+}
+
+/**
+ * Pure — maps already-fetched rows to HomeScreen's props. `today` is YYYY-MM-DD (see
+ * `localIsoDate`), passed in so status and next-trip logic are testable.
+ */
+export function assembleHomeProps(
+  data: HomeSourceData,
+  locale: string,
+  today: string,
+): Omit<HomeScreenProps, 'onOpenItinerary' | 'onPlanTrip' | 'onOpenTrip'> {
   const { profile, trips } = data;
-  const next = pickNextTrip(trips);
+  const next = pickNextTrip(trips, today);
 
   const nextTrip: HomeNextTrip | null = next
     ? {
@@ -76,18 +83,14 @@ export function assembleHomeProps(data: HomeSourceData, locale: string): Omit<Ho
   return {
     locale,
     greetingName: profile.display_name,
-    upcomingTripCount: trips.filter((t) => t.status === 'upcoming' || t.status === 'active').length,
+    upcomingTripCount: openTrips(trips, today).length,
     nextTrip,
-    trips: trips.map((t) => toHomeTrip(t, locale)),
+    trips: [...trips].sort(compareByStartDate).map((t) => toHomeTrip(t, locale, today)),
     globalBudget,
   };
 }
 
-/**
- * Requires a live Supabase project — UNVERIFIED, there is none yet (see supabase/README.md). The
- * embedded-resource filter (`trip_members.user_id`) follows PostgREST's documented syntax for
- * filtering on an inner-joined table; re-check it against the real API once a project exists.
- */
+/** Same `trip_members!inner` membership filter as `fetchUserTrips` (src/data/trips.ts). */
 export async function fetchHomeData(supabase: SupabaseClient<Database>, userId: string): Promise<HomeSourceData> {
   const [profileResult, tripsResult] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).single(),

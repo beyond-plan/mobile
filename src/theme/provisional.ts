@@ -78,6 +78,12 @@ export const provisional = {
   daySelector: { visibleDays: 5, gap: 8, paddingVertical: 8, paddingHorizontal: 4 },
   /** Pressed feedback: opacity only (no colour change), per the F6 decision. */
   pressedOpacity: 0.6,
+  /**
+   * Disabled/unavailable treatment: dim the whole control, since the token set has no disabled colour.
+   * First used by Button (chat-approved 2026-11-21); reused for "Coming soon" controls (user decision,
+   * 2026-12-03).
+   */
+  unavailableOpacity: 0.6,
   divider: { thickness: 1 },
   timeline: { nodeSize: 16, lineWidth: 2 },
   /** Sign-in/create-account/password-reset forms (no approved reference exists yet). */

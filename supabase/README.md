@@ -55,15 +55,15 @@ The user approved this as Phase 1 scope on 2026-11-28 (see `docs/product/phase-1
 
 Everything below is still genuinely undecided — search the migration and `src/data/*.ts` for `OPEN DECISION` to find each one inline:
 
-1. **Trip status is stored, not derived.** The Home fixture has an "Upcoming" trip and a "Planning"
-   trip with equally complete dates, so status can't be computed from dates alone. Who sets it, and
-   whether "active" should auto-roll from "upcoming", is unresolved.
+1. **Trip status — partly resolved (user decision 2026-12-03).** Dates now decide Active and
+   Completed at read time (`src/lib/tripStatus.ts`); Planning vs Upcoming still can't come from dates
+   (the Home reference shows both with complete dates), and nothing in the app sets Upcoming yet.
 2. **Only two of four status→tone mappings are evidenced** (`upcoming`→emphasis, `planning`→muted).
    `active`/`completed` default to `muted` in `src/lib/statusDisplay.ts` pending confirmation.
 3. **Cross-trip budget totals (Home, Budget) assume one shared currency.** Trips in a different
    currency are excluded from the total rather than summed incorrectly across currencies.
-4. **"Next trip" selection rule** (Home) is proposed as "earliest-starting trip with status upcoming or
-   active" — not stated anywhere.
+4. **"Next trip" selection rule — resolved (user decision 2026-12-03):** the earliest-starting trip
+   that hasn't ended, whatever its status (`src/data/home.ts`).
 5. **Budget's filter keys have no `planning` option**, but `trips.status` does. A `planning` trip is
    only counted in the "All Trips" total; this mismatch is unresolved.
 6. **Weather is explicitly out of scope for this schema** — it's a live external source, not product

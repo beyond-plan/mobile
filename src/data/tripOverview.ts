@@ -4,7 +4,8 @@ import type { ImageSourcePropType } from 'react-native';
 import type { TripChecklist, TripOverviewScreenProps } from '@/features/trip-overview/TripOverviewScreen';
 import { formatDateRange, formatDurationLabel } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
-import type { Database, TripStatus } from '@/types/database';
+import { effectiveTripStatus } from '@/lib/tripStatus';
+import type { Database } from '@/types/database';
 
 type TripRow = Database['public']['Tables']['trips']['Row'];
 type ChecklistItemRow = Database['public']['Tables']['checklist_items']['Row'];
@@ -23,8 +24,12 @@ export type TripOverviewSourceData = {
   weather: { tempC: number; location: string } | null;
 };
 
-/** Pure — maps already-fetched rows to TripOverviewScreen's props. Unit-tested without a live project. */
-export function assembleTripOverviewProps(data: TripOverviewSourceData, locale: string): Omit<TripOverviewScreenProps, 'onBack'> {
+/** Pure — maps already-fetched rows to TripOverviewScreen's props. `today` is YYYY-MM-DD. */
+export function assembleTripOverviewProps(
+  data: TripOverviewSourceData,
+  locale: string,
+  today: string,
+): Omit<TripOverviewScreenProps, 'onBack'> {
   const { trip, itineraryActivityCount, travellerCount, documentCount, checklistItems, weather } = data;
 
   const checklist: TripChecklist | null =
@@ -43,7 +48,7 @@ export function assembleTripOverviewProps(data: TripOverviewSourceData, locale: 
     heroImageSource,
     dateRange: formatDateRange(trip.start_date, trip.end_date, locale),
     durationLabel: formatDurationLabel(trip.start_date, trip.end_date),
-    status: statusDisplay(trip.status as TripStatus), // the DB check constraint already limits this to TripStatus's values
+    status: statusDisplay(effectiveTripStatus(trip, today)),
     essentials: {
       itinerary: { activityCount: itineraryActivityCount },
       budget: { actualMinor: trip.budget_actual_minor, allocatedMinor: trip.budget_allocated_minor, currency: trip.currency },

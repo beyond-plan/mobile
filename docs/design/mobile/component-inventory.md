@@ -19,5 +19,7 @@ Reusable components should follow the visual patterns in supplied reference scre
 | Divider | Multiple | Use approved border/divider tone; precise thickness from reference calibration |
 | Button | Sign-in (new, no approved reference) | Ivory or dark+bordered surface, 48 dp touch target, 18 dp radius, opacity-only pressed/disabled/loading feedback; added for F7 auth, approved via chat 2026-11-21 |
 | Text field | Sign-in (new, no approved reference) | Dark card surface, 1 dp border (white when `error` is set — no semantic error color exists in the token set), Inter label/body; added for F7 auth, approved via chat 2026-11-21 |
+| "Coming soon" (unavailable) state | Trip Overview: Invite Traveller tile, Documents card, checklist | For approved features not yet built: dim the control with `provisional.unavailableOpacity` (0.6, same as Button disabled), add a muted "Coming soon" caption, mark it `accessibilityState.disabled`, drop any chevron that implies navigation, and keep real data visible. No new colors. Approved via chat 2026-12-03 |
+| Sign-out button | Profile (placeholder) | Existing dark `Button`, label "Sign out"; the only Profile content until Profile has an approved design. Approved via chat 2026-12-03 |
 
 Phase 1 destinations, data and click behavior beyond explicit reference labels require product confirmation. See individual specs and `interaction-navigation.md`.

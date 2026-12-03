@@ -7,6 +7,7 @@ import {
   Icon,
   IconButton,
   MissingImageArea,
+  PressableOpacity,
   ProgressRing,
   Screen,
   ScreenHeader,
@@ -88,14 +89,20 @@ export type HomeScreenProps = {
   trips: readonly HomeTrip[];
   /** Global Travel Budget: spent / total (Actual ÷ Allocated), per the approved Home reference. */
   globalBudget: { actualMinor: number; allocatedMinor: number; currency: string } | null;
-  /** Opens the Next Trip's itinerary. The only wired Home control in this scope. */
+  /** Opens the Next Trip's itinerary. */
   onOpenItinerary?: (tripId: string) => void;
+  /** "Plan a Trip" shortcut → Create Trip. */
+  onPlanTrip?: () => void;
+  /** Next Trip arrow and each "Your Trips" row → that trip's Overview. */
+  onOpenTrip?: (tripId: string) => void;
+  /** "View All" → the Trips tab. */
+  onViewAllTrips?: () => void;
 };
 
 /**
- * Home (display-only). Layout follows docs/design/mobile/references/01-home/approved-home.png.
- * Controls whose destinations are out of scope render as presentational elements (no role/action):
- * notifications, Next Trip arrow, trip rows, Plan a Trip, Expenses, Documents, View All.
+ * Home. Layout follows docs/design/mobile/references/01-home/approved-home.png.
+ * Each callback wires the matching control; a control without one renders presentational (no
+ * role/action). Notifications, Expenses and Documents have no destination yet.
  * Empty states (no next trip, no trips, no budget) are undesigned: the section is omitted.
  */
 export function HomeScreen({
@@ -106,6 +113,9 @@ export function HomeScreen({
   trips,
   globalBudget,
   onOpenItinerary,
+  onPlanTrip,
+  onOpenTrip,
+  onViewAllTrips,
 }: HomeScreenProps) {
   return (
     <Screen
@@ -124,10 +134,10 @@ export function HomeScreen({
         }
       />
 
-      {nextTrip ? <NextTripCard trip={nextTrip} /> : null}
+      {nextTrip ? <NextTripCard trip={nextTrip} onOpen={onOpenTrip ? () => onOpenTrip(nextTrip.id) : undefined} /> : null}
 
       <View className="flex-row" style={{ gap: provisional.shortcutTile.gap }}>
-        <ShortcutTile icon={Plane} title="Plan a Trip" helper="Create a new trip" testID="shortcut-plan" />
+        <ShortcutTile icon={Plane} title="Plan a Trip" helper="Create a new trip" testID="shortcut-plan" onPress={onPlanTrip} />
         <ShortcutTile
           icon={CalendarDays}
           title="Itinerary"
@@ -141,9 +151,9 @@ export function HomeScreen({
 
       {trips.length > 0 ? (
         <View style={{ gap: spacing.grid }}>
-          <SectionHeader title="Your Trips" actionLabel="View All" />
+          <SectionHeader title="Your Trips" actionLabel="View All" onAction={onViewAllTrips} />
           {trips.map((t) => (
-            <HomeTripRow key={t.id} trip={t} />
+            <HomeTripRow key={t.id} trip={t} onOpen={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
           ))}
         </View>
       ) : null}
@@ -153,7 +163,7 @@ export function HomeScreen({
   );
 }
 
-function NextTripCard({ trip }: { trip: HomeNextTrip }) {
+function NextTripCard({ trip, onOpen }: { trip: HomeNextTrip; onOpen?: () => void }) {
   const photoSource = DESTINATION_PHOTOS[trip.destination];
   return (
     <View
@@ -187,43 +197,54 @@ function NextTripCard({ trip }: { trip: HomeNextTrip }) {
               {trip.durationLabel ? ` · ${trip.durationLabel}` : ''}
             </AppText>
           </View>
-          <IconButton icon={ArrowRight} variant="ivory" accessibilityLabel={`${trip.destination} trip details`} />
+          <IconButton
+            icon={ArrowRight}
+            variant="ivory"
+            accessibilityLabel={`${trip.destination} trip details`}
+            onPress={onOpen}
+            testID="next-trip-open"
+          />
         </View>
       </View>
     </View>
   );
 }
 
-function HomeTripRow({ trip }: { trip: HomeTrip }) {
+function HomeTripRow({ trip, onOpen }: { trip: HomeTrip; onOpen?: () => void }) {
   const photoSource = DESTINATION_PHOTOS[trip.destination];
   return (
-    <Card surface="dark" testID={`home-trip-${trip.id}`}>
-      <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-        {photoSource ? (
-          <Image
-            source={photoSource}
-            resizeMode="cover"
-            accessibilityLabel={`${trip.destination} thumbnail`}
-            testID={`home-trip-thumb-${trip.id}`}
-            className="rounded-xl"
-            style={{ width: provisional.iconWellLarge, height: provisional.iconWellLarge }}
-          />
-        ) : (
-          <MissingImageArea
-            description={`${trip.destination} thumbnail`}
-            testID={`home-trip-thumb-missing-${trip.id}`}
-            className="rounded-xl"
-            style={{ width: provisional.iconWellLarge, height: provisional.iconWellLarge }}
-          />
-        )}
-        <View className="flex-1">
-          <AppText variant="cardHeading">{trip.destination}</AppText>
-          <AppText variant="label">{trip.dateRange}</AppText>
+    <PressableOpacity
+      onPress={onOpen}
+      accessibilityLabel={`${trip.destination}, ${trip.dateRange}, ${trip.status.label}`}
+      testID={`home-trip-open-${trip.id}`}>
+      <Card surface="dark" testID={`home-trip-${trip.id}`}>
+        <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+          {photoSource ? (
+            <Image
+              source={photoSource}
+              resizeMode="cover"
+              accessibilityLabel={`${trip.destination} thumbnail`}
+              testID={`home-trip-thumb-${trip.id}`}
+              className="rounded-xl"
+              style={{ width: provisional.iconWellLarge, height: provisional.iconWellLarge }}
+            />
+          ) : (
+            <MissingImageArea
+              description={`${trip.destination} thumbnail`}
+              testID={`home-trip-thumb-missing-${trip.id}`}
+              className="rounded-xl"
+              style={{ width: provisional.iconWellLarge, height: provisional.iconWellLarge }}
+            />
+          )}
+          <View className="flex-1">
+            <AppText variant="cardHeading">{trip.destination}</AppText>
+            <AppText variant="label">{trip.dateRange}</AppText>
+          </View>
+          <StatusPill label={trip.status.label} tone={trip.status.tone} />
+          <Icon icon={ChevronRight} />
         </View>
-        <StatusPill label={trip.status.label} tone={trip.status.tone} />
-        <Icon icon={ChevronRight} />
-      </View>
-    </Card>
+      </Card>
+    </PressableOpacity>
   );
 }
 

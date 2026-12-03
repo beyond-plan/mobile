@@ -69,7 +69,7 @@ export function Button({
       accessibilityState={{ disabled: inactive, busy: loading }}
       testID={testID}
       className={`min-h-touch items-center justify-center ${radii[radius]} px-screen ${v.surfaceClass}`}
-      style={inactive ? { opacity: 0.6 } : undefined}>
+      style={inactive ? { opacity: provisional.unavailableOpacity } : undefined}>
       {loading ? (
         <ActivityIndicator color={v.spinnerColor} />
       ) : trailingIcon ? (

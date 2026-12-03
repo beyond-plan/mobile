@@ -59,6 +59,23 @@ describe('Home (display-only)', () => {
     expect(onOpen).toHaveBeenCalledWith(SAMPLE_NEXT_TRIP_ID);
   });
 
+  it('wires Plan a Trip, the Next Trip arrow, trip rows and View All when callbacks are given', async () => {
+    const onPlanTrip = jest.fn();
+    const onOpenTrip = jest.fn();
+    const onViewAllTrips = jest.fn();
+    await renderScreen(
+      <HomeScreen {...homeFixture} onOpenItinerary={() => {}} onPlanTrip={onPlanTrip} onOpenTrip={onOpenTrip} onViewAllTrips={onViewAllTrips} />,
+    );
+    await fireEvent.press(screen.getByTestId('shortcut-plan'));
+    expect(onPlanTrip).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId('next-trip-open'));
+    expect(onOpenTrip).toHaveBeenLastCalledWith(SAMPLE_NEXT_TRIP_ID);
+    await fireEvent.press(screen.getByTestId('home-trip-open-sample-dubai'));
+    expect(onOpenTrip).toHaveBeenLastCalledWith('sample-dubai');
+    await fireEvent.press(screen.getByLabelText('View All'));
+    expect(onViewAllTrips).toHaveBeenCalledTimes(1);
+  });
+
   it('has no wired shortcut when there is no next trip', async () => {
     await renderScreen(<HomeScreen {...homeFixture} nextTrip={null} onOpenItinerary={() => {}} />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
@@ -129,6 +146,13 @@ describe('Itinerary (display-only)', () => {
     expect(screen.queryByTestId('day-budget-card')).toBeNull();
     expect(screen.queryByText('Breakfast at the hotel')).toBeNull();
     expect(screen.getByTestId('plan-b-banner')).toBeTruthy();
+    expect(screen.getByTestId('itinerary-empty')).toBeTruthy();
+  });
+
+  it('shows the empty state, not a blank screen, for a trip with no itinerary days', async () => {
+    await renderScreen(<ItineraryScreen locale="en-IN" days={[]} initialDayKey="" planB={null} onBack={() => {}} />);
+    expect(screen.getByText('No activities planned yet.')).toBeTruthy();
+    expect(screen.queryByTestId('day-budget-card')).toBeNull();
   });
 });
 
@@ -204,6 +228,23 @@ describe('Trip Overview (display-only)', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryAllByRole('tablist')).toHaveLength(0);
+  });
+
+  // Approved-but-unbuilt features must look unavailable, not active (user decision 2026-12-03).
+  it('marks Invite Traveller, Documents and the checklist as "Coming soon" while keeping their data', async () => {
+    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} />);
+    const invite = screen.getByTestId('quick-action-invite');
+    expect(invite.props.accessibilityState).toEqual({ disabled: true });
+    expect(invite.props.accessibilityLabel).toBe('Invite Traveller, coming soon');
+    expect(screen.getByTestId('quick-action-invite-coming-soon')).toBeTruthy();
+    expect(screen.getByTestId('essential-documents-coming-soon')).toBeTruthy();
+    expect(screen.getByText(`${fixture.essentials.documents.itemCount} Items`)).toBeTruthy();
+    expect(screen.getByTestId('trip-checklist-coming-soon')).toBeTruthy();
+    expect(screen.getByText(`${fixture.checklist!.completed} of ${fixture.checklist!.total} completed`)).toBeTruthy();
+    // Only those three; the other quick actions and essentials are unchanged.
+    expect(screen.getAllByText('Coming soon')).toHaveLength(3);
+    expect(screen.queryByTestId('quick-action-flight-coming-soon')).toBeNull();
+    expect(screen.queryByTestId('essential-itinerary-coming-soon')).toBeNull();
   });
 
   // Dates are optional (2026-11-28); a null duration label must be omitted cleanly, not rendered as

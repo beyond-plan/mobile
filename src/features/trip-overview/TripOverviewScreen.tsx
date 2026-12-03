@@ -93,7 +93,9 @@ export type TripOverviewScreenProps = {
  * docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
  * Wired: back arrow only. Presentational: more actions, in-trip selector, quick actions, Trip
  * Essentials rows/chevrons, checklist/weather disclosure and Plan B arrow — their destinations and
- * behaviour are not yet implemented. The sample Switzerland hero uses a prototype-only crop from
+ * behaviour are not yet implemented. Invite Traveller, the Documents card and the checklist are
+ * approved Phase 1 features that aren't built yet, so they render dimmed with "Coming soon"
+ * (user decision 2026-12-03). The sample Switzerland hero uses a prototype-only crop from
  * the approved screenshot; other trips without an image continue to show the missing-image surface.
  */
 export function TripOverviewScreen({
@@ -130,7 +132,7 @@ export function TripOverviewScreen({
         <QuickActionTile icon={Plane} label="Add Flight" testID="quick-action-flight" />
         <QuickActionTile icon={BedDouble} label="Add Stay" testID="quick-action-stay" />
         <QuickActionTile icon={MapPin} label="Add Activity" testID="quick-action-activity" />
-        <QuickActionTile icon={UserRoundPlus} label="Invite Traveller" testID="quick-action-invite" />
+        <QuickActionTile icon={UserRoundPlus} label="Invite Traveller" testID="quick-action-invite" unavailable />
       </View>
 
       <View style={{ gap: spacing.grid }}>
@@ -161,6 +163,7 @@ export function TripOverviewScreen({
             title="Documents"
             value={`${essentials.documents.itemCount} Items`}
             testID="essential-documents"
+            unavailable
           />
         </View>
       </View>
@@ -228,35 +231,93 @@ function TripHero({
   );
 }
 
-function QuickActionTile({ icon, label, testID }: { icon: LucideIcon; label: string; testID?: string }) {
-  return (
-    <PressableOpacity
-      accessibilityLabel={label}
-      testID={testID}
-      className="min-h-touch flex-1 items-center justify-center rounded-card bg-ivory-primary"
-      style={{
-        paddingHorizontal: provisional.tripOverviewQuickAction.paddingHorizontal,
-        paddingVertical: provisional.tripOverviewQuickAction.paddingVertical,
-        gap: spacing.grid / 2,
-      }}>
+/** Shown on controls whose feature isn't built yet (user decision 2026-12-03: dim + "Coming soon"). */
+const COMING_SOON = 'Coming soon';
+
+function QuickActionTile({
+  icon,
+  label,
+  testID,
+  unavailable = false,
+}: {
+  icon: LucideIcon;
+  label: string;
+  testID?: string;
+  unavailable?: boolean;
+}) {
+  const content = (
+    <>
       <Icon icon={icon} tone="darkText" size={provisional.tripOverviewQuickAction.iconSize} />
       <AppText variant="tripOverviewActionLabel" tone="dark" numberOfLines={1} className="text-center">
         {label}
       </AppText>
+      {unavailable ? (
+        <AppText variant="caption" tone="dark" numberOfLines={1} className="text-center" testID={testID ? `${testID}-coming-soon` : undefined}>
+          {COMING_SOON}
+        </AppText>
+      ) : null}
+    </>
+  );
+  const className = 'min-h-touch flex-1 items-center justify-center rounded-card bg-ivory-primary';
+  const layout = {
+    paddingHorizontal: provisional.tripOverviewQuickAction.paddingHorizontal,
+    paddingVertical: provisional.tripOverviewQuickAction.paddingVertical,
+    gap: spacing.grid / 2,
+  };
+
+  if (unavailable) {
+    return (
+      <View
+        accessible
+        accessibilityLabel={`${label}, ${COMING_SOON.toLowerCase()}`}
+        accessibilityState={{ disabled: true }}
+        testID={testID}
+        className={className}
+        style={[layout, { opacity: provisional.unavailableOpacity }]}>
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <PressableOpacity accessibilityLabel={label} testID={testID} className={className} style={layout}>
+      {content}
     </PressableOpacity>
   );
 }
 
-function EssentialCard({ icon, title, value, testID }: { icon: LucideIcon; title: string; value: string; testID?: string }) {
+function EssentialCard({
+  icon,
+  title,
+  value,
+  testID,
+  unavailable = false,
+}: {
+  icon: LucideIcon;
+  title: string;
+  value: string;
+  testID?: string;
+  unavailable?: boolean;
+}) {
   return (
-    <Card surface="dark" className="flex-1" style={{ padding: provisional.tripEssentials.padding, minHeight: 64 }} testID={testID}>
+    <Card
+      surface="dark"
+      className="flex-1"
+      style={{ padding: provisional.tripEssentials.padding, minHeight: 64, opacity: unavailable ? provisional.unavailableOpacity : 1 }}
+      testID={testID}>
       <View className="flex-row items-center" style={{ gap: spacing.grid }}>
         <IconWell icon={icon} surface="onDark" size={provisional.tripEssentials.iconWellSize} iconSize={provisional.tripEssentials.iconSize} />
         <View className="flex-1" style={{ minWidth: 0 }}>
           <AppText variant="tripEssentialTitle" numberOfLines={1}>{title}</AppText>
           <AppText variant="tripEssentialValue" numberOfLines={2}>{value}</AppText>
+          {unavailable ? (
+            <AppText variant="caption" tone="secondary" numberOfLines={1} testID={testID ? `${testID}-coming-soon` : undefined}>
+              {COMING_SOON}
+            </AppText>
+          ) : null}
         </View>
-        <Icon icon={ChevronRight} size={provisional.tripEssentials.iconSize} />
+        {/* The chevron implies the card opens something, so it's dropped while there's nothing to open. */}
+        {unavailable ? null : <Icon icon={ChevronRight} size={provisional.tripEssentials.iconSize} />}
       </View>
     </Card>
   );
@@ -267,20 +328,26 @@ function ChecklistWeatherCard({ checklist, weather }: { checklist: TripChecklist
   return (
     <Card surface="dark" testID="trip-checklist-card">
       <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-        <IconWell icon={ClipboardCheck} surface="onDark" />
-        <View className="flex-1" style={{ gap: spacing.grid / 2 }}>
-          <AppText variant="cardHeading">Trip Checklist</AppText>
-          <AppText variant="caption">
-            {checklist.completed} of {checklist.total} completed
-          </AppText>
-          <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-            <View className="flex-1">
-              <ProgressBar
-                value={checklist.total > 0 ? checklist.completed / checklist.total : 0}
-                accessibilityLabel={`Trip checklist: ${checklist.completed} of ${checklist.total} completed, ${pct} percent`}
-              />
+        {/* Ticking items off isn't built yet, so only the checklist half is dimmed; weather stays as-is. */}
+        <View className="flex-1 flex-row items-center" style={{ gap: spacing.grid, opacity: provisional.unavailableOpacity }}>
+          <IconWell icon={ClipboardCheck} surface="onDark" />
+          <View className="flex-1" style={{ gap: spacing.grid / 2 }}>
+            <AppText variant="cardHeading">Trip Checklist</AppText>
+            <AppText variant="caption">
+              {checklist.completed} of {checklist.total} completed
+            </AppText>
+            <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+              <View className="flex-1">
+                <ProgressBar
+                  value={checklist.total > 0 ? checklist.completed / checklist.total : 0}
+                  accessibilityLabel={`Trip checklist: ${checklist.completed} of ${checklist.total} completed, ${pct} percent`}
+                />
+              </View>
+              <AppText variant="label">{pct}%</AppText>
             </View>
-            <AppText variant="label">{pct}%</AppText>
+            <AppText variant="caption" tone="secondary" testID="trip-checklist-coming-soon">
+              {COMING_SOON}
+            </AppText>
           </View>
         </View>
         {weather ? (

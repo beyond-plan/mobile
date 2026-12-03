@@ -69,7 +69,6 @@ export function assembleItineraryProps(data: ItinerarySourceData, locale: string
   };
 }
 
-/** Requires a live Supabase project — UNVERIFIED, there is none yet (see supabase/README.md). */
 export async function fetchItineraryData(supabase: SupabaseClient<Database>, tripId: string): Promise<ItinerarySourceData> {
   const [tripResult, daysResult] = await Promise.all([
     supabase.from('trips').select('*').eq('id', tripId).single(),
@@ -78,6 +77,8 @@ export async function fetchItineraryData(supabase: SupabaseClient<Database>, tri
   if (tripResult.error) throw tripResult.error;
   if (daysResult.error) throw daysResult.error;
   const days = daysResult.data ?? [];
+  // No days means no activities; skip the query rather than send an empty `in` filter.
+  if (days.length === 0) return { trip: tripResult.data, days, activities: [] };
 
   const activitiesResult = await supabase
     .from('itinerary_activities')

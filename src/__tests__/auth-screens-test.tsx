@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ForgotPasswordScreen } from '@/features/auth/ForgotPasswordScreen';
 import { ResetPasswordScreen } from '@/features/auth/ResetPasswordScreen';
 import { SignInScreen, type SignInMode } from '@/features/auth/SignInScreen';
+import { ProfileScreen } from '@/features/profile/ProfileScreen';
 
 const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
 const renderScreen = (ui: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
@@ -165,5 +166,29 @@ describe('ResetPasswordScreen', () => {
     expect(screen.getByTestId('reset-password-new-password')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('reset-password-submit'));
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ProfileScreen', () => {
+  it('signs out when Sign out is pressed', async () => {
+    const onSignOut = jest.fn();
+    await renderScreen(<ProfileScreen onSignOut={onSignOut} signingOut={false} errorMessage={null} />);
+    expect(screen.queryByTestId('profile-sign-out-error')).toBeNull();
+    await fireEvent.press(screen.getByTestId('profile-sign-out'));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores repeat presses while signing out', async () => {
+    const onSignOut = jest.fn();
+    await renderScreen(<ProfileScreen onSignOut={onSignOut} signingOut errorMessage={null} />);
+    await fireEvent.press(screen.getByTestId('profile-sign-out'));
+    expect(onSignOut).not.toHaveBeenCalled();
+    expect(screen.getByTestId('profile-sign-out').props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+  });
+
+  it('shows the error when sign-out fails', async () => {
+    await renderScreen(<ProfileScreen onSignOut={jest.fn()} signingOut={false} errorMessage="Couldn't sign out. Please try again." />);
+    expect(screen.getByTestId('profile-sign-out-error')).toBeTruthy();
+    expect(screen.getByText("Couldn't sign out. Please try again.")).toBeTruthy();
   });
 });

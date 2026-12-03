@@ -6,6 +6,7 @@ import { AppText, Button, Screen, TitleBlock } from '@/components/ui';
 import { assembleTripOverviewProps, fetchTripOverviewData } from '@/data/tripOverview';
 import { TripOverviewScreen, type TripOverviewScreenProps } from '@/features/trip-overview/TripOverviewScreen';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { localIsoDate } from '@/lib/tripStatus';
 
 // No central device-locale wiring exists yet (profiles.locale's "null = device locale" default is
 // unimplemented, same as every other screen/test in this app) — 'en-IN' matches every fixture and
@@ -64,7 +65,7 @@ function LiveTripOverview({ tripId, onBack }: { tripId: string; onBack: () => vo
     fetchTripOverviewData(getSupabaseClient(), tripId, null)
       .then((data) => {
         if (cancelled) return;
-        setState({ status: 'ready', props: assembleTripOverviewProps(data, LOCALE) });
+        setState({ status: 'ready', props: assembleTripOverviewProps(data, LOCALE, localIsoDate()) });
       })
       .catch((error) => {
         console.warn('Failed to load trip:', error);

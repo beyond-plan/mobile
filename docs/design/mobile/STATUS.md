@@ -29,7 +29,7 @@ Last updated: 2026-11-28
 ## Not started (design/implementation-specific)
 
 - F8 route-skeleton milestone.
-- Wiring Trip Overview's in-trip selector, quick actions, Trip Essentials chevrons, or checklist/weather disclosure to real behavior. Several of these quick actions currently render as visually active tiles with no `onPress` handler at all (e.g. "Invite Traveller") — `docs/product/phase-1-production-readiness.md` §1.4d–1.4f now tracks this precisely as a pending product decision (build it, or visibly mark it unavailable), not just an open technical TODO.
+- Wiring Trip Overview's in-trip selector, quick actions, Trip Essentials chevrons, or checklist/weather disclosure to real behavior. As of 2026-12-03, Invite Traveller, the Documents card and the checklist are marked "Coming soon" (see `component-inventory.md`); Add Flight, Add Stay, Add Activity, the More-actions button, the in-trip selector, the other three Trip Essentials chevrons and the Plan B arrow still render as active-looking with no behavior (`docs/product/phase-1-production-readiness.md` §1.4d–1.4f).
 - Linking any trip row/card elsewhere (Home, Budget) to the new Trip Overview route.
 
 Keep milestone approval gates intact. Do not start a later phase, claim unverified Android rendering, or treat anything in `docs/product/` as approved scope without explicit authorization — those documents record recommendations and draft status pending your decisions, not sign-off.

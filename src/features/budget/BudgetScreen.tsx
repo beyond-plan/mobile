@@ -67,13 +67,15 @@ export type BudgetScreenProps = {
   /** Trips to list. Shown as supplied; status filtering is not implemented (F7). */
   trips: readonly BudgetTrip[];
   insight: { title: string; body: string } | null;
+  /** Each trip row opens that trip's budget and expenses. */
+  onOpenTrip?: (tripId: string) => void;
 };
 
 /**
- * Budget (display-only). Layout follows docs/design/mobile/references/04-budget/approved-budget.png.
- * No wired controls in this scope. Presentational until F7: the status filter (selection and list
- * filtering need the trip status model), notifications, View All, trip rows/chevrons and Budget
- * Insight. Trip cards use an empty icon well (no approved destination images).
+ * Budget. Layout follows docs/design/mobile/references/04-budget/approved-budget.png.
+ * Wired: trip rows (when onOpenTrip is given). Presentational: the status filter (selection and list
+ * filtering), notifications, View All and Budget Insight. Trip cards use an empty icon well (no
+ * approved destination images).
  */
 export function BudgetScreen({
   locale,
@@ -83,6 +85,7 @@ export function BudgetScreen({
   selectedFilter,
   trips,
   insight,
+  onOpenTrip,
 }: BudgetScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
   return (
@@ -103,7 +106,7 @@ export function BudgetScreen({
       <View style={{ gap: spacing.grid }}>
         <SectionHeader title={`Your Trips (${trips.length})`} actionLabel="View All" />
         {trips.map((t) => (
-          <BudgetTripCard key={t.id} trip={t} fmt={fmt} />
+          <BudgetTripCard key={t.id} trip={t} fmt={fmt} onOpen={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
         ))}
       </View>
 
@@ -172,10 +175,14 @@ function Metric({ icon, label, value }: { icon: LucideIcon; label: string; value
   );
 }
 
-function BudgetTripCard({ trip, fmt }: { trip: BudgetTrip; fmt: (minor: number) => string }) {
+function BudgetTripCard({ trip, fmt, onOpen }: { trip: BudgetTrip; fmt: (minor: number) => string; onOpen?: () => void }) {
   const pct = percentFloor(trip.actualMinor, trip.allocatedMinor);
   return (
-    <Card surface="dark" testID={`budget-trip-${trip.id}`}>
+    <Card
+      surface="dark"
+      onPress={onOpen}
+      accessibilityLabel={onOpen ? `${trip.destination}: ${fmt(trip.actualMinor)} spent of ${fmt(trip.allocatedMinor)}` : undefined}
+      testID={`budget-trip-${trip.id}`}>
       <View className="flex-row items-center" style={{ gap: spacing.grid }}>
         <IconWell surface="onDark" size={provisional.iconWellLarge} />
         {/* Name/date column keeps its natural width (capped) so names never break mid-word;

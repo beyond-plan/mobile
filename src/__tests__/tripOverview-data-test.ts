@@ -28,7 +28,6 @@ const BASE_TRIP = {
   status: 'planning',
   currency: 'INR',
   budget_allocated_minor: 0,
-  budget_actual_minor: 0,
   budget_committed_minor: 0,
   hero_image_url: null,
   plan_b_body: null,
@@ -51,9 +50,24 @@ describe('fetchTripOverviewData', () => {
     expect(from).toHaveBeenCalledTimes(1);
     expect(from).toHaveBeenCalledWith('trips');
     expect(select).toHaveBeenCalledWith(
-      '*, documents(id), trip_members(user_id), checklist_items(*), itinerary_days(itinerary_activities(id))',
+      '*, documents(id), trip_members(user_id), checklist_items(*), itinerary_days(itinerary_activities(id)), expenses(amount_minor)',
     );
     expect(eq).toHaveBeenCalledWith('id', 'trip-1');
+  });
+
+  it('sums the trip’s expenses into its spent amount', async () => {
+    const { client } = makeMockSupabase({
+      ...BASE_TRIP,
+      documents: [],
+      trip_members: [],
+      checklist_items: [],
+      itinerary_days: [],
+      expenses: [{ amount_minor: 150_000 }, { amount_minor: 25_050 }],
+    });
+
+    const result = await fetchTripOverviewData(client, 'trip-1', null);
+
+    expect(result.spentMinor).toBe(175_050);
   });
 
   it('counts documents and travellers from the embedded array lengths', async () => {
@@ -96,12 +110,14 @@ describe('fetchTripOverviewData', () => {
       trip_members: null,
       checklist_items: null,
       itinerary_days: null,
+      expenses: null,
     });
 
     const result = await fetchTripOverviewData(client, 'trip-1', null);
 
     const expected: TripOverviewSourceData = {
       trip: expect.objectContaining({ id: 'trip-1' }) as unknown as TripOverviewSourceData['trip'],
+      spentMinor: 0,
       itineraryActivityCount: 0,
       travellerCount: 0,
       documentCount: 0,

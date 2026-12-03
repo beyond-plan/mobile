@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { spentByTrip } from '@/data/expenses';
 import type { HomeNextTrip, HomeScreenProps, HomeTrip } from '@/features/home/HomeScreen';
 import { formatDateRange, formatDurationLabel } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
@@ -13,6 +14,8 @@ export type HomeSourceData = {
   profile: ProfileRow;
   /** Every trip the signed-in user is a member of, any status. */
   trips: readonly TripRow[];
+  /** Every expense on those trips; "spent" is their sum. */
+  expenses: readonly { trip_id: string; amount_minor: number }[];
 };
 
 function toHomeTrip(row: TripRow, locale: string, today: string): HomeTrip {
@@ -55,6 +58,7 @@ export function assembleHomeProps(
   today: string,
 ): Omit<HomeScreenProps, 'onOpenItinerary' | 'onPlanTrip' | 'onOpenTrip'> {
   const { profile, trips } = data;
+  const spent = spentByTrip(data.expenses);
   const next = pickNextTrip(trips, today);
 
   const nextTrip: HomeNextTrip | null = next
@@ -74,7 +78,7 @@ export function assembleHomeProps(
     const currency = trips[0].currency;
     const sameCurrency = trips.filter((t) => t.currency === currency);
     globalBudget = {
-      actualMinor: sameCurrency.reduce((sum, t) => sum + t.budget_actual_minor, 0),
+      actualMinor: sameCurrency.reduce((sum, t) => sum + (spent.get(t.id) ?? 0), 0),
       allocatedMinor: sameCurrency.reduce((sum, t) => sum + t.budget_allocated_minor, 0),
       currency,
     };
@@ -92,11 +96,14 @@ export function assembleHomeProps(
 
 /** Same `trip_members!inner` membership filter as `fetchUserTrips` (src/data/trips.ts). */
 export async function fetchHomeData(supabase: SupabaseClient<Database>, userId: string): Promise<HomeSourceData> {
-  const [profileResult, tripsResult] = await Promise.all([
+  const [profileResult, tripsResult, expensesResult] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', userId).single(),
     supabase.from('trips').select('*, trip_members!inner(user_id)').eq('trip_members.user_id', userId),
+    // Row-level security already limits this to expenses on the user's trips.
+    supabase.from('expenses').select('trip_id, amount_minor'),
   ]);
   if (profileResult.error) throw profileResult.error;
   if (tripsResult.error) throw tripsResult.error;
-  return { profile: profileResult.data, trips: tripsResult.data ?? [] };
+  if (expensesResult.error) throw expensesResult.error;
+  return { profile: profileResult.data, trips: tripsResult.data ?? [], expenses: expensesResult.data ?? [] };
 }

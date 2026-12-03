@@ -1,0 +1,140 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { isValidCalendarDate } from '@/data/trips';
+import { formatAmountInput, parseAmountToMinor } from '@/lib/money';
+import type { Database } from '@/types/database';
+
+type ExpenseRow = Database['public']['Tables']['expenses']['Row'];
+
+/**
+ * Spent totals. A trip's spent amount is the sum of its expenses (no stored total), and a day's is
+ * the sum of expenses dated that day. See supabase/migrations/20261203000100_expenses.sql.
+ */
+export function spentByTrip(expenses: readonly { trip_id: string; amount_minor: number }[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const e of expenses) totals.set(e.trip_id, (totals.get(e.trip_id) ?? 0) + e.amount_minor);
+  return totals;
+}
+
+export function spentByDate(expenses: readonly { spent_on: string; amount_minor: number }[]): Map<string, number> {
+  const totals = new Map<string, number>();
+  for (const e of expenses) totals.set(e.spent_on, (totals.get(e.spent_on) ?? 0) + e.amount_minor);
+  return totals;
+}
+
+// ─── Trip budget screen ─────────────────────────────────────────────────────────
+
+export type TripBudgetSource = {
+  trip: { id: string; ownerId: string; destination: string; currency: string; budgetAllocatedMinor: number };
+  /** Newest first. */
+  expenses: readonly ExpenseRow[];
+};
+
+export async function fetchTripBudgetData(supabase: SupabaseClient<Database>, tripId: string): Promise<TripBudgetSource> {
+  const [tripResult, expensesResult] = await Promise.all([
+    supabase.from('trips').select('id, owner_id, destination, currency, budget_allocated_minor').eq('id', tripId).single(),
+    supabase
+      .from('expenses')
+      .select('*')
+      .eq('trip_id', tripId)
+      .order('spent_on', { ascending: false })
+      .order('created_at', { ascending: false }),
+  ]);
+  if (tripResult.error) throw tripResult.error;
+  if (expensesResult.error) throw expensesResult.error;
+  const t = tripResult.data;
+  return {
+    trip: { id: t.id, ownerId: t.owner_id, destination: t.destination, currency: t.currency, budgetAllocatedMinor: t.budget_allocated_minor },
+    expenses: expensesResult.data ?? [],
+  };
+}
+
+/** Sets the trip's total budget. Only the owner may (existing trips policy); "no row back" means not allowed. */
+export async function updateTripBudget(supabase: SupabaseClient<Database>, tripId: string, budgetAllocatedMinor: number): Promise<void> {
+  const { data, error } = await supabase.from('trips').update({ budget_allocated_minor: budgetAllocatedMinor }).eq('id', tripId).select('id');
+  if (error) throw error;
+  if (data.length === 0) throw new Error('Trip not found or not editable.');
+}
+
+/** Returns an error message, or null when the text is a valid total budget (0 allowed: "no budget yet"). */
+export function validateBudgetAmount(text: string, currency: string): string | null {
+  return parseAmountToMinor(text, currency) === null ? 'Enter an amount, e.g. 50000.' : null;
+}
+
+// ─── Expense form ───────────────────────────────────────────────────────────────
+
+/** Form values as typed. */
+export type ExpenseInput = { amount: string; description: string; spentOn: string };
+export type ExpenseFieldErrors = { amount?: string; description?: string; spentOn?: string };
+
+export function validateExpenseInput(input: ExpenseInput, currency: string): ExpenseFieldErrors | null {
+  const errors: ExpenseFieldErrors = {};
+  const amount = parseAmountToMinor(input.amount, currency);
+  if (!input.amount.trim()) errors.amount = 'Enter an amount.';
+  else if (amount === null || amount <= 0) errors.amount = 'Enter an amount above 0, e.g. 1500.';
+  if (!input.description.trim()) errors.description = 'Enter what it was for.';
+  if (!input.spentOn.trim()) errors.spentOn = 'Enter a date.';
+  else if (!isValidCalendarDate(input.spentOn.trim())) errors.spentOn = 'Enter a valid date (YYYY-MM-DD).';
+  return Object.keys(errors).length > 0 ? errors : null;
+}
+
+function toExpenseValues(input: ExpenseInput, currency: string) {
+  return {
+    amount_minor: parseAmountToMinor(input.amount, currency)!, // validated before any write
+    description: input.description.trim(),
+    spent_on: input.spentOn.trim(),
+  };
+}
+
+export type ExpenseFormSource = {
+  trip: { id: string; destination: string; currency: string };
+  /** Present when editing. */
+  existing: { id: string; input: ExpenseInput } | null;
+};
+
+export async function fetchExpenseFormData(
+  supabase: SupabaseClient<Database>,
+  tripId: string,
+  expenseId: string | null,
+): Promise<ExpenseFormSource> {
+  const tripResult = await supabase.from('trips').select('id, destination, currency').eq('id', tripId).single();
+  if (tripResult.error) throw tripResult.error;
+  const trip = tripResult.data;
+  if (!expenseId) return { trip, existing: null };
+
+  const expenseResult = await supabase.from('expenses').select('*').eq('id', expenseId).single();
+  if (expenseResult.error) throw expenseResult.error;
+  const e = expenseResult.data;
+  if (e.trip_id !== tripId) throw new Error('Expense does not belong to this trip.');
+  return {
+    trip,
+    existing: {
+      id: e.id,
+      input: { amount: formatAmountInput(e.amount_minor, trip.currency), description: e.description, spentOn: e.spent_on },
+    },
+  };
+}
+
+export async function addExpense(supabase: SupabaseClient<Database>, tripId: string, currency: string, input: ExpenseInput): Promise<string> {
+  // created_by defaults to the signed-in user in the database; the insert policy requires exactly that.
+  const { data, error } = await supabase
+    .from('expenses')
+    .insert({ trip_id: tripId, ...toExpenseValues(input, currency) })
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data.id;
+}
+
+/** Only the author may edit (row-level security); "no row back" means it wasn't changed. */
+export async function updateExpense(supabase: SupabaseClient<Database>, expenseId: string, currency: string, input: ExpenseInput): Promise<void> {
+  const { data, error } = await supabase.from('expenses').update(toExpenseValues(input, currency)).eq('id', expenseId).select('id');
+  if (error) throw error;
+  if (data.length === 0) throw new Error('Expense not found or not editable.');
+}
+
+export async function deleteExpense(supabase: SupabaseClient<Database>, expenseId: string): Promise<void> {
+  const { data, error } = await supabase.from('expenses').delete().eq('id', expenseId).select('id');
+  if (error) throw error;
+  if (data.length === 0) throw new Error('Expense not found or not removable.');
+}

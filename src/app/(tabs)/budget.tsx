@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useCallback } from 'react';
 
 import { assembleBudgetProps, fetchBudgetData } from '@/data/budget';
@@ -26,5 +27,11 @@ export default function BudgetRoute() {
   if (state.status === 'error') {
     return <ErrorScreen title="Budget" message={state.message} actionLabel="Try again" onAction={retry} testID="budget-error" />;
   }
-  return <BudgetScreen {...state.data} />;
+  // withAnchor keeps the Trips list beneath the pushed trip screen, as from Home.
+  return (
+    <BudgetScreen
+      {...state.data}
+      onOpenTrip={(tripId) => router.push({ pathname: '/trips/[tripId]/budget', params: { tripId } }, { withAnchor: true })}
+    />
+  );
 }

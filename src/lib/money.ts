@@ -22,6 +22,20 @@ export function formatMoney(amountMinor: number, currency: string, locale: strin
   }).format(major);
 }
 
+/** Typed amount such as "1500" or "1500.50" → minor units. Null for anything else (signs, letters, "1e3"). */
+export function parseAmountToMinor(text: string, currency: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;
+  return Math.round(Number(trimmed) * 10 ** currencyExponent(currency));
+}
+
+/** Minor units → the plain text an amount field shows when editing, e.g. 150050 INR → "1500.50", 150000 → "1500". */
+export function formatAmountInput(amountMinor: number, currency: string): string {
+  const exponent = currencyExponent(currency);
+  const factor = 10 ** exponent;
+  return amountMinor % factor === 0 ? String(amountMinor / factor) : (amountMinor / factor).toFixed(exponent);
+}
+
 /**
  * Whole-number percentage of part ÷ total, rounded DOWN (so "spent" never overstates; matches every
  * reference value, e.g. 1,32,500 / 2,40,000 → 55%). Returns 0 when total is 0. Not clamped: callers

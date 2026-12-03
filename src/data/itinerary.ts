@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { spentByDate } from '@/data/expenses';
 import { isValidCalendarDate } from '@/data/trips';
 import type { ActivityKind, ItineraryActivity, ItineraryDay, ItineraryScreenProps } from '@/features/itinerary/ItineraryScreen';
 import { formatDateRange, formatShortDate, formatTimeOfDay, formatWeekday } from '@/lib/dateFormat';
@@ -15,6 +16,8 @@ export type ItinerarySourceData = {
   days: readonly DayRow[];
   /** Every activity for every day above; grouped by day_id in assembleItineraryProps. */
   activities: readonly ActivityRow[];
+  /** The trip's expenses; a day's spent amount is the sum of those dated that day. */
+  expenses: readonly { spent_on: string; amount_minor: number }[];
 };
 
 function toActivity(row: ActivityRow, locale: string): ItineraryActivity {
@@ -33,6 +36,7 @@ export function assembleItineraryProps(
   locale: string,
 ): Omit<ItineraryScreenProps, 'onBack' | 'onAddActivity' | 'onOpenActivity'> {
   const { trip, days, activities } = data;
+  const spentOn = spentByDate(data.expenses);
   const sortedDays = [...days].sort((a, b) => a.date.localeCompare(b.date));
 
   const mappedDays: ItineraryDay[] = sortedDays.map((day) => {
@@ -42,12 +46,14 @@ export function assembleItineraryProps(
       .sort((a, b) => a.time.localeCompare(b.time) || a.position - b.position)
       .map((a) => toActivity(a, locale));
 
+    // The day budget card shows only for a day that has a budget; spent comes from that day's expenses.
+    const daySpent = spentOn.get(day.date) ?? 0;
     const budget =
-      day.day_budget_minor != null && day.day_spent_minor != null
+      day.day_budget_minor != null
         ? {
             dayBudgetMinor: day.day_budget_minor,
-            remainingMinor: day.day_budget_minor - day.day_spent_minor,
-            spentPercent: percentFloor(day.day_spent_minor, day.day_budget_minor),
+            remainingMinor: day.day_budget_minor - daySpent,
+            spentPercent: percentFloor(daySpent, day.day_budget_minor),
             currency: trip.currency,
           }
         : null;
@@ -76,15 +82,18 @@ export function assembleItineraryProps(
 }
 
 export async function fetchItineraryData(supabase: SupabaseClient<Database>, tripId: string): Promise<ItinerarySourceData> {
-  const [tripResult, daysResult] = await Promise.all([
+  const [tripResult, daysResult, expensesResult] = await Promise.all([
     supabase.from('trips').select('*').eq('id', tripId).single(),
     supabase.from('itinerary_days').select('*').eq('trip_id', tripId),
+    supabase.from('expenses').select('spent_on, amount_minor').eq('trip_id', tripId),
   ]);
   if (tripResult.error) throw tripResult.error;
   if (daysResult.error) throw daysResult.error;
+  if (expensesResult.error) throw expensesResult.error;
   const days = daysResult.data ?? [];
+  const expenses = expensesResult.data ?? [];
   // No days means no activities; skip the query rather than send an empty `in` filter.
-  if (days.length === 0) return { trip: tripResult.data, days, activities: [] };
+  if (days.length === 0) return { trip: tripResult.data, days, activities: [], expenses };
 
   const activitiesResult = await supabase
     .from('itinerary_activities')
@@ -95,7 +104,7 @@ export async function fetchItineraryData(supabase: SupabaseClient<Database>, tri
     );
   if (activitiesResult.error) throw activitiesResult.error;
 
-  return { trip: tripResult.data, days, activities: activitiesResult.data ?? [] };
+  return { trip: tripResult.data, days, activities: activitiesResult.data ?? [], expenses };
 }
 
 // ─── Editing (add / edit / remove activities) ──────────────────────────────────

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { FilterOption } from '@/components/ui';
+import { spentByTrip } from '@/data/expenses';
 import type { BudgetFilterKey, BudgetScreenProps, BudgetTotals, BudgetTrip } from '@/features/budget/BudgetScreen';
 import { formatDateRange } from '@/lib/dateFormat';
 import { effectiveTripStatus } from '@/lib/tripStatus';
@@ -10,6 +11,8 @@ type TripRow = Database['public']['Tables']['trips']['Row'];
 
 export type BudgetSourceData = {
   trips: readonly TripRow[];
+  /** Every expense on those trips; a trip's "spent" is the sum of its expenses. */
+  expenses: readonly { trip_id: string; amount_minor: number }[];
   /**
    * OPEN DECISION: no computation rule is evidenced anywhere for this screen-wide (not per-trip)
    * banner. Pass authored content when one exists; omit (null) until a rule or copy is confirmed —
@@ -18,12 +21,12 @@ export type BudgetSourceData = {
   insight: { title: string; body: string } | null;
 };
 
-function toBudgetTrip(row: TripRow, locale: string): BudgetTrip {
+function toBudgetTrip(row: TripRow, locale: string, spentMinor: number): BudgetTrip {
   return {
     id: row.id,
     destination: row.destination,
     dateRange: formatDateRange(row.start_date, row.end_date, locale),
-    actualMinor: row.budget_actual_minor,
+    actualMinor: spentMinor,
     allocatedMinor: row.budget_allocated_minor,
   };
 }
@@ -42,6 +45,7 @@ function countByFilter(trips: readonly TripRow[], key: BudgetFilterKey, today: s
 /** Pure — maps already-fetched rows to BudgetScreen's props. `today` is YYYY-MM-DD. */
 export function assembleBudgetProps(data: BudgetSourceData, locale: string, today: string): BudgetScreenProps {
   const { trips, insight } = data;
+  const spent = spentByTrip(data.expenses);
 
   // OPEN DECISION (same as Home): assumes one shared currency; trips in a different currency than the
   // first trip's are excluded from totals rather than summed across currencies.
@@ -50,7 +54,7 @@ export function assembleBudgetProps(data: BudgetSourceData, locale: string, toda
 
   const totals: BudgetTotals = {
     allocatedMinor: sameCurrency.reduce((sum, t) => sum + t.budget_allocated_minor, 0),
-    actualMinor: sameCurrency.reduce((sum, t) => sum + t.budget_actual_minor, 0),
+    actualMinor: sameCurrency.reduce((sum, t) => sum + (spent.get(t.id) ?? 0), 0),
     committedMinor: sameCurrency.reduce((sum, t) => sum + t.budget_committed_minor, 0),
     availableMinor: 0,
   };
@@ -71,15 +75,20 @@ export function assembleBudgetProps(data: BudgetSourceData, locale: string, toda
     // Stays hardcoded: the status filter remains PRESENTATIONAL per BudgetScreen's own design
     // decision (no onChange is wired in the route). F7 makes the counts real, not the interaction.
     selectedFilter: 'all',
-    trips: trips.map((t) => toBudgetTrip(t, locale)),
+    trips: trips.map((t) => toBudgetTrip(t, locale, spent.get(t.id) ?? 0)),
     insight,
   };
 }
 
 /** Same `trip_members!inner` membership filter as `fetchUserTrips` (src/data/trips.ts). */
 export async function fetchBudgetData(supabase: SupabaseClient<Database>, userId: string): Promise<BudgetSourceData> {
-  const { data, error } = await supabase.from('trips').select('*, trip_members!inner(user_id)').eq('trip_members.user_id', userId);
-  if (error) throw error;
+  const [tripsResult, expensesResult] = await Promise.all([
+    supabase.from('trips').select('*, trip_members!inner(user_id)').eq('trip_members.user_id', userId),
+    // Row-level security already limits this to expenses on the user's trips.
+    supabase.from('expenses').select('trip_id, amount_minor'),
+  ]);
+  if (tripsResult.error) throw tripsResult.error;
+  if (expensesResult.error) throw expensesResult.error;
   // insight has no source yet (see BudgetSourceData); left null until that decision is made.
-  return { trips: data ?? [], insight: null };
+  return { trips: tripsResult.data ?? [], expenses: expensesResult.data ?? [], insight: null };
 }

@@ -45,5 +45,8 @@ export function useFocusLoad<T>(load: (() => Promise<T>) | null, errorMessage: s
     run(() => false);
   }, [run]);
 
-  return { state, retry };
+  /** Reloads in the background, keeping the current data on screen (e.g. after saving a change). */
+  const refresh = useCallback(() => run(() => false), [run]);
+
+  return { state, retry, refresh };
 }

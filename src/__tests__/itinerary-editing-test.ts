@@ -8,37 +8,7 @@ import {
   type ActivityInput,
   type ActivityTrip,
 } from '@/data/itinerary';
-
-/**
- * Minimal Supabase stand-in: every awaited query records {table, op, filters, values} and resolves
- * to the next queued response for that table+op ('select' | 'insert' | 'update' | 'delete').
- */
-type Call = { table: string; op: string; values?: unknown; filters: [string, string, unknown][] };
-type Response = { data?: unknown; error?: { code?: string; message: string } | null; count?: number };
-
-function fakeClient(queue: Record<string, Response[]>) {
-  const calls: Call[] = [];
-  const from = (table: string) => {
-    const call: Call = { table, op: 'select', filters: [] };
-    const builder: Record<string, unknown> = {
-      select: () => builder,
-      insert: (values: unknown) => ((call.op = 'insert'), (call.values = values), builder),
-      update: (values: unknown) => ((call.op = 'update'), (call.values = values), builder),
-      delete: () => ((call.op = 'delete'), builder),
-      eq: (col: string, val: unknown) => (call.filters.push(['eq', col, val]), builder),
-      is: (col: string, val: unknown) => (call.filters.push(['is', col, val]), builder),
-      single: () => builder,
-      maybeSingle: () => builder,
-      then: (resolve: (r: Response) => void) => {
-        calls.push(call);
-        const next = queue[`${table}.${call.op}`]?.shift() ?? { data: null, error: null };
-        resolve({ data: null, error: null, ...next });
-      },
-    };
-    return builder;
-  };
-  return { client: { from } as never, calls };
-}
+import { fakeSupabase as fakeClient } from '@/test-support/fakeSupabase';
 
 const TRIP: ActivityTrip = { id: 'trip-1', destination: 'Switzerland', startDate: '2026-06-10', endDate: '2026-06-20' };
 const INPUT: ActivityInput = { kind: 'flight', title: ' Fly to Zurich ', subtitle: '  ', date: '2026-06-10', time: '8:05' };

@@ -90,6 +90,8 @@ export type TripOverviewScreenProps = {
   onAddActivity?: (kind: 'flight' | 'hotel' | 'activity') => void;
   /** The Itinerary essentials card. */
   onOpenItinerary?: () => void;
+  /** The Budget essentials card. */
+  onOpenBudget?: () => void;
 };
 
 /**
@@ -116,6 +118,7 @@ export function TripOverviewScreen({
   onBack,
   onAddActivity,
   onOpenItinerary,
+  onOpenBudget,
 }: TripOverviewScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, essentials.budget.currency, locale);
 
@@ -156,6 +159,7 @@ export function TripOverviewScreen({
             title="Budget"
             value={`${fmt(essentials.budget.actualMinor)} / ${fmt(essentials.budget.allocatedMinor)}`}
             testID="essential-budget"
+            onPress={onOpenBudget}
           />
         </View>
         <View className="flex-row" style={{ gap: spacing.grid }}>

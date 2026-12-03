@@ -8,6 +8,8 @@ import { itineraryFixtures } from '@/__fixtures__/itinerary';
 import { tripOverviewFixtures } from '@/__fixtures__/trip-overview';
 import { DESTINATIONS } from '@/data/destinations';
 import { BudgetScreen } from '@/features/budget/BudgetScreen';
+import { ExpenseFormScreen } from '@/features/budget/ExpenseFormScreen';
+import { TripBudgetScreen, type TripBudgetScreenProps } from '@/features/budget/TripBudgetScreen';
 import { DESTINATION_PHOTOS, HomeScreen } from '@/features/home/HomeScreen';
 import { ActivityFormScreen, type ActivityFormScreenProps } from '@/features/itinerary/ActivityFormScreen';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
@@ -236,6 +238,14 @@ describe('ActivityFormScreen', () => {
 });
 
 describe('Budget (display-only)', () => {
+  it('opens a trip’s budget from its row when wired', async () => {
+    const onOpenTrip = jest.fn();
+    await renderScreen(<BudgetScreen {...budgetFixture} onOpenTrip={onOpenTrip} />);
+    const firstTrip = budgetFixture.trips[0];
+    await fireEvent.press(screen.getByTestId(`budget-trip-${firstTrip.id}`));
+    expect(onOpenTrip).toHaveBeenCalledWith(firstTrip.id);
+  });
+
   it('renders totals with the approved mapping and the trip list', async () => {
     await renderScreen(<BudgetScreen {...budgetFixture} />);
     for (const t of ['₹4,40,000', '₹2,25,000', '₹45,000', '₹1,70,000', '51%', 'Your Trips (3)', '55%', '54%', '25%']) {
@@ -309,10 +319,15 @@ describe('Trip Overview (display-only)', () => {
     expect(screen.queryAllByRole('tablist')).toHaveLength(0);
   });
 
-  it('wires Add Flight/Stay/Activity and the Itinerary card for real trips', async () => {
+  it('wires Add Flight/Stay/Activity and the Itinerary and Budget cards for real trips', async () => {
     const onAddActivity = jest.fn();
     const onOpenItinerary = jest.fn();
-    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onAddActivity={onAddActivity} onOpenItinerary={onOpenItinerary} />);
+    const onOpenBudget = jest.fn();
+    await renderScreen(
+      <TripOverviewScreen {...fixture} onBack={() => {}} onAddActivity={onAddActivity} onOpenItinerary={onOpenItinerary} onOpenBudget={onOpenBudget} />,
+    );
+    await fireEvent.press(screen.getByTestId('essential-budget'));
+    expect(onOpenBudget).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByTestId('quick-action-flight'));
     await fireEvent.press(screen.getByTestId('quick-action-stay'));
     await fireEvent.press(screen.getByTestId('quick-action-activity'));
@@ -354,5 +369,114 @@ describe('fixtures', () => {
   it('Budget sample totals reconcile: Available = Allocated − Actual − Committed', () => {
     const t = budgetFixture.totals;
     expect(t.allocatedMinor - t.actualMinor - t.committedMinor).toBe(t.availableMinor);
+  });
+});
+
+describe('TripBudgetScreen', () => {
+  function baseProps(overrides: Partial<TripBudgetScreenProps> = {}): TripBudgetScreenProps {
+    return {
+      locale: 'en-IN',
+      destination: 'Switzerland',
+      currency: 'INR',
+      allocatedMinor: 5_000_000,
+      spentMinor: 1_250_000,
+      expenses: [
+        { id: 'mine', description: 'Train tickets', dateLabel: 'Jun 10', amountMinor: 1_000_000, canEdit: true },
+        { id: 'theirs', description: 'Lunch', dateLabel: 'Jun 11', amountMinor: 250_000, canEdit: false },
+      ],
+      onBack: jest.fn(),
+      onAddExpense: jest.fn(),
+      onOpenExpense: jest.fn(),
+      ...overrides,
+    };
+  }
+
+  it('shows spent against the budget and lists expenses', async () => {
+    await renderScreen(<TripBudgetScreen {...baseProps()} />);
+    expect(screen.getByTestId('trip-budget-spent').props.children).toBe('₹12,500');
+    expect(screen.getByText('of ₹50,000 budget · 25% used')).toBeTruthy();
+    expect(screen.getByText('Train tickets')).toBeTruthy();
+    expect(screen.getByText('₹2,500')).toBeTruthy();
+  });
+
+  it('opens only expenses the user added, and adds new ones', async () => {
+    const onOpenExpense = jest.fn();
+    const onAddExpense = jest.fn();
+    await renderScreen(<TripBudgetScreen {...baseProps({ onOpenExpense, onAddExpense })} />);
+    await fireEvent.press(screen.getByTestId('trip-budget-expense-mine'));
+    await fireEvent.press(screen.getByTestId('trip-budget-expense-theirs'));
+    expect(onOpenExpense.mock.calls).toEqual([['mine']]);
+    await fireEvent.press(screen.getByTestId('trip-budget-add-expense'));
+    expect(onAddExpense).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when there is no budget or no expenses yet, and hides Edit budget for non-owners', async () => {
+    await renderScreen(<TripBudgetScreen {...baseProps({ allocatedMinor: 0, spentMinor: 0, expenses: [] })} />);
+    expect(screen.getByText('No budget set yet.')).toBeTruthy();
+    expect(screen.getByText('No expenses yet.')).toBeTruthy();
+    expect(screen.queryByTestId('trip-budget-edit')).toBeNull();
+  });
+
+  it('edits the budget in place for the owner', async () => {
+    const budgetEdit = {
+      editing: false,
+      draft: '',
+      error: null,
+      saving: false,
+      onStart: jest.fn(),
+      onDraftChange: jest.fn(),
+      onSave: jest.fn(),
+      onCancel: jest.fn(),
+    };
+    const { rerender } = await renderScreen(<TripBudgetScreen {...baseProps({ budgetEdit })} />);
+    await fireEvent.press(screen.getByTestId('trip-budget-edit'));
+    expect(budgetEdit.onStart).toHaveBeenCalledTimes(1);
+
+    await rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <TripBudgetScreen {...baseProps({ budgetEdit: { ...budgetEdit, editing: true, draft: '60000', error: 'Enter an amount, e.g. 50000.' } })} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText('Enter an amount, e.g. 50000.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('trip-budget-save'));
+    expect(budgetEdit.onSave).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByTestId('trip-budget-cancel'));
+    expect(budgetEdit.onCancel).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ExpenseFormScreen', () => {
+  const props = {
+    destination: 'Switzerland',
+    currency: 'INR',
+    amount: '',
+    onAmountChange: jest.fn(),
+    description: '',
+    onDescriptionChange: jest.fn(),
+    spentOn: '2026-06-10',
+    onSpentOnChange: jest.fn(),
+    fieldErrors: null,
+    errorMessage: null,
+    submitting: false,
+    onBack: jest.fn(),
+  };
+
+  it('submits, shows errors, labels the amount with the trip currency, and has no delete when adding', async () => {
+    const onSubmit = jest.fn();
+    await renderScreen(<ExpenseFormScreen {...props} mode="add" onSubmit={onSubmit} fieldErrors={{ amount: 'Enter an amount.' }} />);
+    expect(screen.getByText('Amount (INR)')).toBeTruthy();
+    expect(screen.getByText('Enter an amount.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('expense-form-submit'));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('expense-form-delete')).toBeNull();
+  });
+
+  it('asks for a second tap before deleting', async () => {
+    const onDelete = jest.fn();
+    await renderScreen(<ExpenseFormScreen {...props} mode="edit" onSubmit={jest.fn()} onDelete={onDelete} />);
+    await fireEvent.press(screen.getByTestId('expense-form-delete'));
+    expect(onDelete).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('expense-form-delete-confirm'));
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 });

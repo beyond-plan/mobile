@@ -12,6 +12,8 @@ type ChecklistItemRow = Database['public']['Tables']['checklist_items']['Row'];
 
 export type TripOverviewSourceData = {
   trip: TripRow;
+  /** Sum of the trip's expenses. */
+  spentMinor: number;
   itineraryActivityCount: number;
   travellerCount: number;
   documentCount: number;
@@ -30,7 +32,7 @@ export function assembleTripOverviewProps(
   locale: string,
   today: string,
 ): Omit<TripOverviewScreenProps, 'onBack'> {
-  const { trip, itineraryActivityCount, travellerCount, documentCount, checklistItems, weather } = data;
+  const { trip, spentMinor, itineraryActivityCount, travellerCount, documentCount, checklistItems, weather } = data;
 
   const checklist: TripChecklist | null =
     checklistItems.length > 0
@@ -51,7 +53,7 @@ export function assembleTripOverviewProps(
     status: statusDisplay(effectiveTripStatus(trip, today)),
     essentials: {
       itinerary: { activityCount: itineraryActivityCount },
-      budget: { actualMinor: trip.budget_actual_minor, allocatedMinor: trip.budget_allocated_minor, currency: trip.currency },
+      budget: { actualMinor: spentMinor, allocatedMinor: trip.budget_allocated_minor, currency: trip.currency },
       travellers: { memberCount: travellerCount },
       documents: { itemCount: documentCount },
     },
@@ -68,11 +70,11 @@ type TripWithEmbeds = TripRow & {
   trip_members: { user_id: string }[] | null;
   checklist_items: ChecklistItemRow[] | null;
   itinerary_days: { itinerary_activities: { id: string }[] | null }[] | null;
+  expenses: { amount_minor: number }[] | null;
 };
 
 /**
- * Requires a live Supabase project — UNVERIFIED, there is none yet (see supabase/README.md). Does NOT
- * fetch weather; pass it in separately (see TripOverviewSourceData).
+ * Does NOT fetch weather; pass it in separately (see TripOverviewSourceData).
  *
  * One request with embedded resources, not five separate ones (changed 2026-11-29). Measured via
  * `EXPLAIN ANALYZE` against the live dev project (see docs/product/phase-1-production-readiness.md
@@ -91,7 +93,7 @@ export async function fetchTripOverviewData(
 ): Promise<TripOverviewSourceData> {
   const { data, error } = await supabase
     .from('trips')
-    .select('*, documents(id), trip_members(user_id), checklist_items(*), itinerary_days(itinerary_activities(id))')
+    .select('*, documents(id), trip_members(user_id), checklist_items(*), itinerary_days(itinerary_activities(id)), expenses(amount_minor)')
     .eq('id', tripId)
     .single();
   if (error) throw error;
@@ -104,6 +106,7 @@ export async function fetchTripOverviewData(
 
   return {
     trip,
+    spentMinor: (trip.expenses ?? []).reduce((sum, e) => sum + e.amount_minor, 0),
     itineraryActivityCount,
     travellerCount: trip.trip_members?.length ?? 0,
     documentCount: trip.documents?.length ?? 0,

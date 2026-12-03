@@ -24,7 +24,6 @@ const SAMPLE_TRIP: TripRow = {
   status: NEW_TRIP_STATUS,
   currency: 'INR',
   budget_allocated_minor: 0,
-  budget_actual_minor: 0,
   budget_committed_minor: 0,
   hero_image_url: null,
   plan_b_body: null,

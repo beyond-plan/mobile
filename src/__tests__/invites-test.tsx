@@ -18,7 +18,7 @@ const TRIP = { id: 'trip-1', destination: 'Switzerland' };
 describe('invite links', () => {
   it('finds the token in a pasted app link, web link or bare token', () => {
     expect(parseInviteToken(`prava://invite/${TOKEN}`)).toBe(TOKEN);
-    expect(parseInviteToken(`Join my trip: http://localhost:8090/invite/${TOKEN.toUpperCase()} thanks`)).toBe(TOKEN);
+    expect(parseInviteToken(`Join my trip: http://localhost:8091/invite/${TOKEN.toUpperCase()} thanks`)).toBe(TOKEN);
     expect(parseInviteToken(TOKEN)).toBe(TOKEN);
     expect(parseInviteToken('prava://invite/not-a-token')).toBeNull();
     expect(parseInviteToken('')).toBeNull();

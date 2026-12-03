@@ -339,7 +339,7 @@ describe('Trip Overview (display-only)', () => {
   });
 
   // Approved-but-unbuilt features must look unavailable, not active (user decision 2026-12-03).
-  it('marks Invite Traveller, Documents and the checklist as "Coming soon" while keeping their data', async () => {
+  it('marks Invite Traveller and Documents as "Coming soon" while keeping their data', async () => {
     await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} />);
     const invite = screen.getByTestId('quick-action-invite');
     expect(invite.props.accessibilityState).toEqual({ disabled: true });
@@ -347,12 +347,18 @@ describe('Trip Overview (display-only)', () => {
     expect(screen.getByTestId('quick-action-invite-coming-soon')).toBeTruthy();
     expect(screen.getByTestId('essential-documents-coming-soon')).toBeTruthy();
     expect(screen.getByText(`${fixture.essentials.documents.itemCount} Items`)).toBeTruthy();
-    expect(screen.getByTestId('trip-checklist-coming-soon')).toBeTruthy();
-    expect(screen.getByText(`${fixture.checklist!.completed} of ${fixture.checklist!.total} completed`)).toBeTruthy();
-    // Only those three; the other quick actions and essentials are unchanged.
-    expect(screen.getAllByText('Coming soon')).toHaveLength(3);
+    // Only those two; the checklist is built now (2026-12-03), as are the other quick actions.
+    expect(screen.getAllByText('Coming soon')).toHaveLength(2);
     expect(screen.queryByTestId('quick-action-flight-coming-soon')).toBeNull();
     expect(screen.queryByTestId('essential-itinerary-coming-soon')).toBeNull();
+  });
+
+  it('opens the checklist from its card, and shows the card with an empty-state line when there are no items', async () => {
+    const onOpenChecklist = jest.fn();
+    await renderScreen(<TripOverviewScreen {...fixture} checklist={{ completed: 0, total: 0 }} onBack={() => {}} onOpenChecklist={onOpenChecklist} />);
+    expect(screen.getByText('Nothing on the checklist yet.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('trip-checklist-card'));
+    expect(onOpenChecklist).toHaveBeenCalledTimes(1);
   });
 
   // Dates are optional (2026-11-28); a null duration label must be omitted cleanly, not rendered as

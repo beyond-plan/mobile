@@ -48,5 +48,10 @@ export function useFocusLoad<T>(load: (() => Promise<T>) | null, errorMessage: s
   /** Reloads in the background, keeping the current data on screen (e.g. after saving a change). */
   const refresh = useCallback(() => run(() => false), [run]);
 
-  return { state, retry, refresh };
+  /** Changes the loaded data on screen right away (e.g. an instant tick), before or after saving it. */
+  const update = useCallback((change: (data: T) => T) => {
+    setState((prev) => (prev.status === 'ready' ? { status: 'ready', data: change(prev.data) } : prev));
+  }, []);
+
+  return { state, retry, refresh, update };
 }

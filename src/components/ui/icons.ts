@@ -15,6 +15,8 @@ import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartNoAxesColumnIncreasing from 'lucide-react-native/icons/chart-no-axes-column-increasing';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Circle from 'lucide-react-native/icons/circle';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
 import ClipboardCheck from 'lucide-react-native/icons/clipboard-check';
 import CloudSun from 'lucide-react-native/icons/cloud-sun';
 import Coffee from 'lucide-react-native/icons/coffee';
@@ -45,6 +47,8 @@ export {
   ChartNoAxesColumnIncreasing,
   ChevronDown,
   ChevronRight,
+  Circle,
+  CircleCheck,
   ClipboardCheck,
   CloudSun,
   Coffee,

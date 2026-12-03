@@ -23,12 +23,15 @@ const { __runEffect } = jest.requireMock('expo-router') as { __runEffect: () => 
 const flush = () => new Promise<void>((resolve) => setImmediate(() => resolve()));
 
 function Harness({ load }: { load: (() => Promise<string>) | null }) {
-  const { state, retry } = useFocusLoad(load, 'Load failed.');
+  const { state, retry, update } = useFocusLoad(load, 'Load failed.');
   return (
     <>
       <Text testID="state">{state.status === 'ready' ? `ready:${state.data}` : state.status === 'error' ? `error:${state.message}` : 'loading'}</Text>
       <Text testID="retry" onPress={retry}>
         Retry
+      </Text>
+      <Text testID="update" onPress={() => update((data) => `${data}+edited`)}>
+        Update
       </Text>
     </>
   );
@@ -100,4 +103,21 @@ it('ignores a result that arrives after the screen lost focus', async () => {
     await flush();
   });
   expect(screen.getByTestId('state').props.children).toBe('loading');
+});
+
+it('updates loaded data in place without reloading, and does nothing before data has loaded', async () => {
+  const load = jest.fn().mockResolvedValue('first');
+  await mount(load);
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('update'));
+    await flush();
+  });
+  expect(screen.getByTestId('state').props.children).toBe('loading');
+  await focus();
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('update'));
+    await flush();
+  });
+  expect(screen.getByTestId('state').props.children).toBe('ready:first+edited');
+  expect(load).toHaveBeenCalledTimes(1);
 });

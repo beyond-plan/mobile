@@ -68,6 +68,7 @@ function LiveTripOverview({ tripId, onBack }: { tripId: string; onBack: () => vo
       onAddActivity={(kind) => router.push({ pathname: '/trips/[tripId]/activity/new', params: { tripId, kind } })}
       onOpenItinerary={() => router.push({ pathname: '/trips/[tripId]/itinerary', params: { tripId } })}
       onOpenBudget={() => router.push({ pathname: '/trips/[tripId]/budget', params: { tripId } })}
+      onOpenChecklist={() => router.push({ pathname: '/trips/[tripId]/checklist', params: { tripId } })}
     />
   );
 }

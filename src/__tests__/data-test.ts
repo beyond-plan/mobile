@@ -384,14 +384,14 @@ describe('assembleTripOverviewProps', () => {
     expect(result.status).toEqual({ label: 'Active', tone: 'muted' });
   });
 
-  it('shows no checklist card when there are no checklist rows', () => {
+  it('still gives an empty checklist (0 of 0) when there are no rows, so its card can open the checklist', () => {
     const trip = makeTrip({});
     const result = assembleTripOverviewProps(
       { trip, spentMinor: 0, itineraryActivityCount: 0, travellerCount: 1, documentCount: 0, checklistItems: [], weather: null },
       LOCALE,
       TODAY,
     );
-    expect(result.checklist).toBeNull();
+    expect(result.checklist).toEqual({ completed: 0, total: 0 });
   });
 
   it('uses hero_image_url (not the local prototype crop) when a real photo exists', () => {

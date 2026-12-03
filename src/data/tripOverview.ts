@@ -34,10 +34,11 @@ export function assembleTripOverviewProps(
 ): Omit<TripOverviewScreenProps, 'onBack'> {
   const { trip, spentMinor, itineraryActivityCount, travellerCount, documentCount, checklistItems, weather } = data;
 
-  const checklist: TripChecklist | null =
-    checklistItems.length > 0
-      ? { completed: checklistItems.filter((i) => i.is_completed).length, total: checklistItems.length }
-      : null;
+  // Always present, even with no items, so the card is there to open the checklist from.
+  const checklist: TripChecklist = {
+    completed: checklistItems.filter((i) => i.is_completed).length,
+    total: checklistItems.length,
+  };
 
   // The prototype-only reference crop (assets/images/switzerland-trip-overview-reference-crop.png) is
   // never used here: it is a local, bundled sample asset, not production data. A real hero photo only

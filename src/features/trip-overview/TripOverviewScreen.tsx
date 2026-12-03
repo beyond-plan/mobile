@@ -92,16 +92,17 @@ export type TripOverviewScreenProps = {
   onOpenItinerary?: () => void;
   /** The Budget essentials card. */
   onOpenBudget?: () => void;
+  /** The checklist card. */
+  onOpenChecklist?: () => void;
 };
 
 /**
- * Trip Overview (display-only). Layout follows
- * docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
- * Wired: back arrow only. Presentational: more actions, in-trip selector, quick actions, Trip
- * Essentials rows/chevrons, checklist/weather disclosure and Plan B arrow — their destinations and
- * behaviour are not yet implemented. Invite Traveller, the Documents card and the checklist are
- * approved Phase 1 features that aren't built yet, so they render dimmed with "Coming soon"
- * (user decision 2026-12-03). The sample Switzerland hero uses a prototype-only crop from
+ * Trip Overview. Layout follows docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
+ * Each callback wires its control (Add Flight/Stay/Activity, the Itinerary and Budget cards, the
+ * checklist card); without one a control stays presentational. Never wired here: more actions, the
+ * in-trip selector, the Travellers chevron, the weather chevron and the Plan B arrow. Invite Traveller
+ * and the Documents card render dimmed with "Coming soon" until built (user decision 2026-12-03).
+ * The sample Switzerland hero uses a prototype-only crop from
  * the approved screenshot; other trips without an image continue to show the missing-image surface.
  */
 export function TripOverviewScreen({
@@ -119,6 +120,7 @@ export function TripOverviewScreen({
   onAddActivity,
   onOpenItinerary,
   onOpenBudget,
+  onOpenChecklist,
 }: TripOverviewScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, essentials.budget.currency, locale);
 
@@ -179,7 +181,7 @@ export function TripOverviewScreen({
         </View>
       </View>
 
-      {checklist ? <ChecklistWeatherCard checklist={checklist} weather={weather} /> : null}
+      {checklist ? <ChecklistWeatherCard checklist={checklist} weather={weather} onOpen={onOpenChecklist} /> : null}
 
       {planB ? (
         <InsightBanner
@@ -341,32 +343,46 @@ function EssentialCard({
   );
 }
 
-function ChecklistWeatherCard({ checklist, weather }: { checklist: TripChecklist; weather: TripWeather | null }) {
+function ChecklistWeatherCard({
+  checklist,
+  weather,
+  onOpen,
+}: {
+  checklist: TripChecklist;
+  weather: TripWeather | null;
+  onOpen?: () => void;
+}) {
   const pct = percentFloor(checklist.completed, checklist.total);
   return (
-    <Card surface="dark" testID="trip-checklist-card">
+    <Card
+      surface="dark"
+      onPress={onOpen}
+      accessibilityLabel={onOpen ? `Trip checklist: ${checklist.completed} of ${checklist.total} completed` : undefined}
+      testID="trip-checklist-card">
       <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-        {/* Ticking items off isn't built yet, so only the checklist half is dimmed; weather stays as-is. */}
-        <View className="flex-1 flex-row items-center" style={{ gap: spacing.grid, opacity: provisional.unavailableOpacity }}>
-          <IconWell icon={ClipboardCheck} surface="onDark" />
-          <View className="flex-1" style={{ gap: spacing.grid / 2 }}>
-            <AppText variant="cardHeading">Trip Checklist</AppText>
-            <AppText variant="caption">
-              {checklist.completed} of {checklist.total} completed
-            </AppText>
-            <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-              <View className="flex-1">
-                <ProgressBar
-                  value={checklist.total > 0 ? checklist.completed / checklist.total : 0}
-                  accessibilityLabel={`Trip checklist: ${checklist.completed} of ${checklist.total} completed, ${pct} percent`}
-                />
+        <IconWell icon={ClipboardCheck} surface="onDark" />
+        <View className="flex-1" style={{ gap: spacing.grid / 2 }}>
+          <AppText variant="cardHeading">Trip Checklist</AppText>
+          {checklist.total > 0 ? (
+            <>
+              <AppText variant="caption">
+                {checklist.completed} of {checklist.total} completed
+              </AppText>
+              <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+                <View className="flex-1">
+                  <ProgressBar
+                    value={checklist.completed / checklist.total}
+                    accessibilityLabel={`Trip checklist: ${checklist.completed} of ${checklist.total} completed, ${pct} percent`}
+                  />
+                </View>
+                <AppText variant="label">{pct}%</AppText>
               </View>
-              <AppText variant="label">{pct}%</AppText>
-            </View>
-            <AppText variant="caption" tone="secondary" testID="trip-checklist-coming-soon">
-              {COMING_SOON}
+            </>
+          ) : (
+            <AppText variant="caption" tone="secondary" testID="trip-checklist-empty">
+              Nothing on the checklist yet.
             </AppText>
-          </View>
+          )}
         </View>
         {weather ? (
           <>

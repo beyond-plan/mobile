@@ -153,7 +153,8 @@ export default function DocumentsRoute() {
         id: d.id,
         title: d.title,
         details: `${describeFile(d.mimeType, d.sizeBytes)} · ${formatShortDate(localIsoDate(new Date(d.createdAt)), LOCALE)}`,
-        canDelete: d.uploadedBy === userId,
+        // The uploader, or the trip's owner (who can remove anything on their trip).
+        canDelete: d.uploadedBy === userId || trip.ownerId === userId,
       }))}
       pending={
         pending

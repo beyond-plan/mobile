@@ -7,7 +7,8 @@ import type { ExpenseFieldErrors } from '@/data/expenses';
 import { spacing } from '@/theme/tokens';
 
 export type ExpenseFormScreenProps = {
-  mode: 'add' | 'edit';
+  /** 'view': someone else's expense, opened by the trip's owner (who may delete it but not edit it). */
+  mode: 'add' | 'edit' | 'view';
   destination: string;
   /** The trip's currency code, e.g. "INR"; every expense is in it. */
   currency: string;
@@ -49,23 +50,33 @@ export function ExpenseFormScreen({
 }: ExpenseFormScreenProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const busy = submitting || deleting;
+  const viewOnly = mode === 'view';
 
   return (
     <Screen
       testID="expense-form-screen"
       header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={busy ? undefined : onBack} testID="expense-form-back" />} />}
       footer={
-        <Button
-          label={mode === 'add' ? 'Add expense' : 'Save changes'}
-          onPress={onSubmit}
-          loading={submitting}
-          disabled={deleting}
-          radius="full"
-          trailingIcon={ArrowRight}
-          testID="expense-form-submit"
-        />
+        viewOnly ? undefined : (
+          <Button
+            label={mode === 'add' ? 'Add expense' : 'Save changes'}
+            onPress={onSubmit}
+            loading={submitting}
+            disabled={deleting}
+            radius="full"
+            trailingIcon={ArrowRight}
+            testID="expense-form-submit"
+          />
+        )
       }>
-      <TitleBlock title={mode === 'add' ? 'Add an expense' : 'Edit expense'} subtitle={`For your ${destination} trip.`} />
+      <TitleBlock
+        title={mode === 'add' ? 'Add an expense' : viewOnly ? 'Expense' : 'Edit expense'}
+        subtitle={
+          viewOnly
+            ? `Added by another traveller.${onDelete ? ' As the trip’s owner, you can delete it.' : ''}`
+            : `For your ${destination} trip.`
+        }
+      />
 
       {errorMessage ? (
         <AppText variant="caption" tone="white" testID="expense-form-error">
@@ -81,7 +92,7 @@ export function ExpenseFormScreen({
         value={amount}
         onChangeText={onAmountChange}
         keyboardType="decimal-pad"
-        editable={!busy}
+        editable={!busy && !viewOnly}
         error={fieldErrors?.amount}
         testID="expense-form-amount"
       />
@@ -94,7 +105,7 @@ export function ExpenseFormScreen({
         value={description}
         onChangeText={onDescriptionChange}
         autoCapitalize="sentences"
-        editable={!busy}
+        editable={!busy && !viewOnly}
         error={fieldErrors?.description}
         testID="expense-form-description"
       />
@@ -110,7 +121,7 @@ export function ExpenseFormScreen({
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="numbers-and-punctuation"
-        editable={!busy}
+        editable={!busy && !viewOnly}
         error={fieldErrors?.spentOn}
         testID="expense-form-date"
       />

@@ -28,6 +28,7 @@ Reusable components should follow the visual patterns in supplied reference scre
 | Trip budget screen | Trip budget (new, no approved reference) | Create Trip style: title block, dark summary card (spent figure, ProgressBar, "of budget · % used"), owner-only "Edit budget" text action that opens an in-place TextField + Save/Cancel, "Expenses" SectionHeader with one dark Card per expense, "Add expense" dark Button |
 | Expense form | Add/edit expense (new, no approved reference) | Same pattern as the activity form: amount (labelled with the trip currency), description, date, pill submit button, inline two-tap delete |
 | "Add activity" button | Itinerary (real trips) | Existing dark `Button` below the timeline; only shown when the trip can be edited |
+| Delete account screen | Delete account (new, no approved reference) | Create Trip style: title block, a plain bulleted list of what happens, a "Type DELETE to confirm" TextField, and a dark "Delete my account" Button disabled until DELETE is typed |
 | Sign-out button | Profile (placeholder) | Existing dark `Button`, label "Sign out"; the only Profile content until Profile has an approved design. Approved via chat 2026-12-03 |
 
 Phase 1 destinations, data and click behavior beyond explicit reference labels require product confirmation. See individual specs and `interaction-navigation.md`.

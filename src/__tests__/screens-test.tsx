@@ -399,8 +399,8 @@ describe('TripBudgetScreen', () => {
       allocatedMinor: 5_000_000,
       spentMinor: 1_250_000,
       expenses: [
-        { id: 'mine', description: 'Train tickets', dateLabel: 'Jun 10', amountMinor: 1_000_000, canEdit: true },
-        { id: 'theirs', description: 'Lunch', dateLabel: 'Jun 11', amountMinor: 250_000, canEdit: false },
+        { id: 'mine', description: 'Train tickets', dateLabel: 'Jun 10', amountMinor: 1_000_000, canOpen: true },
+        { id: 'theirs', description: 'Lunch', dateLabel: 'Jun 11', amountMinor: 250_000, canOpen: false },
       ],
       onBack: jest.fn(),
       onAddExpense: jest.fn(),

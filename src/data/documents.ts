@@ -20,18 +20,18 @@ export type TripDocument = {
   storagePath: string;
 };
 
-export type DocumentsSource = { trip: { id: string; destination: string }; documents: readonly TripDocument[] };
+export type DocumentsSource = { trip: { id: string; ownerId: string; destination: string }; documents: readonly TripDocument[] };
 
 /** Newest first. */
 export async function fetchDocumentsData(supabase: SupabaseClient<Database>, tripId: string): Promise<DocumentsSource> {
   const [tripResult, docsResult] = await Promise.all([
-    supabase.from('trips').select('id, destination').eq('id', tripId).single(),
+    supabase.from('trips').select('id, owner_id, destination').eq('id', tripId).single(),
     supabase.from('documents').select('*').eq('trip_id', tripId).order('created_at', { ascending: false }),
   ]);
   if (tripResult.error) throw tripResult.error;
   if (docsResult.error) throw docsResult.error;
   return {
-    trip: tripResult.data,
+    trip: { id: tripResult.data.id, ownerId: tripResult.data.owner_id, destination: tripResult.data.destination },
     documents: (docsResult.data ?? []).map((d) => ({
       id: d.id,
       title: d.title,
@@ -120,9 +120,9 @@ export async function uploadDocument(
 }
 
 /**
- * Removes the record first (so the app never lists a file that's gone), then the file. Only the
- * uploader may; "no row back" means not allowed. A failed file removal leaves an unlisted file and
- * doesn't fail the delete.
+ * Removes the record first (so the app never lists a file that's gone), then the file. The uploader
+ * or the trip's owner may; "no row back" means not allowed. A failed file removal leaves an unlisted
+ * file and doesn't fail the delete.
  */
 export async function deleteDocument(supabase: SupabaseClient<Database>, doc: Pick<TripDocument, 'id' | 'storagePath'>): Promise<void> {
   const { data, error } = await supabase.from('documents').delete().eq('id', doc.id).select('id');

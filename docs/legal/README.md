@@ -24,11 +24,11 @@ The text lives in one place, `src/content/privacyPolicy.ts`. The in-app Privacy 
 - **Who can see it:** every trip table is limited to trip members by row-level security; `profiles` only to its owner; documents open only via one-minute signed links.
 - **No analytics, ads or crash reporting:** none of these SDKs is in `package.json`. **Update the policy before adding any** (crash reporting is a planned launch item).
 - **Hosting region:** Supabase projects `beyond-plan` (dev) and `prava-production` are both in `ap-south-1` (Mumbai).
-- **Deletion:** trips cascade-delete with their owner's account; `expenses.created_by` and `documents.uploaded_by` become null instead. There is **no in-app account deletion yet**; requests go by email.
+- **Deletion:** in-app under Profile → Delete account (`src/data/account.ts`, `delete_my_account()` in `supabase/migrations/20261203000500_account_deletion.sql`). Owned trips others joined pass to the earliest-joined member; owned trips nobody else joined are deleted with their files; `expenses.created_by` and `documents.uploaded_by` become null on shared trips, and trip owners can remove those items.
 
 ## Still needed before launch
 
 1. Fill in the blanks and get the text reviewed.
 2. **A public URL for the policy.** Both app stores require one in the listing, and Phase 1 has no website yet.
-3. **Account deletion in the app.** Apple requires in-app account deletion for apps that let people create accounts, and Google Play requires an in-app path plus a web link to request deletion. Email-only deletion is not enough for the stores.
+3. **A web page for deletion requests.** In-app deletion now exists (Apple's requirement). Google Play additionally asks for a web link where people can request deletion without the app; it can live on the same public site as the policy.
 4. Decide whether sign-up should link to the policy. The sign-in screen deliberately omits legal copy (earlier product decision), but stores and users usually expect it there.

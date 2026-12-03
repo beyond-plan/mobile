@@ -127,6 +127,16 @@ describe('expense reads', () => {
     expect(result.existing).toEqual({ id: 'e1', input: { amount: '1500.50', description: 'Tea', spentOn: '2026-06-10' } });
   });
 
+  it('passes on the trip owner and the expense author, so the form knows who may edit or delete', async () => {
+    const { client } = fakeSupabase({
+      'trips.select': [{ data: TRIP_ROW }],
+      'expenses.select': [{ data: { id: 'e1', trip_id: 'trip-1', amount_minor: 100, description: 'Tea', spent_on: '2026-06-10', created_by: null } }],
+    });
+    const result = await fetchExpenseFormData(client, 'trip-1', 'e1');
+    expect(result.trip.ownerId).toBe('user-1');
+    expect(result.existing?.createdBy).toBeNull();
+  });
+
   it('refuses an expense from a different trip', async () => {
     const { client } = fakeSupabase({
       'trips.select': [{ data: TRIP_ROW }],

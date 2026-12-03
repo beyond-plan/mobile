@@ -87,9 +87,9 @@ function toExpenseValues(input: ExpenseInput, currency: string) {
 }
 
 export type ExpenseFormSource = {
-  trip: { id: string; destination: string; currency: string };
-  /** Present when editing. */
-  existing: { id: string; input: ExpenseInput } | null;
+  trip: { id: string; ownerId: string; destination: string; currency: string };
+  /** Present when editing. `createdBy` is null once its author's account is deleted. */
+  existing: { id: string; createdBy: string | null; input: ExpenseInput } | null;
 };
 
 export async function fetchExpenseFormData(
@@ -97,9 +97,10 @@ export async function fetchExpenseFormData(
   tripId: string,
   expenseId: string | null,
 ): Promise<ExpenseFormSource> {
-  const tripResult = await supabase.from('trips').select('id, destination, currency').eq('id', tripId).single();
+  const tripResult = await supabase.from('trips').select('id, owner_id, destination, currency').eq('id', tripId).single();
   if (tripResult.error) throw tripResult.error;
-  const trip = tripResult.data;
+  const t = tripResult.data;
+  const trip = { id: t.id, ownerId: t.owner_id, destination: t.destination, currency: t.currency };
   if (!expenseId) return { trip, existing: null };
 
   const expenseResult = await supabase.from('expenses').select('*').eq('id', expenseId).single();
@@ -110,6 +111,7 @@ export async function fetchExpenseFormData(
     trip,
     existing: {
       id: e.id,
+      createdBy: e.created_by,
       input: { amount: formatAmountInput(e.amount_minor, trip.currency), description: e.description, spentOn: e.spent_on },
     },
   };
@@ -133,6 +135,7 @@ export async function updateExpense(supabase: SupabaseClient<Database>, expenseI
   if (data.length === 0) throw new Error('Expense not found or not editable.');
 }
 
+/** The author or the trip's owner may delete; "no row back" means not allowed. */
 export async function deleteExpense(supabase: SupabaseClient<Database>, expenseId: string): Promise<void> {
   const { data, error } = await supabase.from('expenses').delete().eq('id', expenseId).select('id');
   if (error) throw error;

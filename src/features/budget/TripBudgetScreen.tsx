@@ -11,8 +11,8 @@ export type TripBudgetExpense = {
   /** Display date, e.g. "Jun 10". */
   dateLabel: string;
   amountMinor: number;
-  /** Only the person who added an expense can edit it. */
-  canEdit: boolean;
+  /** Opens for its author (to edit) and for the trip's owner (to delete); others only see it. */
+  canOpen: boolean;
 };
 
 export type TripBudgetScreenProps = {
@@ -134,7 +134,7 @@ export function TripBudgetScreen({
             <Card
               key={e.id}
               surface="dark"
-              onPress={e.canEdit ? () => onOpenExpense(e.id) : undefined}
+              onPress={e.canOpen ? () => onOpenExpense(e.id) : undefined}
               accessibilityLabel={`${e.description}, ${e.dateLabel}, ${fmt(e.amountMinor)}`}
               testID={`trip-budget-expense-${e.id}`}>
               <View className="flex-row items-center" style={{ gap: spacing.grid }}>

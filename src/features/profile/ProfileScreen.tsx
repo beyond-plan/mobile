@@ -7,14 +7,16 @@ export type ProfileScreenProps = {
   errorMessage: string | null;
   /** Opens the privacy policy. */
   onOpenPrivacy?: () => void;
+  /** Opens the Delete account screen. */
+  onDeleteAccount?: () => void;
 };
 
 /**
  * Profile has no approved design yet. Its only content: Sign out (approved Phase 1 requirement;
- * placement chosen by the user 2026-12-03), using the existing dark Button, and a plain "Privacy
- * policy" text link (2026-12-03). Nothing else is invented here.
+ * placement chosen by the user 2026-12-03), using the existing dark Button, and plain "Privacy
+ * policy" and "Delete account" text actions (2026-12-03). Nothing else is invented here.
  */
-export function ProfileScreen({ onSignOut, signingOut, errorMessage, onOpenPrivacy }: ProfileScreenProps) {
+export function ProfileScreen({ onSignOut, signingOut, errorMessage, onOpenPrivacy, onDeleteAccount }: ProfileScreenProps) {
   return (
     <Screen
       testID="profile-placeholder"
@@ -32,6 +34,12 @@ export function ProfileScreen({ onSignOut, signingOut, errorMessage, onOpenPriva
       {onOpenPrivacy ? (
         <AppText variant="label" tone="secondary" onPress={onOpenPrivacy} accessibilityRole="link" testID="profile-privacy">
           Privacy policy
+        </AppText>
+      ) : null}
+
+      {onDeleteAccount ? (
+        <AppText variant="label" tone="secondary" onPress={onDeleteAccount} accessibilityRole="button" testID="profile-delete-account">
+          Delete account
         </AppText>
       ) : null}
     </Screen>

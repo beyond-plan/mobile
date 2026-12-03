@@ -66,7 +66,7 @@ export default function TripBudgetRoute() {
         description: e.description,
         dateLabel: formatShortDate(e.spent_on, LOCALE),
         amountMinor: e.amount_minor,
-        canEdit: e.created_by === userId,
+        canOpen: e.created_by === userId || trip.ownerId === userId,
       }))}
       onBack={onBack}
       onAddExpense={() => router.push({ pathname: '/trips/[tripId]/expense/new', params: { tripId } })}

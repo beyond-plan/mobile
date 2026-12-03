@@ -67,8 +67,8 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'How long we keep it',
     paragraphs: [
-      'We keep your data while your account exists. To delete your account and data, email [CONTACT EMAIL]; we will delete it within [DELETION PERIOD].',
-      'When an account is deleted, the trips that person created are deleted too, including for everyone they invited. On trips created by someone else, the expenses and documents they added stay with the trip, without their name attached.',
+      'We keep your data while your account exists. You can delete your account at any time in the app, under Profile → Delete account. It takes effect straight away. If you can\'t use the app, email [CONTACT EMAIL] and we will delete it within [DELETION PERIOD].',
+      'When you delete your account, trips you created that nobody else has joined are deleted, including their documents. Trips you created that others have joined are handed to the member who joined first. On shared trips, the expenses and documents you added stay with the trip, without your name attached, and the trip\'s owner can remove them.',
     ],
   },
   {

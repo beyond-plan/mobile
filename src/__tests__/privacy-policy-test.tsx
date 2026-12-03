@@ -22,7 +22,8 @@ describe('privacy policy text', () => {
     expect(fullText).toContain('expire after one minute');
     expect(fullText).toContain('An invite link works for 7 days');
     expect(fullText).toContain('does not currently use crash reporting or usage analytics');
-    expect(fullText).toContain('the trips that person created are deleted too');
+    expect(fullText).toContain('Profile → Delete account');
+    expect(fullText).toContain('handed to the member who joined first');
   });
 });
 

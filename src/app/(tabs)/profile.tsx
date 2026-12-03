@@ -29,6 +29,7 @@ export default function ProfileRoute() {
       signingOut={signingOut}
       errorMessage={errorMessage}
       onOpenPrivacy={() => router.push('/privacy')}
+      onDeleteAccount={() => router.push('/delete-account')}
     />
   );
 }

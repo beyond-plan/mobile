@@ -12,6 +12,7 @@ import {
   type ExpenseInput,
 } from '@/data/expenses';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
+import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { localIsoDate } from '@/lib/tripStatus';
 
@@ -21,6 +22,8 @@ type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'
 
 /** Loads once on mount (not on focus), so a background refresh can't overwrite what's being typed. */
 export function ExpenseFormContainer({ tripId, expenseId }: { tripId: string; expenseId: string | null }) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const onBack = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/trips/[tripId]/budget', params: { tripId } }));
 
@@ -53,11 +56,24 @@ export function ExpenseFormContainer({ tripId, expenseId }: { tripId: string; ex
     );
   }
   // Saving or deleting returns to the trip budget screen, which reloads on focus.
-  return <ExpenseForm source={state.source} onBack={onBack} onDone={onBack} />;
+  return <ExpenseForm source={state.source} userId={userId} onBack={onBack} onDone={onBack} />;
 }
 
-function ExpenseForm({ source, onBack, onDone }: { source: ExpenseFormSource; onBack: () => void; onDone: () => void }) {
+function ExpenseForm({
+  source,
+  userId,
+  onBack,
+  onDone,
+}: {
+  source: ExpenseFormSource;
+  userId: string | null;
+  onBack: () => void;
+  onDone: () => void;
+}) {
   const { trip, existing } = source;
+  // Only the author edits; the trip's owner can still delete someone else's expense.
+  const isAuthor = existing !== null && existing.createdBy === userId;
+  const isOwner = trip.ownerId === userId;
   const [input, setInput] = useState<ExpenseInput>(existing?.input ?? { amount: '', description: '', spentOn: localIsoDate() });
   const [fieldErrors, setFieldErrors] = useState<ExpenseFieldErrors | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -101,7 +117,7 @@ function ExpenseForm({ source, onBack, onDone }: { source: ExpenseFormSource; on
 
   return (
     <ExpenseFormScreen
-      mode={existing ? 'edit' : 'add'}
+      mode={existing ? (isAuthor ? 'edit' : 'view') : 'add'}
       destination={trip.destination}
       currency={trip.currency}
       amount={input.amount}
@@ -115,7 +131,7 @@ function ExpenseForm({ source, onBack, onDone }: { source: ExpenseFormSource; on
       submitting={submitting}
       onSubmit={onSubmit}
       onBack={onBack}
-      onDelete={existing ? onDelete : undefined}
+      onDelete={existing && (isAuthor || isOwner) ? onDelete : undefined}
       deleting={deleting}
     />
   );

@@ -86,6 +86,10 @@ export type TripOverviewScreenProps = {
   planB: { title: string; body: string } | null;
   /** Back navigation (wired). */
   onBack: () => void;
+  /** Add Flight / Add Stay / Add Activity quick actions; Stay is the `hotel` activity kind. */
+  onAddActivity?: (kind: 'flight' | 'hotel' | 'activity') => void;
+  /** The Itinerary essentials card. */
+  onOpenItinerary?: () => void;
 };
 
 /**
@@ -110,6 +114,8 @@ export function TripOverviewScreen({
   weather,
   planB,
   onBack,
+  onAddActivity,
+  onOpenItinerary,
 }: TripOverviewScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, essentials.budget.currency, locale);
 
@@ -129,9 +135,9 @@ export function TripOverviewScreen({
       <SegmentedFilter options={TRIP_SECTIONS} value="overview" accessibilityLabel="Trip sections" />
 
       <View className="flex-row" style={{ gap: provisional.shortcutTile.gap }}>
-        <QuickActionTile icon={Plane} label="Add Flight" testID="quick-action-flight" />
-        <QuickActionTile icon={BedDouble} label="Add Stay" testID="quick-action-stay" />
-        <QuickActionTile icon={MapPin} label="Add Activity" testID="quick-action-activity" />
+        <QuickActionTile icon={Plane} label="Add Flight" testID="quick-action-flight" onPress={onAddActivity && (() => onAddActivity('flight'))} />
+        <QuickActionTile icon={BedDouble} label="Add Stay" testID="quick-action-stay" onPress={onAddActivity && (() => onAddActivity('hotel'))} />
+        <QuickActionTile icon={MapPin} label="Add Activity" testID="quick-action-activity" onPress={onAddActivity && (() => onAddActivity('activity'))} />
         <QuickActionTile icon={UserRoundPlus} label="Invite Traveller" testID="quick-action-invite" unavailable />
       </View>
 
@@ -143,6 +149,7 @@ export function TripOverviewScreen({
             title="Itinerary"
             value={`${essentials.itinerary.activityCount} Activities`}
             testID="essential-itinerary"
+            onPress={onOpenItinerary}
           />
           <EssentialCard
             icon={Layers2}
@@ -238,11 +245,14 @@ function QuickActionTile({
   icon,
   label,
   testID,
+  onPress,
   unavailable = false,
 }: {
   icon: LucideIcon;
   label: string;
   testID?: string;
+  /** Without one the tile is presentational (PressableOpacity renders a plain View). */
+  onPress?: () => void;
   unavailable?: boolean;
 }) {
   const content = (
@@ -280,7 +290,7 @@ function QuickActionTile({
   }
 
   return (
-    <PressableOpacity accessibilityLabel={label} testID={testID} className={className} style={layout}>
+    <PressableOpacity onPress={onPress} accessibilityLabel={label} testID={testID} className={className} style={layout}>
       {content}
     </PressableOpacity>
   );
@@ -291,17 +301,21 @@ function EssentialCard({
   title,
   value,
   testID,
+  onPress,
   unavailable = false,
 }: {
   icon: LucideIcon;
   title: string;
   value: string;
   testID?: string;
+  onPress?: () => void;
   unavailable?: boolean;
 }) {
   return (
     <Card
       surface="dark"
+      onPress={unavailable ? undefined : onPress}
+      accessibilityLabel={onPress && !unavailable ? `${title}: ${value}` : undefined}
       className="flex-1"
       style={{ padding: provisional.tripEssentials.padding, minHeight: 64, opacity: unavailable ? provisional.unavailableOpacity : 1 }}
       testID={testID}>

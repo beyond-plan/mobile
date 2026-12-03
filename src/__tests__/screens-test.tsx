@@ -9,6 +9,7 @@ import { tripOverviewFixtures } from '@/__fixtures__/trip-overview';
 import { DESTINATIONS } from '@/data/destinations';
 import { BudgetScreen } from '@/features/budget/BudgetScreen';
 import { DESTINATION_PHOTOS, HomeScreen } from '@/features/home/HomeScreen';
+import { ActivityFormScreen, type ActivityFormScreenProps } from '@/features/itinerary/ActivityFormScreen';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
 import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
 
@@ -153,6 +154,84 @@ describe('Itinerary (display-only)', () => {
     await renderScreen(<ItineraryScreen locale="en-IN" days={[]} initialDayKey="" planB={null} onBack={() => {}} />);
     expect(screen.getByText('No activities planned yet.')).toBeTruthy();
     expect(screen.queryByTestId('day-budget-card')).toBeNull();
+    expect(screen.queryByTestId('itinerary-add-activity')).toBeNull();
+  });
+
+  it('adds for the selected day and opens an activity when wired', async () => {
+    const onAddActivity = jest.fn();
+    const onOpenActivity = jest.fn();
+    const days = [
+      { key: 'd1', weekday: 'Wed', date: 'Jun 10', isoDate: '2026-06-10', budget: null, activities: [{ id: 'a1', time: '08:00 am', title: 'Flight', kind: 'flight' as const }] },
+      { key: 'd2', weekday: 'Thu', date: 'Jun 11', isoDate: '2026-06-11', budget: null, activities: [] },
+    ];
+    await renderScreen(
+      <ItineraryScreen locale="en-IN" days={days} initialDayKey="d1" planB={null} onBack={() => {}} onAddActivity={onAddActivity} onOpenActivity={onOpenActivity} />,
+    );
+    await fireEvent.press(screen.getByTestId('timeline-a1'));
+    expect(onOpenActivity).toHaveBeenCalledWith('a1');
+    await fireEvent.press(screen.getByTestId('day-d2'));
+    await fireEvent.press(screen.getByTestId('itinerary-add-activity'));
+    expect(onAddActivity).toHaveBeenCalledWith('2026-06-11');
+  });
+});
+
+describe('ActivityFormScreen', () => {
+  function baseProps(overrides: Partial<ActivityFormScreenProps> = {}): ActivityFormScreenProps {
+    return {
+      mode: 'add',
+      destination: 'Switzerland',
+      tripDateRange: 'Jun 10 – Jun 20',
+      kind: 'flight',
+      onKindChange: jest.fn(),
+      title: '',
+      onTitleChange: jest.fn(),
+      subtitle: '',
+      onSubtitleChange: jest.fn(),
+      date: '2026-06-10',
+      onDateChange: jest.fn(),
+      time: '',
+      onTimeChange: jest.fn(),
+      fieldErrors: null,
+      errorMessage: null,
+      submitting: false,
+      onSubmit: jest.fn(),
+      onBack: jest.fn(),
+      ...overrides,
+    };
+  }
+
+  it('shows the preselected type and lets the user pick another', async () => {
+    const onKindChange = jest.fn();
+    await renderScreen(<ActivityFormScreen {...baseProps({ onKindChange })} />);
+    expect(screen.getByLabelText('Type: Flight')).toBeTruthy();
+    expect(screen.queryByTestId('activity-form-kind-option-hotel')).toBeNull();
+    await fireEvent.press(screen.getByTestId('activity-form-kind-toggle'));
+    await fireEvent.press(screen.getByTestId('activity-form-kind-option-hotel'));
+    expect(onKindChange).toHaveBeenCalledWith('hotel');
+    expect(screen.queryByTestId('activity-form-kind-option-hotel')).toBeNull();
+  });
+
+  it('submits, shows field errors, and has no delete in add mode', async () => {
+    const onSubmit = jest.fn();
+    await renderScreen(<ActivityFormScreen {...baseProps({ onSubmit, fieldErrors: { title: 'Enter a title.' } })} />);
+    expect(screen.getByText('Enter a title.')).toBeTruthy();
+    expect(screen.getByText('Trip dates: Jun 10 – Jun 20. Times are 24-hour.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('activity-form-submit'));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('activity-form-delete')).toBeNull();
+  });
+
+  it('asks for a second tap before deleting, and can back out', async () => {
+    const onDelete = jest.fn();
+    await renderScreen(<ActivityFormScreen {...baseProps({ mode: 'edit', onDelete })} />);
+    expect(screen.getByText('Edit activity')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('activity-form-delete'));
+    expect(onDelete).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('activity-form-delete-cancel'));
+    expect(screen.queryByTestId('activity-form-delete-confirm')).toBeNull();
+    await fireEvent.press(screen.getByTestId('activity-form-delete'));
+    await fireEvent.press(screen.getByTestId('activity-form-delete-confirm'));
+    expect(onDelete).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -228,6 +307,20 @@ describe('Trip Overview (display-only)', () => {
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryAllByRole('tablist')).toHaveLength(0);
+  });
+
+  it('wires Add Flight/Stay/Activity and the Itinerary card for real trips', async () => {
+    const onAddActivity = jest.fn();
+    const onOpenItinerary = jest.fn();
+    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onAddActivity={onAddActivity} onOpenItinerary={onOpenItinerary} />);
+    await fireEvent.press(screen.getByTestId('quick-action-flight'));
+    await fireEvent.press(screen.getByTestId('quick-action-stay'));
+    await fireEvent.press(screen.getByTestId('quick-action-activity'));
+    expect(onAddActivity.mock.calls).toEqual([['flight'], ['hotel'], ['activity']]);
+    await fireEvent.press(screen.getByTestId('essential-itinerary'));
+    expect(onOpenItinerary).toHaveBeenCalledTimes(1);
+    // Still "Coming soon": not wired even when other callbacks are given.
+    expect(screen.getByTestId('quick-action-invite').props.accessibilityState).toEqual({ disabled: true });
   });
 
   // Approved-but-unbuilt features must look unavailable, not active (user decision 2026-12-03).

@@ -1,0 +1,163 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+
+import {
+  addActivity,
+  deleteActivity,
+  fetchActivityFormData,
+  updateActivity,
+  validateActivityInput,
+  type ActivityFieldErrors,
+  type ActivityFormSource,
+  type ActivityInput,
+} from '@/data/itinerary';
+import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
+import { formatDateRange } from '@/lib/dateFormat';
+import { getSupabaseClient } from '@/lib/supabase/client';
+
+import { ActivityFormScreen } from './ActivityFormScreen';
+import type { ActivityKind } from './ItineraryScreen';
+
+// No central device-locale wiring exists yet; 'en-IN' matches every other route.
+const LOCALE = 'en-IN';
+
+type Props = {
+  tripId: string;
+  /** Null when adding. */
+  activityId: string | null;
+  /** Add mode: preselected type and date (e.g. from Add Flight, or the Itinerary's selected day). */
+  initialKind?: ActivityKind;
+  initialDate?: string;
+  /** Called after a successful save or delete. */
+  onDone: () => void;
+};
+
+type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; source: ActivityFormSource };
+
+/**
+ * Loads once on mount (not on focus), so a background refresh can never overwrite what the user is
+ * typing.
+ */
+export function ActivityFormContainer({ tripId, activityId, initialKind, initialDate, onDone }: Props) {
+  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const onBack = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/trips/[tripId]', params: { tripId } }));
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchActivityFormData(getSupabaseClient(), tripId, activityId)
+      .then((source) => {
+        if (!cancelled) setState({ status: 'ready', source });
+      })
+      .catch((error) => {
+        console.warn('Failed to load activity form:', error);
+        if (!cancelled) setState({ status: 'error' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tripId, activityId]);
+
+  const title = activityId ? 'Edit activity' : 'Add an activity';
+  if (state.status === 'loading') return <LoadingScreen title={title} testID="activity-form-loading" />;
+  if (state.status === 'error') {
+    return (
+      <ErrorScreen
+        title={title}
+        message={activityId ? "Couldn't load this activity." : "Couldn't load this trip."}
+        actionLabel="Back"
+        onAction={onBack}
+        testID="activity-form-load-error"
+      />
+    );
+  }
+  return <ActivityForm source={state.source} initialKind={initialKind} initialDate={initialDate} onBack={onBack} onDone={onDone} />;
+}
+
+function defaultDate(source: ActivityFormSource, initialDate: string | undefined): string {
+  const { startDate, endDate } = source.trip;
+  if (initialDate && startDate && endDate && initialDate >= startDate && initialDate <= endDate) return initialDate;
+  return startDate ?? '';
+}
+
+function ActivityForm({
+  source,
+  initialKind,
+  initialDate,
+  onBack,
+  onDone,
+}: {
+  source: ActivityFormSource;
+  initialKind?: ActivityKind;
+  initialDate?: string;
+  onBack: () => void;
+  onDone: () => void;
+}) {
+  const { trip, existing } = source;
+  const [input, setInput] = useState<ActivityInput>(
+    existing?.input ?? { kind: initialKind ?? 'activity', title: '', subtitle: '', date: defaultDate(source, initialDate), time: '' },
+  );
+  const [fieldErrors, setFieldErrors] = useState<ActivityFieldErrors | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const set = (patch: Partial<ActivityInput>) => setInput((prev) => ({ ...prev, ...patch }));
+
+  async function onSubmit() {
+    if (submitting || deleting) return;
+    const errors = validateActivityInput(input, trip, LOCALE);
+    setFieldErrors(errors);
+    if (errors) return;
+
+    setSubmitting(true);
+    setErrorMessage(null);
+    try {
+      if (existing) await updateActivity(getSupabaseClient(), trip.id, existing.id, existing.dayId, input);
+      else await addActivity(getSupabaseClient(), trip.id, input);
+      onDone();
+    } catch (error) {
+      console.warn('Failed to save activity:', error);
+      setErrorMessage("Couldn't save this activity. Please try again.");
+      setSubmitting(false);
+    }
+  }
+
+  async function onDelete() {
+    if (!existing || submitting || deleting) return;
+    setDeleting(true);
+    setErrorMessage(null);
+    try {
+      await deleteActivity(getSupabaseClient(), existing.id, existing.dayId);
+      onDone();
+    } catch (error) {
+      console.warn('Failed to delete activity:', error);
+      setErrorMessage("Couldn't delete this activity. Please try again.");
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <ActivityFormScreen
+      mode={existing ? 'edit' : 'add'}
+      destination={trip.destination}
+      tripDateRange={formatDateRange(trip.startDate, trip.endDate, LOCALE)}
+      kind={input.kind}
+      onKindChange={(kind) => set({ kind })}
+      title={input.title}
+      onTitleChange={(title) => set({ title })}
+      subtitle={input.subtitle}
+      onSubtitleChange={(subtitle) => set({ subtitle })}
+      date={input.date}
+      onDateChange={(date) => set({ date })}
+      time={input.time}
+      onTimeChange={(time) => set({ time })}
+      fieldErrors={fieldErrors}
+      errorMessage={errorMessage}
+      submitting={submitting}
+      onSubmit={onSubmit}
+      onBack={onBack}
+      onDelete={existing ? onDelete : undefined}
+      deleting={deleting}
+    />
+  );
+}

@@ -289,6 +289,19 @@ describe('assembleItineraryProps', () => {
     expect(result.planB).toBeNull();
   });
 
+  it('orders a day by time, and exposes each day’s ISO date for "Add activity"', () => {
+    const trip = makeTrip({});
+    const days = [{ id: 'day-1', trip_id: 'trip-1', date: '2026-06-10', day_budget_minor: null, day_spent_minor: null }];
+    const activities = [
+      { id: 'late', day_id: 'day-1', time: '18:00:00', title: 'Dinner', subtitle: null, kind: 'food' as const, position: 0 },
+      { id: 'early', day_id: 'day-1', time: '07:30:00', title: 'Flight', subtitle: null, kind: 'flight' as const, position: 0 },
+    ];
+    const result = assembleItineraryProps({ trip, days, activities }, LOCALE);
+    expect(result.days[0].activities.map((a) => a.id)).toEqual(['early', 'late']);
+    expect(result.days[0].activities[0].kind).toBe('flight');
+    expect(result.days[0].isoDate).toBe('2026-06-10');
+  });
+
   it('shows no budget card for a day with no budget rows', () => {
     const trip = makeTrip({});
     const days = [{ id: 'day-2', trip_id: 'trip-1', date: '2026-06-11', day_budget_minor: null, day_spent_minor: null }];

@@ -35,5 +35,9 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Destination field (Create Trip) | `MapPin` (reused from Trip Overview's Add Activity mapping above) |
 | Date fields (Create Trip) | `Calendar` (reused, see "Compact trip calendar" above) |
 | Currency selector chevron (Create Trip) | `ChevronDown` (added for the approved Create Trip mockup, 2026-11-28; not in the original handoff conversation — flag for confirmation) |
+| Flight activity (Itinerary) | `Plane` (activity kind `flight`, user decision 2026-12-03; reuses the Plan a Trip / Add Flight icon) |
+| General activity (Itinerary) | `MapPin` (activity kind `activity`, user decision 2026-12-03; reuses the Add Activity icon) |
+| Stay activity (Itinerary) | `BedDouble` (activity kind `hotel`, labelled "Stay" in the activity form) |
+| Activity type picker chevron, date field (Activity form) | `ChevronDown`, `Calendar` (reused from Create Trip) |
 
 Some screenshot glyphs may resemble other symbols or use custom strokes. Treat names above as implementation candidates, not pixel-perfect validation. Do not recreate screenshot destination photography or the Prava wordmark as icon assets. No individual SVG files are supplied; use the installed Lucide registry.

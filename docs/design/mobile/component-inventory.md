@@ -20,6 +20,8 @@ Reusable components should follow the visual patterns in supplied reference scre
 | Button | Sign-in (new, no approved reference) | Ivory or dark+bordered surface, 48 dp touch target, 18 dp radius, opacity-only pressed/disabled/loading feedback; added for F7 auth, approved via chat 2026-11-21 |
 | Text field | Sign-in (new, no approved reference) | Dark card surface, 1 dp border (white when `error` is set — no semantic error color exists in the token set), Inter label/body; added for F7 auth, approved via chat 2026-11-21 |
 | "Coming soon" (unavailable) state | Trip Overview: Invite Traveller tile, Documents card, checklist | For approved features not yet built: dim the control with `provisional.unavailableOpacity` (0.6, same as Button disabled), add a muted "Coming soon" caption, mark it `accessibilityState.disabled`, drop any chevron that implies navigation, and keep real data visible. No new colors. Approved via chat 2026-12-03 |
+| Activity form | Add/edit itinerary activity (new, no approved reference) | Create Trip style (user decision 2026-12-03): header back arrow, title block, bold white labels, TextField, Create Trip's expand-in-place option list for the type picker, pill submit button; delete asks for a second tap inline (no dialog pattern exists yet) |
+| "Add activity" button | Itinerary (real trips) | Existing dark `Button` below the timeline; only shown when the trip can be edited |
 | Sign-out button | Profile (placeholder) | Existing dark `Button`, label "Sign out"; the only Profile content until Profile has an approved design. Approved via chat 2026-12-03 |
 
 Phase 1 destinations, data and click behavior beyond explicit reference labels require product confirmation. See individual specs and `interaction-navigation.md`.

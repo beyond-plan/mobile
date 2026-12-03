@@ -39,5 +39,18 @@ function LiveItinerary({ tripId, onBack }: { tripId: string | null; onBack: () =
   if (state.status === 'error') {
     return <ErrorScreen title="Itinerary" message={state.message} actionLabel="Try again" onAction={retry} testID="itinerary-error" />;
   }
-  return <ItineraryScreen {...state.data} onBack={onBack} />;
+  // Returning here refetches (useFocusLoad), so a saved or deleted activity shows immediately.
+  return (
+    <ItineraryScreen
+      {...state.data}
+      onBack={onBack}
+      onAddActivity={(isoDate) =>
+        router.push({
+          pathname: '/trips/[tripId]/activity/new',
+          params: isoDate ? { tripId: tripId!, date: isoDate, from: 'itinerary' } : { tripId: tripId!, from: 'itinerary' },
+        })
+      }
+      onOpenActivity={(activityId) => router.push({ pathname: '/trips/[tripId]/activity/[activityId]', params: { tripId: tripId!, activityId } })}
+    />
+  );
 }

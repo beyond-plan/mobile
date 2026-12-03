@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import {
   AppText,
+  Button,
   Card,
   DaySelector,
   Divider,
@@ -22,7 +23,9 @@ import {
   BedDouble,
   Coffee,
   Ellipsis,
+  MapPin,
   Mountain,
+  Plane,
   Sparkles,
   TrainFront,
   Utensils,
@@ -35,13 +38,19 @@ import { spacing } from '@/theme/tokens';
 /** Grows to share spare width but never shrinks below its content (no mid-word breaks). */
 const contentColumn = { flexGrow: 1, flexShrink: 0, flexBasis: 'auto' } as const;
 
-/** Activity kinds with an approved Lucide mapping (docs/design/mobile/icon-mapping.md). */
-const ACTIVITY_ICONS = {
+/**
+ * Activity kinds with an approved Lucide mapping (docs/design/mobile/icon-mapping.md). `flight` and
+ * `activity` (user decision 2026-12-03) reuse the Plane and MapPin icons already used by Trip
+ * Overview's Add Flight and Add Activity quick actions.
+ */
+export const ACTIVITY_ICONS = {
   breakfast: Coffee,
   food: Utensils,
   train: TrainFront,
   hotel: BedDouble,
   mountain: Mountain,
+  flight: Plane,
+  activity: MapPin,
 } as const;
 
 export type ActivityKind = keyof typeof ACTIVITY_ICONS;
@@ -70,6 +79,8 @@ export type ItineraryDay = {
   key: string;
   weekday: string;
   date: string;
+  /** YYYY-MM-DD, so "Add activity" can default to the selected day. Absent in sample fixtures. */
+  isoDate?: string;
   budget: DayBudgetSummary | null;
   activities: readonly ItineraryActivity[];
 };
@@ -82,14 +93,19 @@ export type ItineraryScreenProps = {
   planB: { title: string; body: string } | null;
   /** Back navigation (wired). */
   onBack: () => void;
+  /** Shows "Add activity"; receives the selected day's YYYY-MM-DD date when there is one. */
+  onAddActivity?: (isoDate: string | undefined) => void;
+  /** Makes each activity row open that activity. */
+  onOpenActivity?: (activityId: string) => void;
 };
 
 /**
- * Itinerary (display-only). Layout follows docs/design/mobile/references/03-itinerary/approved-itinerary.png.
- * Wired: back arrow, day selector. Presentational: more actions, activity rows/chevrons, Plan B arrow.
- * Days without sample data show no budget card or activities (empty state is undesigned).
+ * Itinerary. Layout follows docs/design/mobile/references/03-itinerary/approved-itinerary.png.
+ * Wired: back arrow, day selector, and (for real trips) Add activity and the activity rows.
+ * Presentational: more actions, Plan B arrow.
+ * Days without activities show no budget card and a plain-text empty state (undesigned).
  */
-export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack }: ItineraryScreenProps) {
+export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, onAddActivity, onOpenActivity }: ItineraryScreenProps) {
   const [dayKey, setDayKey] = useState(initialDayKey);
   const day = days.find((d) => d.key === dayKey) ?? days[0];
 
@@ -99,6 +115,7 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack }: 
     title: a.title,
     subtitle: a.subtitle,
     icon: ACTIVITY_ICONS[a.kind],
+    onPress: onOpenActivity ? () => onOpenActivity(a.id) : undefined,
   }));
 
   return (
@@ -124,6 +141,10 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack }: 
           No activities planned yet.
         </AppText>
       )}
+
+      {onAddActivity ? (
+        <Button label="Add activity" variant="dark" onPress={() => onAddActivity(day?.isoDate)} testID="itinerary-add-activity" />
+      ) : null}
 
       {planB ? (
         <InsightBanner

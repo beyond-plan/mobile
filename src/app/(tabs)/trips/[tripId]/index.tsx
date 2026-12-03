@@ -1,12 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
 import { tripOverviewFixtures } from '@/__fixtures__/trip-overview';
-import { AppText, Button, Screen, TitleBlock } from '@/components/ui';
+import { AppText, Screen, TitleBlock } from '@/components/ui';
 import { assembleTripOverviewProps, fetchTripOverviewData } from '@/data/tripOverview';
-import { TripOverviewScreen, type TripOverviewScreenProps } from '@/features/trip-overview/TripOverviewScreen';
+import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
+import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { localIsoDate } from '@/lib/tripStatus';
+import { useFocusLoad } from '@/lib/useFocusLoad';
 
 // No central device-locale wiring exists yet (profiles.locale's "null = device locale" default is
 // unimplemented, same as every other screen/test in this app) — 'en-IN' matches every fixture and
@@ -46,58 +48,25 @@ export default function TripOverviewRoute() {
   return <LiveTripOverview key={tripId} tripId={tripId} onBack={onBack} />;
 }
 
-type LiveState =
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; props: Omit<TripOverviewScreenProps, 'onBack'> };
-
-/**
- * Fetches a real trip from Supabase. Code-complete but not yet live-exercised by an automated test —
- * fetchTripOverviewData's own doc comment calls the embedded-resource filters it uses UNVERIFIED
- * without a live project. See docs/product/phase-1-production-readiness.md's Code / Verified-dev /
- * Verified-production distinction: this is Code until a real created trip is actually opened here.
- */
+/** A real trip, loaded on every focus so counts update after adding an activity. */
 function LiveTripOverview({ tripId, onBack }: { tripId: string; onBack: () => void }) {
-  const [state, setState] = useState<LiveState>({ status: 'loading' });
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchTripOverviewData(getSupabaseClient(), tripId, null)
-      .then((data) => {
-        if (cancelled) return;
-        setState({ status: 'ready', props: assembleTripOverviewProps(data, LOCALE, localIsoDate()) });
-      })
-      .catch((error) => {
-        console.warn('Failed to load trip:', error);
-        if (!cancelled) setState({ status: 'error', message: "Couldn't load this trip. Please try again." });
-      });
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    const data = await fetchTripOverviewData(getSupabaseClient(), tripId, null);
+    return assembleTripOverviewProps(data, LOCALE, localIsoDate());
   }, [tripId]);
+  const { state } = useFocusLoad(load, "Couldn't load this trip. Please try again.");
 
-  if (state.status === 'loading') {
-    return (
-      <Screen testID="trip-overview-loading">
-        <TitleBlock title="Trip Overview" />
-        <AppText variant="label" tone="secondary">
-          Loading…
-        </AppText>
-      </Screen>
-    );
-  }
-
+  if (state.status === 'loading') return <LoadingScreen title="Trip Overview" testID="trip-overview-loading" />;
   if (state.status === 'error') {
-    return (
-      <Screen testID="trip-overview-error">
-        <TitleBlock title="Trip Overview" />
-        <AppText variant="label" tone="secondary" testID="trip-overview-error-message">
-          {state.message}
-        </AppText>
-        <Button label="Back" variant="dark" onPress={onBack} testID="trip-overview-error-back" />
-      </Screen>
-    );
+    return <ErrorScreen title="Trip Overview" message={state.message} actionLabel="Back" onAction={onBack} testID="trip-overview-error" />;
   }
 
-  return <TripOverviewScreen {...state.props} onBack={onBack} />;
+  return (
+    <TripOverviewScreen
+      {...state.data}
+      onBack={onBack}
+      onAddActivity={(kind) => router.push({ pathname: '/trips/[tripId]/activity/new', params: { tripId, kind } })}
+      onOpenItinerary={() => router.push({ pathname: '/trips/[tripId]/itinerary', params: { tripId } })}
+    />
+  );
 }

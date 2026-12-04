@@ -39,6 +39,14 @@ npx eas-cli submit --profile production --platform android
 
 A development build is needed now anyway: the document picker added a native module that older dev clients don't contain.
 
+## Test APK from GitHub (no Expo account needed)
+
+`.github/workflows/android.yml` builds an installable test APK on GitHub, against the dev database, and fails if the package name or permissions are wrong. It is signed with a debug key: **testing only**.
+
+1. One time: repo **Settings → Secrets and variables → Actions → Variables** → add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` with the values from `.env.local` (publishable key only).
+2. **Actions → Android test build → Run workflow.**
+3. When it finishes, download `prava-test-apk` from the run page, unzip it, and open the APK on your phone (allow installing from that source). Uninstall any other Prava build first.
+
 ## Costs and accounts
 
 - EAS has a free tier with a limited number of builds per month and slower queues; check expo.dev/pricing.

@@ -1,0 +1,69 @@
+# Builds a test APK of the Android app on GitHub and checks what it asks the phone for. Runs only when
+# started by hand (Actions → Android test build → Run workflow).
+#
+# Same setup as the EAS "preview" profile: dev database, unneeded permissions removed. The APK is signed
+# with the standard debug key, so it is for testing only and can't be uploaded to Google Play.
+#
+# One-time setup: repo Settings → Secrets and variables → Actions → Variables, add
+#   EXPO_PUBLIC_SUPABASE_URL              the dev project URL (as in .env.local)
+#   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY  the dev publishable key (never the secret or service-role key)
+name: Android test build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      EAS_BUILD_PROFILE: preview
+      NODE_ENV: production
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Check the build settings (stops if the variables are missing or wrong)
+        run: node scripts/check-build-env.mjs
+
+      - name: Install
+        run: npm ci --include=dev
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the APK (64-bit ARM, which current phones use)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+
+      - name: Check the package name and permissions
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
+          report="$("$aapt2" dump permissions "$apk")"
+          echo "$report"
+          echo "$report" | grep -qx "package: com.prava.travel" || { echo "::error::unexpected package name"; exit 1; }
+          echo "$report" | grep -q "android.permission.INTERNET" || { echo "::error::INTERNET permission missing"; exit 1; }
+          for p in SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
+            if echo "$report" | grep -q "android.permission.$p'"; then echo "::error::$p should have been removed"; exit 1; fi
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prava-test-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 14

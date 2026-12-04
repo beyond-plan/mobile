@@ -101,13 +101,16 @@ export type TripOverviewScreenProps = {
   onOpenDocuments?: () => void;
   /** Invite Traveller quick action. */
   onInvite?: () => void;
+  /** The header's "…" button, which opens Edit trip. Passed for the trip's owner only. */
+  onEditTrip?: () => void;
 };
 
 /**
  * Trip Overview. Layout follows docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
  * Each callback wires its control (Add Flight/Stay/Activity, Invite Traveller, and the Itinerary,
  * Budget, checklist and Documents cards, and the in-trip selector); without one a control stays
- * presentational. "Coming soon": more actions, the Travellers card and selector entry, and the Plan B
+ * presentational. The "…" button opens Edit trip for the owner.
+ * "Coming soon": "…" for other travellers, the Travellers card and selector entry, and the Plan B
  * arrow (user decisions 2026-12-03/04). Weather has no source yet, so live trips show none.
  * The sample Switzerland hero uses a prototype-only crop from
  * the approved screenshot; other trips without an image continue to show the missing-image surface.
@@ -130,6 +133,7 @@ export function TripOverviewScreen({
   onOpenChecklist,
   onOpenDocuments,
   onInvite,
+  onEditTrip,
 }: TripOverviewScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, essentials.budget.currency, locale);
 
@@ -139,7 +143,13 @@ export function TripOverviewScreen({
       header={
         <ScreenHeader
           left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="trip-overview-back" />}
-          right={<IconButton icon={Ellipsis} accessibilityLabel="More actions" unavailable testID="more-actions" />}
+          right={
+            onEditTrip ? (
+              <IconButton icon={Ellipsis} accessibilityLabel="Edit trip" onPress={onEditTrip} testID="more-actions" />
+            ) : (
+              <IconButton icon={Ellipsis} accessibilityLabel="More actions" unavailable testID="more-actions" />
+            )
+          }
         />
       }>
       <TitleBlock title="Trip Overview" subtitle={`Everything for your ${destination} trip`} />

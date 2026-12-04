@@ -46,6 +46,15 @@ export type CreateTripScreenProps = {
   submitting: boolean;
   onSubmit: () => void;
   onBack: () => void;
+  /** The next six are for Edit trip, which uses this same form; Create Trip passes none of them. */
+  testID?: string;
+  title?: string;
+  subtitle?: string;
+  submitLabel?: string;
+  /** Set when the currency can't be changed; says why. */
+  currencyLockedMessage?: string;
+  /** Shows "Delete trip" under the form. */
+  onDeleteTrip?: () => void;
 };
 
 /**
@@ -79,6 +88,12 @@ export function CreateTripScreen({
   submitting,
   onSubmit,
   onBack,
+  testID = 'create-trip-screen',
+  title = 'Create a trip',
+  subtitle = 'Start planning somewhere new.',
+  submitLabel = 'Create trip',
+  currencyLockedMessage,
+  onDeleteTrip,
 }: CreateTripScreenProps) {
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const results = destinationConfirmed ? [] : searchDestinations(destinationQuery);
@@ -86,7 +101,7 @@ export function CreateTripScreen({
 
   return (
     <Screen
-      testID="create-trip-screen"
+      testID={testID}
       header={
         <ScreenHeader
           left={
@@ -99,8 +114,8 @@ export function CreateTripScreen({
           }
         />
       }
-      footer={<Button label="Create trip" onPress={onSubmit} loading={submitting} radius="full" trailingIcon={ArrowRight} testID="create-trip-submit" />}>
-      <TitleBlock title="Create a trip" subtitle="Start planning somewhere new." />
+      footer={<Button label={submitLabel} onPress={onSubmit} loading={submitting} radius="full" trailingIcon={ArrowRight} testID="create-trip-submit" />}>
+      <TitleBlock title={title} subtitle={subtitle} />
 
       {errorMessage ? (
         <AnnouncedText variant="caption" tone="white" testID="create-trip-error">
@@ -117,6 +132,7 @@ export function CreateTripScreen({
             icon={MapPin}
             value={destinationQuery}
             editable={false}
+            error={fieldErrors?.destination}
             testID="create-trip-destination-search"
           />
           <AppText
@@ -202,16 +218,16 @@ export function CreateTripScreen({
             fieldErrors?.budgetAmount ? 'border-white' : 'border-border'
           }`}>
           <PressableOpacity
-            onPress={submitting ? undefined : () => setCurrencyOpen((open) => !open)}
-            accessibilityLabel={`Currency: ${selectedCurrency.label}`}
-            accessibilityRole="button"
+            onPress={submitting || currencyLockedMessage ? undefined : () => setCurrencyOpen((open) => !open)}
+            accessibilityLabel={`Currency: ${selectedCurrency.label}${currencyLockedMessage ? ', locked' : ''}`}
+            accessibilityRole={currencyLockedMessage ? undefined : 'button'}
             testID="create-trip-currency-toggle"
             className="min-h-touch flex-row items-center px-4"
             style={{ gap: spacing.grid }}>
             <AppText variant="control">
               {selectedCurrency.label} {selectedCurrency.symbol}
             </AppText>
-            <Icon icon={ChevronDown} tone="secondaryText" size={provisional.icon.smallSize} />
+            {currencyLockedMessage ? null : <Icon icon={ChevronDown} tone="secondaryText" size={provisional.icon.smallSize} />}
           </PressableOpacity>
           <Divider orientation="vertical" surface="onDark" />
           <TextInput
@@ -249,9 +265,13 @@ export function CreateTripScreen({
           </AnnouncedText>
         ) : null}
         <AppText variant="caption" tone="secondary" style={{ marginTop: spacing.grid }}>
-          You can update this anytime.
+          {currencyLockedMessage ?? 'You can update this anytime.'}
         </AppText>
       </View>
+
+      {onDeleteTrip ? (
+        <Button label="Delete trip" variant="dark" onPress={onDeleteTrip} disabled={submitting} testID="edit-trip-delete" />
+      ) : null}
     </Screen>
   );
 }

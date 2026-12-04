@@ -49,6 +49,14 @@ Anything that is neither an explicit prior decision nor an observable fact about
 | Launch order | **Android first** (user decision 2026-12-04); iOS later, which will need Apple sign-in or no Google sign-in on iOS (App Review 4.8) |
 | EAS builds | **Approved 2026-12-04** (reverses the earlier exclusion): configured for builds, none run yet; see `docs/product/native-builds.md` |
 
+### Edit and delete trip (user decisions 2026-12-04)
+
+- Only the owner can edit or delete a trip. Trip Overview's "…" button opens **Edit trip** for the owner; other travellers still see it as "Coming soon".
+- Editable: destination (curated list), dates, budget, currency.
+- New dates that would leave activities outside the trip are **refused** with a message naming the dates; nothing is deleted. Empty days left outside the new dates are removed.
+- The currency is **locked once the trip has expenses** (amounts are never converted).
+- Delete is two taps: "Delete trip" on Edit trip, then a confirm screen listing what is removed. It removes the trip and its files for everyone on it.
+
 ## 3. Out of scope for Phase 1 (decided)
 
 - **Explore tab** — present in the original design references but explicitly deferred (`docs/design/mobile/README.md`).

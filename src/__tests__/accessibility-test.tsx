@@ -30,6 +30,7 @@ import { DeleteAccountScreen } from '@/features/profile/DeleteAccountScreen';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
 import { CreateTripScreen, type CreateTripScreenProps } from '@/features/trips/CreateTripScreen';
+import { DeleteTripScreen } from '@/features/trips/DeleteTripScreen';
 import { TripsScreen } from '@/features/trips/TripsScreen';
 import { AnnouncedText } from '@/components/ui';
 import { auditAccessibility } from '@/test-support/a11yAudit';
@@ -107,10 +108,12 @@ const screens: [string, () => ReactElement][] = [
   ['Trips: list', () => <TripsScreen trips={[{ id: 't1', destination: 'Paris', dateRange: 'Jun 1 – Jun 5' }, { id: 't2', destination: 'Dubai', dateRange: 'Jul 1 – Jul 5' }]} errorMessage={null} onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
   ['Trips: empty', () => <TripsScreen trips={[]} errorMessage={null} onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
   ['Trips: error', () => <TripsScreen trips={null} errorMessage="Couldn't load." onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
+  ['Edit trip', () => <CreateTripScreen {...createTrip({ title: 'Edit trip', submitLabel: 'Save changes', destinationQuery: 'Dubai', destinationConfirmed: true, currencyLockedMessage: 'Locked.', onDeleteTrip: fn() })} />],
+  ['Delete trip', () => <DeleteTripScreen destination="Dubai" otherTravellerCount={2} deleting={false} errorMessage="Couldn't delete." onDelete={fn()} onBack={fn()} />],
   ['Create trip', () => <CreateTripScreen {...createTrip()} />],
   ['Create trip: suggestions', () => <CreateTripScreen {...createTrip({ destinationQuery: 's' })} />],
   ['Create trip: destination chosen', () => <CreateTripScreen {...createTrip({ destinationQuery: 'Dubai', destinationConfirmed: true })} />],
-  ['Trip overview', () => <TripOverviewScreen {...tripOverviewFixtures[SAMPLE_NEXT_TRIP_ID]} onBack={fn()} onAddActivity={fn()} onOpenItinerary={fn()} onOpenBudget={fn()} onOpenChecklist={fn()} onOpenDocuments={fn()} onInvite={fn()} />],
+  ['Trip overview', () => <TripOverviewScreen {...tripOverviewFixtures[SAMPLE_NEXT_TRIP_ID]} onBack={fn()} onAddActivity={fn()} onOpenItinerary={fn()} onOpenBudget={fn()} onOpenChecklist={fn()} onOpenDocuments={fn()} onInvite={fn()} onEditTrip={fn()} />],
   ['Itinerary', () => <ItineraryScreen locale="en-IN" days={itineraryDays} initialDayKey="d1" planB={null} onBack={fn()} onAddActivity={fn()} onOpenActivity={fn()} />],
   ['Itinerary: sample with Plan B', () => <ItineraryScreen {...itineraryFixtures[SAMPLE_NEXT_TRIP_ID]} onBack={fn()} onAddActivity={fn()} onOpenActivity={fn()} />],
   ['Activity: add', () => <ActivityFormScreen {...activityForm()} />],

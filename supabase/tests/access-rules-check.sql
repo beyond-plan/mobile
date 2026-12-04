@@ -203,6 +203,7 @@ begin
     ('A', 'deletes own file',                'delete from storage.objects where name = ''#trip_a/a.pdf''', 'allowed'),
     ('A', 'edits own profile',               'update public.profiles set display_name = ''y'' where id = @a', 'allowed'),
     ('A', 'edits own trip',                  'update public.trips set destination = ''y'' where id = @trip_a', 'allowed'),
+    ('A', 'deletes own trip',                'delete from public.trips where id = @trip_a', 'allowed'),
     ('A', 'deletes B''s expense',            'delete from public.expenses where id = @exp_ab', 'allowed'),
     ('A', 'deletes B''s file',               'delete from storage.objects where name = ''#trip_a/b.pdf''', 'allowed'),
     ('B', 'adds an expense',                 'insert into public.expenses (trip_id, amount_minor, description, spent_on) values (@trip_a, 500, ''Bus'', ''2027-01-11'')', 'allowed'),

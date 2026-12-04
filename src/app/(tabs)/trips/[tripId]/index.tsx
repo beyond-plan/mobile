@@ -6,6 +6,7 @@ import { AppText, Screen, TitleBlock } from '@/components/ui';
 import { assembleTripOverviewProps, fetchTripOverviewData } from '@/data/tripOverview';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
+import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { localIsoDate } from '@/lib/tripStatus';
 import { useFocusLoad } from '@/lib/useFocusLoad';
@@ -50,9 +51,10 @@ export default function TripOverviewRoute() {
 
 /** A real trip, loaded on every focus so counts update after adding an activity. */
 function LiveTripOverview({ tripId, onBack }: { tripId: string; onBack: () => void }) {
+  const userId = useAuth().session?.user.id;
   const load = useCallback(async () => {
     const data = await fetchTripOverviewData(getSupabaseClient(), tripId, null);
-    return assembleTripOverviewProps(data, LOCALE, localIsoDate());
+    return { props: assembleTripOverviewProps(data, LOCALE, localIsoDate()), ownerId: data.trip.owner_id };
   }, [tripId]);
   const { state } = useFocusLoad(load, "Couldn't load this trip. Please try again.");
 
@@ -63,8 +65,11 @@ function LiveTripOverview({ tripId, onBack }: { tripId: string; onBack: () => vo
 
   return (
     <TripOverviewScreen
-      {...state.data}
+      {...state.data.props}
       onBack={onBack}
+      onEditTrip={
+        state.data.ownerId === userId ? () => router.push({ pathname: '/trips/[tripId]/edit', params: { tripId } }) : undefined
+      }
       onAddActivity={(kind) => router.push({ pathname: '/trips/[tripId]/activity/new', params: { tripId, kind } })}
       onOpenItinerary={() => router.push({ pathname: '/trips/[tripId]/itinerary', params: { tripId } })}
       onOpenBudget={() => router.push({ pathname: '/trips/[tripId]/budget', params: { tripId } })}

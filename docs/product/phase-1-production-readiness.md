@@ -96,7 +96,7 @@ Priority: **P0** = blocks any release. **P1** = required before a production rel
 | # | Item | Priority | Status | Evidence | Completion criteria |
 |---|---|---|---|---|---|
 | 7.1 | Independent penetration test | P1 (before production) | **Not started** | No pen test has been performed or commissioned | Commission one before any production release handling real user data |
-| 7.2 | RLS/authorization abuse testing | P1 | **Not started** | RLS policies exist and were read, not adversarially tested (e.g. attempting cross-account reads as a real second user) | Needs a dedicated test pass, ideally as part of 7.1 |
+| 7.2 | RLS/authorization abuse testing | P1 | **Verified (dev)** — database layer | `supabase/tests/access-rules-check.sql` run against `beyond-plan` 2026-12-04, inside one transaction that always rolls back (confirmed afterwards: no test users or trips left). Three simulated users (trip owner, member who joined, outsider) plus signed-out, using the same role + JWT claims PostgREST uses: 107 checks covering reads and writes on every table, Storage files, invite links (made-up, expired, valid), and `delete_my_account()` (hand-over, solo-trip removal, others untouched). First run found one gap: a member could record a document pointing at a file in another trip's folder (couldn't open it). Fixed by `20261203000600_access_hardening.sql` (path must be in the trip's own folder; also revokes leftover `anon` table rights), user-approved and applied to dev; re-run: **107/107 pass** | Re-run the same script after applying migrations to production. Not covered: the HTTP layers themselves (Auth, PostgREST, Storage API signed links) with real signed-in accounts; part of 7.1 |
 
 ## 8. Privacy and compliance review
 

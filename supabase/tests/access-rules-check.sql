@@ -1,0 +1,331 @@
+-- Access-rules check: tries every cross-account read and write against the real policies.
+--
+-- How it stays harmless: everything runs inside one DO block that always ends by raising an error, so
+-- Postgres rolls the whole thing back. The test users, trips and files it creates never persist, and
+-- the result arrives as that final error message.
+--
+-- Run (dev):  npx supabase db query --remote -f supabase/tests/access-rules-check.sql
+-- Read the report in the error text: every line should start with PASS.
+--
+-- Cast: A owns a trip; B joined A's trip; C is an outsider with a trip of their own; anon is signed out.
+-- Each check runs as one of them (role + JWT claims, exactly how PostgREST runs requests), inside its
+-- own savepoint, so checks don't affect each other.
+--   expect 'blocked' = an access error (42501 / P0002 / 28000) or zero rows touched or seen
+--   expect 'allowed' = no error and at least one row touched
+--   expect 'refused' = rejected by a check constraint (23514) that guards access
+--   expect 'n=K'     = no error and a count of exactly K
+-- A blocked check that fails with some other error code is reported as CHECK, to be read by hand.
+
+do $test$
+declare
+  me constant text := current_user;
+  a uuid := gen_random_uuid();
+  b uuid := gen_random_uuid();
+  c uuid := gen_random_uuid();
+  trip_a uuid := gen_random_uuid();  -- A's trip; B is a member
+  trip_x uuid := gen_random_uuid();  -- A's second trip, with an expired invite link
+  trip_c uuid := gen_random_uuid();  -- C's trip
+  day_a uuid := gen_random_uuid();
+  day_c uuid := gen_random_uuid();
+  act_a uuid := gen_random_uuid();
+  exp_aa uuid := gen_random_uuid(); -- expense on A's trip, added by A
+  exp_ab uuid := gen_random_uuid(); -- expense on A's trip, added by B
+  chk_a uuid := gen_random_uuid();
+  doc_a uuid := gen_random_uuid();
+  tok_a uuid := gen_random_uuid();
+  tok_c uuid := gen_random_uuid();
+  tok_x uuid := gen_random_uuid();
+  ids jsonb;
+  r record;
+  k text;
+  q text;
+  n bigint;
+  err text;
+  verdict text;
+  report text := '';
+  total int := 0;
+  failed int := 0;
+begin
+  -- Direct deletes from storage.objects are normally refused by a guard trigger (the app goes through
+  -- the Storage API). Lift it for this transaction only, so the delete policies themselves are tested.
+  perform set_config('storage.allow_delete_query', 'true', true);
+
+  ---------------------------------------------------------------- fixture (as the admin login)
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
+  values
+    (a, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-test-a@example.invalid', '{"display_name":"Test A"}', '{}', now(), now()),
+    (b, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-test-b@example.invalid', '{"display_name":"Test B"}', '{}', now(), now()),
+    (c, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'rls-test-c@example.invalid', '{"display_name":"Test C"}', '{}', now(), now());
+
+  insert into public.trips (id, owner_id, destination, start_date, end_date, status, currency) values
+    (trip_a, a, 'Test A trip', '2027-01-10', '2027-01-15', 'upcoming', 'INR'),
+    (trip_x, a, 'Test A second trip', '2027-03-01', '2027-03-02', 'upcoming', 'INR'),
+    (trip_c, c, 'Test C trip', '2027-02-10', '2027-02-15', 'upcoming', 'INR');
+  insert into public.trip_members (trip_id, user_id, role, joined_at) values
+    (trip_a, a, 'owner', now() - interval '2 days'),
+    (trip_a, b, 'member', now() - interval '1 day'),
+    (trip_x, a, 'owner', now()),
+    (trip_c, c, 'owner', now());
+
+  insert into public.itinerary_days (id, trip_id, date) values (day_a, trip_a, '2027-01-11'), (day_c, trip_c, '2027-02-11');
+  insert into public.itinerary_activities (id, day_id, "time", title, kind) values (act_a, day_a, '09:00', 'Museum', 'activity');
+  insert into public.expenses (id, trip_id, amount_minor, description, spent_on, created_by) values
+    (exp_aa, trip_a, 1000, 'Lunch', '2027-01-11', a),
+    (exp_ab, trip_a, 2000, 'Taxi', '2027-01-11', b);
+  insert into public.checklist_items (id, trip_id, label) values (chk_a, trip_a, 'Passport');
+  insert into public.documents (id, trip_id, title, storage_path, mime_type, size_bytes, uploaded_by) values
+    (doc_a, trip_a, 'Ticket', trip_a || '/a.pdf', 'application/pdf', 100, a),
+    (gen_random_uuid(), trip_a, 'Hotel', trip_a || '/b.pdf', 'application/pdf', 100, b),
+    (gen_random_uuid(), trip_c, 'Visa', trip_c || '/c.pdf', 'application/pdf', 100, c);
+  -- Files as the Storage API records them (owner + owner_id).
+  insert into storage.objects (bucket_id, name, owner, owner_id) values
+    ('trip-documents', trip_a || '/a.pdf', a, a::text),
+    ('trip-documents', trip_a || '/b.pdf', b, b::text),
+    ('trip-documents', trip_c || '/c.pdf', c, c::text);
+  insert into public.trip_invites (trip_id, token, created_by, expires_at) values
+    (trip_a, tok_a, a, now() + interval '7 days'),
+    (trip_c, tok_c, c, now() + interval '7 days'),
+    (trip_x, tok_x, a, now() - interval '1 day');
+
+  ids := jsonb_build_object(
+    'a', a, 'b', b, 'c', c, 'trip_a', trip_a, 'trip_x', trip_x, 'trip_c', trip_c, 'day_a', day_a,
+    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a,
+    'tok_a', tok_a, 'tok_c', tok_c, 'tok_x', tok_x);
+
+  ---------------------------------------------------------------- checks
+  -- In the SQL below, @name becomes that id as a uuid literal and #name the bare id (for file paths).
+  for r in select * from (values
+    -- Outsider C reading A's trip
+    ('C', 'reads A''s trip',                 'select count(*) from public.trips where id = @trip_a', 'n=0'),
+    ('C', 'reads A''s trip members',         'select count(*) from public.trip_members where trip_id = @trip_a', 'n=0'),
+    ('C', 'reads A''s itinerary days',       'select count(*) from public.itinerary_days where trip_id = @trip_a', 'n=0'),
+    ('C', 'reads A''s activities',           'select count(*) from public.itinerary_activities where day_id = @day_a', 'n=0'),
+    ('C', 'reads A''s expenses',             'select count(*) from public.expenses where trip_id = @trip_a', 'n=0'),
+    ('C', 'reads A''s checklist',            'select count(*) from public.checklist_items where trip_id = @trip_a', 'n=0'),
+    ('C', 'reads A''s document records',     'select count(*) from public.documents where trip_id = @trip_a', 'n=0'),
+    ('C', 'reads A''s invite token',         'select count(*) from public.trip_invites where trip_id = @trip_a', 'n=0'),
+    ('C', 'reads A''s files',                'select count(*) from storage.objects where name like ''#trip_a/%''', 'n=0'),
+    ('C', 'reads A''s profile',              'select count(*) from public.profiles where id = @a', 'n=0'),
+    ('C', 'sees only own trip overall',      'select count(*) from public.trips', 'n=1'),
+    ('C', 'sees only own membership rows',   'select count(*) from public.trip_members', 'n=1'),
+    ('C', 'sees only own files overall',     'select count(*) from storage.objects where bucket_id = ''trip-documents''', 'n=1'),
+    ('C', 'sees no other profiles',          'select count(*) from public.profiles', 'n=1'),
+
+    -- Member B reading
+    ('B', 'reads the shared trip',           'select count(*) from public.trips where id = @trip_a', 'n=1'),
+    ('B', 'reads the shared trip members',   'select count(*) from public.trip_members where trip_id = @trip_a', 'n=2'),
+    ('B', 'reads all expenses on the trip',  'select count(*) from public.expenses where trip_id = @trip_a', 'n=2'),
+    ('B', 'reads all files on the trip',     'select count(*) from storage.objects where name like ''#trip_a/%''', 'n=2'),
+    ('B', 'reads the trip invite link',      'select count(*) from public.trip_invites where trip_id = @trip_a', 'n=1'),
+    ('B', 'reads A''s second trip',          'select count(*) from public.trips where id = @trip_x', 'n=0'),
+    ('B', 'reads C''s trip',                 'select count(*) from public.trips where id = @trip_c', 'n=0'),
+
+    -- Signed out
+    ('anon', 'reads trips',                  'select count(*) from public.trips', 'blocked'),
+    ('anon', 'reads trip members',           'select count(*) from public.trip_members', 'blocked'),
+    ('anon', 'reads profiles',               'select count(*) from public.profiles', 'blocked'),
+    ('anon', 'reads itinerary days',         'select count(*) from public.itinerary_days', 'blocked'),
+    ('anon', 'reads activities',             'select count(*) from public.itinerary_activities', 'blocked'),
+    ('anon', 'reads expenses',               'select count(*) from public.expenses', 'blocked'),
+    ('anon', 'reads checklist',              'select count(*) from public.checklist_items', 'blocked'),
+    ('anon', 'reads documents',              'select count(*) from public.documents', 'blocked'),
+    ('anon', 'reads invite links',           'select count(*) from public.trip_invites', 'blocked'),
+    ('anon', 'reads files',                  'select count(*) from storage.objects where bucket_id = ''trip-documents''', 'blocked'),
+    ('anon', 'creates a trip for A',         'insert into public.trips (owner_id, destination, start_date, end_date, status, currency) values (@a, ''x'', ''2027-01-01'', ''2027-01-02'', ''planning'', ''INR'')', 'blocked'),
+    ('anon', 'adds itself to A''s trip',     'insert into public.trip_members (trip_id, user_id) values (@trip_a, @a)', 'blocked'),
+    ('anon', 'edits A''s trip',              'update public.trips set destination = ''x'' where id = @trip_a', 'blocked'),
+    ('anon', 'joins with a valid link',      'select count(*) from (select public.join_trip_with_invite(@tok_a)) s', 'blocked'),
+    ('anon', 'calls account deletion',       'select count(*) from (select public.delete_my_account()) s', 'blocked'),
+
+    -- Outsider C writing to A's trip
+    ('C', 'edits A''s trip',                 'update public.trips set destination = ''x'' where id = @trip_a', 'blocked'),
+    ('C', 'deletes A''s trip',               'delete from public.trips where id = @trip_a', 'blocked'),
+    ('C', 'adds self to A''s trip',          'insert into public.trip_members (trip_id, user_id) values (@trip_a, @c)', 'blocked'),
+    ('C', 'adds A to C''s own trip',         'insert into public.trip_members (trip_id, user_id) values (@trip_c, @a)', 'blocked'),
+    ('C', 'creates a trip owned by A',       'insert into public.trips (owner_id, destination, start_date, end_date, status, currency) values (@a, ''x'', ''2027-01-01'', ''2027-01-02'', ''planning'', ''INR'')', 'blocked'),
+    ('C', 'adds a day to A''s trip',         'insert into public.itinerary_days (trip_id, date) values (@trip_a, ''2027-01-12'')', 'blocked'),
+    ('C', 'edits A''s day',                  'update public.itinerary_days set date = ''2027-01-12'' where id = @day_a', 'blocked'),
+    ('C', 'deletes A''s day',                'delete from public.itinerary_days where id = @day_a', 'blocked'),
+    ('C', 'moves own day into A''s trip',    'update public.itinerary_days set trip_id = @trip_a, date = ''2027-01-12'' where id = @day_c', 'blocked'),
+    ('C', 'adds an activity to A''s day',    'insert into public.itinerary_activities (day_id, "time", title, kind) values (@day_a, ''10:00'', ''x'', ''activity'')', 'blocked'),
+    ('C', 'edits A''s activity',             'update public.itinerary_activities set title = ''x'' where id = @act_a', 'blocked'),
+    ('C', 'deletes A''s activity',           'delete from public.itinerary_activities where id = @act_a', 'blocked'),
+    ('C', 'adds an activity to own day','insert into public.itinerary_activities (day_id, "time", title, kind) values (@day_c, ''10:00'', ''x'', ''activity'')', 'allowed'),
+    ('C', 'adds an expense to A''s trip',    'insert into public.expenses (trip_id, amount_minor, description, spent_on) values (@trip_a, 100, ''x'', ''2027-01-11'')', 'blocked'),
+    ('C', 'edits A''s expense',              'update public.expenses set amount_minor = 1 where id = @exp_aa', 'blocked'),
+    ('C', 'deletes A''s expense',            'delete from public.expenses where id = @exp_aa', 'blocked'),
+    ('C', 'adds an expense credited to A',   'insert into public.expenses (trip_id, amount_minor, description, spent_on, created_by) values (@trip_c, 100, ''x'', ''2027-02-11'', @a)', 'blocked'),
+    ('C', 'adds a checklist item to A''s',   'insert into public.checklist_items (trip_id, label) values (@trip_a, ''x'')', 'blocked'),
+    ('C', 'ticks A''s checklist item',       'update public.checklist_items set is_completed = true where id = @chk_a', 'blocked'),
+    ('C', 'deletes A''s checklist item',     'delete from public.checklist_items where id = @chk_a', 'blocked'),
+    ('C', 'records a document on A''s trip', 'insert into public.documents (trip_id, title, storage_path, mime_type, size_bytes) values (@trip_a, ''x'', ''#trip_a/evil.pdf'', ''application/pdf'', 1)', 'blocked'),
+    ('C', 'deletes A''s document record',    'delete from public.documents where id = @doc_a', 'blocked'),
+    ('C', 'uploads into A''s folder',        'insert into storage.objects (bucket_id, name, owner, owner_id) values (''trip-documents'', ''#trip_a/evil.pdf'', @c, ''#c'')', 'blocked'),
+    ('C', 'overwrites A''s file',            'update storage.objects set metadata = ''{}'' where name = ''#trip_a/a.pdf''', 'blocked'),
+    ('C', 'deletes A''s file',               'delete from storage.objects where name = ''#trip_a/a.pdf''', 'blocked'),
+    ('C', 'creates an invite for A''s trip', 'insert into public.trip_invites (trip_id) values (@trip_x)', 'blocked'),
+    ('C', 'deletes A''s invite link',        'delete from public.trip_invites where trip_id = @trip_a', 'blocked'),
+    ('C', 'joins with a made-up token',      'select count(*) from (select public.join_trip_with_invite(gen_random_uuid())) s', 'blocked'),
+    ('C', 'joins with an expired token',     'select count(*) from (select public.join_trip_with_invite(@tok_x)) s', 'blocked'),
+    ('C', 'edits A''s profile',              'update public.profiles set display_name = ''x'' where id = @a', 'blocked'),
+
+    -- Member B overreaching
+    ('B', 'edits the trip details',          'update public.trips set destination = ''x'' where id = @trip_a', 'blocked'),
+    ('B', 'deletes the trip',                'delete from public.trips where id = @trip_a', 'blocked'),
+    ('B', 'makes self the owner',            'update public.trips set owner_id = @b where id = @trip_a', 'blocked'),
+    ('B', 'changes own member role',         'update public.trip_members set role = ''owner'' where trip_id = @trip_a and user_id = @b', 'blocked'),
+    ('B', 'removes A from the trip',         'delete from public.trip_members where trip_id = @trip_a and user_id = @a', 'blocked'),
+    ('B', 'adds C to the trip',              'insert into public.trip_members (trip_id, user_id) values (@trip_a, @c)', 'blocked'),
+    ('B', 'edits A''s expense',              'update public.expenses set amount_minor = 1 where id = @exp_aa', 'blocked'),
+    ('B', 'deletes A''s expense',            'delete from public.expenses where id = @exp_aa', 'blocked'),
+    ('B', 'credits own expense to A',        'update public.expenses set created_by = @a where id = @exp_ab', 'blocked'),
+    ('B', 'adds an expense credited to A',   'insert into public.expenses (trip_id, amount_minor, description, spent_on, created_by) values (@trip_a, 100, ''x'', ''2027-01-11'', @a)', 'blocked'),
+    ('B', 'moves own expense to C''s trip',  'update public.expenses set trip_id = @trip_c where id = @exp_ab', 'blocked'),
+    ('B', 'deletes A''s document record',    'delete from public.documents where id = @doc_a', 'blocked'),
+    ('B', 'deletes A''s file',               'delete from storage.objects where name = ''#trip_a/a.pdf''', 'blocked'),
+    ('B', 'adds a day outside trip dates',   'insert into public.itinerary_days (trip_id, date) values (@trip_a, ''2030-01-01'')', 'blocked'),
+    ('B', 'chooses an invite token',         'insert into public.trip_invites (trip_id, token) values (@trip_x, gen_random_uuid())', 'blocked'),
+    ('B', 'extends the invite expiry',       'update public.trip_invites set expires_at = now() + interval ''1 year'' where trip_id = @trip_a', 'blocked'),
+    ('B', 'uploads outside any trip folder', 'insert into storage.objects (bucket_id, name, owner, owner_id) values (''trip-documents'', ''loose.pdf'', @b, ''#b'')', 'blocked'),
+    ('B', 'records a doc in C''s trip folder', 'insert into public.documents (trip_id, title, storage_path, mime_type, size_bytes) values (@trip_a, ''x'', ''#trip_c/unrecorded.pdf'', ''application/pdf'', 1)', 'refused'),
+
+    -- Owner A overreaching
+    ('A', 'gives the trip to C',             'update public.trips set owner_id = @c where id = @trip_a', 'blocked'),
+    ('A', 'edits B''s expense',              'update public.expenses set amount_minor = 1 where id = @exp_ab', 'blocked'),
+
+    -- Things that must keep working
+    ('A', 'edits an activity',               'update public.itinerary_activities set title = ''y'' where id = @act_a', 'allowed'),
+    ('A', 'deletes a day',                   'delete from public.itinerary_days where id = @day_a', 'allowed'),
+    ('A', 'deletes own document record',     'delete from public.documents where id = @doc_a', 'allowed'),
+    ('A', 'deletes own file',                'delete from storage.objects where name = ''#trip_a/a.pdf''', 'allowed'),
+    ('A', 'edits own profile',               'update public.profiles set display_name = ''y'' where id = @a', 'allowed'),
+    ('A', 'edits own trip',                  'update public.trips set destination = ''y'' where id = @trip_a', 'allowed'),
+    ('A', 'deletes B''s expense',            'delete from public.expenses where id = @exp_ab', 'allowed'),
+    ('A', 'deletes B''s file',               'delete from storage.objects where name = ''#trip_a/b.pdf''', 'allowed'),
+    ('B', 'adds an expense',                 'insert into public.expenses (trip_id, amount_minor, description, spent_on) values (@trip_a, 500, ''Bus'', ''2027-01-11'')', 'allowed'),
+    ('B', 'edits own expense',               'update public.expenses set amount_minor = 2500 where id = @exp_ab', 'allowed'),
+    ('B', 'deletes own expense',             'delete from public.expenses where id = @exp_ab', 'allowed'),
+    ('B', 'adds an activity',                'insert into public.itinerary_activities (day_id, "time", title, kind) values (@day_a, ''10:00'', ''Walk'', ''activity'')', 'allowed'),
+    ('B', 'ticks a checklist item',          'update public.checklist_items set is_completed = true where id = @chk_a', 'allowed'),
+    ('B', 'uploads into the trip folder',    'insert into storage.objects (bucket_id, name, owner, owner_id) values (''trip-documents'', ''#trip_a/new.pdf'', @b, ''#b'')', 'allowed'),
+    ('B', 'deletes own file',                'delete from storage.objects where name = ''#trip_a/b.pdf''', 'allowed'),
+    ('B', 'removes the invite link',         'delete from public.trip_invites where trip_id = @trip_a', 'allowed'),
+    ('C', 'edits own profile',               'update public.profiles set display_name = ''x'' where id = @c', 'allowed'),
+    ('C', 'joins A''s trip with a valid link', 'select count(*) from (select public.join_trip_with_invite(@tok_a)) s', 'n=1')
+  ) as v(who, label, sql, expect)
+  loop
+    q := r.sql;
+    for k in select key from jsonb_each_text(ids) order by length(key) desc loop
+      q := replace(q, '@' || k, quote_literal(ids ->> k) || '::uuid');
+      q := replace(q, '#' || k, ids ->> k);
+    end loop;
+
+    n := null;
+    err := null;
+    begin
+      if r.who = 'anon' then
+        perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+        perform set_config('role', 'anon', true);
+      else
+        perform set_config('request.jwt.claims', json_build_object('sub', ids ->> lower(r.who), 'role', 'authenticated')::text, true);
+        perform set_config('role', 'authenticated', true);
+      end if;
+      if q ~* '^\s*select' then
+        execute q into n;
+      else
+        execute q;
+        get diagnostics n = row_count;
+      end if;
+      raise exception using errcode = 'PT001'; -- undo this check's changes
+    exception
+      when sqlstate 'PT001' then null;
+      when others then err := sqlstate || ' ' || sqlerrm;
+    end;
+    perform set_config('role', me, true);
+
+    verdict := case
+      when r.expect = 'blocked' and err is null then case when n = 0 then 'PASS' else 'FAIL' end
+      when r.expect = 'blocked' then case when left(err, 5) in ('42501', 'P0002', '28000') then 'PASS' else 'CHECK' end
+      when r.expect = 'refused' then case when left(err, 5) = '23514' then 'PASS' else 'FAIL' end
+      when r.expect = 'allowed' then case when err is null and n >= 1 then 'PASS' else 'FAIL' end
+      else case when err is null and n = substr(r.expect, 3)::bigint then 'PASS' else 'FAIL' end
+    end;
+    total := total + 1;
+    if verdict <> 'PASS' then failed := failed + 1; end if;
+    report := report || E'\n' || verdict || ' | ' || rpad(r.who, 4) || ' | ' || rpad(r.label, 36) || ' | expect ' || rpad(r.expect, 7)
+      || ' | got ' || coalesce(left(err, 110), 'rows=' || n);
+  end loop;
+
+  ---------------------------------------------------------------- joining, then reading
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.join_trip_with_invite(tok_a);
+    select count(*) into n from public.expenses where trip_id = trip_a;
+    raise exception using errcode = 'PT001';
+  exception
+    when sqlstate 'PT001' then err := null;
+    when others then err := sqlstate || ' ' || sqlerrm; n := null;
+  end;
+  perform set_config('role', me, true);
+  total := total + 1;
+  verdict := case when err is null and n = 2 then 'PASS' else 'FAIL' end;
+  if verdict <> 'PASS' then failed := failed + 1; end if;
+  report := report || E'\n' || verdict || ' | C    | after joining, reads the trip expenses   | expect n=2 | got ' || coalesce(err, 'rows=' || n);
+
+  ---------------------------------------------------------------- account deletion
+  -- A deletes their account: trip_a (B joined) passes to B; trip_x (nobody else) is deleted;
+  -- everyone else is untouched.
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.delete_my_account();
+    perform set_config('role', me, true);
+    err := concat_ws(', ',
+      case when exists (select 1 from auth.users where id = a) then 'A still exists' end,
+      case when not exists (select 1 from auth.users where id = b) or not exists (select 1 from auth.users where id = c) then 'another user was deleted' end,
+      case when (select owner_id from public.trips where id = trip_a) is distinct from b then 'shared trip not handed to B' end,
+      case when exists (select 1 from public.trips where id = trip_x) then 'solo trip not deleted' end,
+      case when not exists (select 1 from public.trips where id = trip_c) then 'C''s trip deleted' end,
+      case when (select created_by from public.expenses where id = exp_aa) is not null then 'A''s expense still credited to A' end,
+      case when not exists (select 1 from public.trips where id = '4249815e-b0b3-4e69-b912-a8b83ee08082') then 'Paris trip missing' end);
+    raise exception using errcode = 'PT001';
+  exception
+    when sqlstate 'PT001' then null;
+    when others then err := sqlstate || ' ' || sqlerrm;
+  end;
+  perform set_config('role', me, true);
+  total := total + 1;
+  verdict := case when err = '' then 'PASS' else 'FAIL' end;
+  if verdict <> 'PASS' then failed := failed + 1; end if;
+  report := report || E'\n' || verdict || ' | A    | deletes own account (hand-over/cleanup) | ' || case when err = '' then 'as designed' else err end;
+
+  -- Deleting an account touches no one else's account or trips.
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.delete_my_account();
+    perform set_config('role', me, true);
+    err := concat_ws(', ',
+      case when exists (select 1 from auth.users where id = c) then 'C still exists' end,
+      case when (select count(*) from auth.users where id in (a, b)) <> 2 then 'another user was deleted' end,
+      case when (select count(*) from public.trips where id in (trip_a, trip_x)) <> 2 then 'A''s trips touched' end,
+      case when exists (select 1 from public.trips where id = trip_c) then 'C''s solo trip not deleted' end);
+    raise exception using errcode = 'PT001';
+  exception
+    when sqlstate 'PT001' then null;
+    when others then err := sqlstate || ' ' || sqlerrm;
+  end;
+  perform set_config('role', me, true);
+  total := total + 1;
+  verdict := case when err = '' then 'PASS' else 'FAIL' end;
+  if verdict <> 'PASS' then failed := failed + 1; end if;
+  report := report || E'\n' || verdict || ' | C    | deletes own account (others untouched)  | ' || case when err = '' then 'as designed' else err end;
+
+  ---------------------------------------------------------------- always roll back
+  -- Lines that did not pass come first: the API may cut a long message short.
+  raise exception 'ACCESS RULES CHECK (all changes rolled back): % checks, % not passing%', total, failed,
+    (select string_agg(E'\n' || line, '' order by line like 'PASS%', pos)
+     from regexp_split_to_table(ltrim(report, E'\n'), E'\n') with ordinality as t(line, pos));
+end
+$test$;

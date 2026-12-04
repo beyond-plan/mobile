@@ -3,7 +3,7 @@
  * build pointing at the wrong database or carrying a secret key.
  */
 // Plain JavaScript on purpose, like site-build-test.js: this runs a Node script.
-import { expect, it } from '@jest/globals';
+import { expect, it, jest } from '@jest/globals';
 import { Buffer } from 'node:buffer';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -59,6 +59,34 @@ it.each([
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(message);
   if (key) expect(result.stderr + result.stdout).not.toContain(key);
+});
+
+// app.config.ts reads the profile when it is loaded, so each case loads it fresh.
+const appConfig = (profile) => {
+  const previous = process.env.EAS_BUILD_PROFILE;
+  if (profile) process.env.EAS_BUILD_PROFILE = profile;
+  else delete process.env.EAS_BUILD_PROFILE;
+  let config;
+  jest.isolateModules(() => {
+    config = require('../../app.config').default;
+  });
+  if (previous === undefined) delete process.env.EAS_BUILD_PROFILE;
+  else process.env.EAS_BUILD_PROFILE = previous;
+  return config;
+};
+
+it.each(['preview', 'production'])('removes unneeded Android permissions from %s builds', (profile) => {
+  expect(appConfig(profile).android.blockedPermissions).toEqual([
+    'android.permission.SYSTEM_ALERT_WINDOW',
+    'android.permission.READ_EXTERNAL_STORAGE',
+    'android.permission.WRITE_EXTERNAL_STORAGE',
+  ]);
+});
+
+it.each(['development', undefined])('leaves permissions alone for %s builds, and never targets tablets', (profile) => {
+  const config = appConfig(profile);
+  expect(config.android.blockedPermissions).toEqual([]);
+  expect(config.ios.supportsTablet).toBe(false);
 });
 
 it('does nothing outside EAS', () => {

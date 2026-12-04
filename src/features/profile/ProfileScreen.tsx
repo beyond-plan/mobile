@@ -21,7 +21,7 @@ export function ProfileScreen({ onSignOut, signingOut, errorMessage, onOpenPriva
     <Screen
       testID="profile-placeholder"
       header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}>
-      <TitleBlock title="Profile" subtitle="Placeholder: no approved design yet." />
+      <TitleBlock title="Profile" />
 
       {errorMessage ? (
         <AnnouncedText variant="caption" tone="white" testID="profile-sign-out-error">

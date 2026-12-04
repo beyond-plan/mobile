@@ -5,6 +5,16 @@ import tokens from './src/theme/tokens.json';
 // Android package and iOS bundle identifier. Override with APP_BUNDLE_ID.
 const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.prava.travel';
 
+// Android permissions the app doesn't need (the document picker needs no storage access). Removed from
+// the standalone EAS builds; development builds keep them, since the dev client's overlay uses them.
+// User decision 2026-12-04.
+const UNNEEDED_ANDROID_PERMISSIONS = [
+  'android.permission.SYSTEM_ALERT_WINDOW',
+  'android.permission.READ_EXTERNAL_STORAGE',
+  'android.permission.WRITE_EXTERNAL_STORAGE',
+];
+const STANDALONE_BUILD = ['preview', 'production'].includes(process.env.EAS_BUILD_PROFILE ?? '');
+
 // Approved Prava background (dark-theme only), from the single token source.
 const BACKGROUND = tokens.colors.background;
 
@@ -20,10 +30,11 @@ const config: ExpoConfig = {
   icon: './assets/images/icon.png',
   ios: {
     bundleIdentifier: BUNDLE_ID,
-    supportsTablet: true,
+    supportsTablet: false, // the design is phone-only (user decision 2026-12-04)
   },
   android: {
     package: BUNDLE_ID,
+    blockedPermissions: STANDALONE_BUILD ? UNNEEDED_ANDROID_PERMISSIONS : [],
     adaptiveIcon: {
       backgroundColor: BACKGROUND,
       foregroundImage: './assets/images/android-icon-foreground.png',

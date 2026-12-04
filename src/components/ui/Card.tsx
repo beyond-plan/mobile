@@ -42,7 +42,9 @@ export function Card({
       onPress={onPress}
       accessibilityLabel={accessibilityLabel}
       testID={testID}
-      className={`rounded-card ${surfaces[surface]} ${bordered ? 'border border-border' : ''} ${className ?? ''}`}
+      // A pressable card is guaranteed the 48 dp minimum touch height (cards with padding and text are
+      // already taller, so this never changes how one looks).
+      className={`rounded-card ${surfaces[surface]} ${bordered ? 'border border-border' : ''} ${onPress ? 'min-h-touch' : ''} ${className ?? ''}`}
       style={[{ padding: provisional.cardPadding }, style]}>
       {children}
     </PressableOpacity>

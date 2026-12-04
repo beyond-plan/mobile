@@ -1,4 +1,4 @@
-import { AppText, Button, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
 import { Bell } from '@/components/ui/icons';
 
 export type ProfileScreenProps = {
@@ -24,9 +24,9 @@ export function ProfileScreen({ onSignOut, signingOut, errorMessage, onOpenPriva
       <TitleBlock title="Profile" subtitle="Placeholder: no approved design yet." />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="profile-sign-out-error">
+        <AnnouncedText variant="caption" tone="white" testID="profile-sign-out-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       <Button label="Sign out" variant="dark" onPress={onSignOut} loading={signingOut} testID="profile-sign-out" />

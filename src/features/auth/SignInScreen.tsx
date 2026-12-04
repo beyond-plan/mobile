@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { AppText, Button, Divider, Screen, SegmentedFilter, TextField, TitleBlock, Wordmark } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Divider, Screen, SegmentedFilter, TextField, TitleBlock, Wordmark } from '@/components/ui';
 import { provisional } from '@/theme/provisional';
 
 export type SignInMode = 'sign-in' | 'create-account';
@@ -78,15 +78,15 @@ export function SignInScreen({
         <TitleBlock title="Check your email" subtitle={`We sent a confirmation link to ${confirmationPendingEmail}. Open it to finish creating your account.`} />
 
         {errorMessage ? (
-          <AppText variant="caption" tone="white" testID="sign-in-error">
+          <AnnouncedText variant="caption" tone="white" testID="sign-in-error">
             {errorMessage}
-          </AppText>
+          </AnnouncedText>
         ) : null}
 
         {resendSuccessMessage ? (
-          <AppText variant="caption" tone="secondary" testID="sign-in-resend-success">
+          <AnnouncedText variant="caption" tone="secondary" testID="sign-in-resend-success">
             {resendSuccessMessage}
-          </AppText>
+          </AnnouncedText>
         ) : null}
 
         <Button
@@ -118,9 +118,9 @@ export function SignInScreen({
       <SegmentedFilter options={MODE_OPTIONS} value={mode} onChange={busy ? undefined : onModeChange} accessibilityLabel="Sign in or create account" />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="sign-in-error">
+        <AnnouncedText variant="caption" tone="white" testID="sign-in-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       {mode === 'create-account' ? (

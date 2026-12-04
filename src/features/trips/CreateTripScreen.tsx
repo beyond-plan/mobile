@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import {
+  AnnouncedText,
   AppText,
   Button,
   Card,
@@ -102,9 +103,9 @@ export function CreateTripScreen({
       <TitleBlock title="Create a trip" subtitle="Start planning somewhere new." />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="create-trip-error">
+        <AnnouncedText variant="caption" tone="white" testID="create-trip-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       {destinationConfirmed ? (
@@ -205,7 +206,7 @@ export function CreateTripScreen({
             accessibilityLabel={`Currency: ${selectedCurrency.label}`}
             accessibilityRole="button"
             testID="create-trip-currency-toggle"
-            className="flex-row items-center px-4"
+            className="min-h-touch flex-row items-center px-4"
             style={{ gap: spacing.grid }}>
             <AppText variant="control">
               {selectedCurrency.label} {selectedCurrency.symbol}
@@ -243,9 +244,9 @@ export function CreateTripScreen({
           </View>
         ) : null}
         {fieldErrors?.budgetAmount ? (
-          <AppText variant="caption" tone="white" style={{ marginTop: provisional.textField.errorGap }} testID="create-trip-budget-error">
+          <AnnouncedText variant="caption" tone="white" style={{ marginTop: provisional.textField.errorGap }} testID="create-trip-budget-error">
             {fieldErrors.budgetAmount}
-          </AppText>
+          </AnnouncedText>
         ) : null}
         <AppText variant="caption" tone="secondary" style={{ marginTop: spacing.grid }}>
           You can update this anytime.

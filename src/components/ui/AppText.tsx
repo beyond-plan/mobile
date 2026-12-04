@@ -2,6 +2,8 @@ import { Text, type TextProps } from 'react-native';
 
 import { provisional } from '@/theme/provisional';
 
+import { PressableOpacity } from './PressableOpacity';
+
 /**
  * Text variants. Weight assignments are APPROVED (F6 review):
  * - Manrope 700: screen titles, prominent financial figures
@@ -52,13 +54,32 @@ type Props = TextProps & {
   className?: string;
 };
 
+/**
+ * Text that is a control (it has an `onPress` prop, even an undefined one while busy) sits inside the
+ * shared PressableOpacity at the approved 48 dp minimum touch height, vertically centred, so a one-line
+ * link is still easy to hit. The press handler, role, label, state and testID move to that wrapper; the
+ * text looks the same. With `onPress={undefined}` the wrapper keeps its height but isn't interactive,
+ * so the layout doesn't jump while a screen is busy.
+ */
 export function AppText({ variant = 'body', tone = 'white', className, style, ...rest }: Props) {
   const v = variants[variant];
-  return (
-    <Text
-      {...rest}
-      className={`${v.font} ${tones[tone]} ${className ?? ''}`}
-      style={[{ fontSize: v.size.fontSize, lineHeight: v.size.lineHeight }, style]}
-    />
-  );
+  const textClassName = `${v.font} ${tones[tone]} ${className ?? ''}`;
+  const textStyle = [{ fontSize: v.size.fontSize, lineHeight: v.size.lineHeight }, style];
+
+  if ('onPress' in rest) {
+    const { onPress, accessibilityRole, accessibilityLabel, accessibilityState, testID, ...textProps } = rest;
+    return (
+      <PressableOpacity
+        onPress={onPress ?? undefined}
+        accessibilityRole={accessibilityRole ?? 'button'}
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={accessibilityState}
+        testID={testID}
+        className="min-h-touch justify-center">
+        <Text {...textProps} className={textClassName} style={textStyle} />
+      </PressableOpacity>
+    );
+  }
+
+  return <Text {...rest} className={textClassName} style={textStyle} />;
 }

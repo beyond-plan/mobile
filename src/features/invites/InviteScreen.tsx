@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
 import { spacing } from '@/theme/tokens';
 
@@ -34,9 +34,9 @@ export function InviteScreen({ destination, link, expiresLabel, working, errorMe
       <TitleBlock title="Invite travellers" subtitle={`Share a link to let others join your ${destination} trip.`} />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="invite-error">
+        <AnnouncedText variant="caption" tone="white" testID="invite-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       {link ? (

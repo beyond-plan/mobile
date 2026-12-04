@@ -1,4 +1,4 @@
-import { AppText, Button, Screen, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, Button, Screen, TextField, TitleBlock } from '@/components/ui';
 
 export type ResetPasswordScreenProps = {
   email: string;
@@ -33,9 +33,9 @@ export function ResetPasswordScreen({
       <TitleBlock title="Enter your code" subtitle={`We emailed a code to ${email}.`} />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="reset-password-error">
+        <AnnouncedText variant="caption" tone="white" testID="reset-password-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       <TextField

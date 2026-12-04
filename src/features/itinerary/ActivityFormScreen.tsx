@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Card, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft, ArrowRight, Calendar, ChevronDown } from '@/components/ui/icons';
 import { ACTIVITY_KIND_OPTIONS, type ActivityFieldErrors } from '@/data/itinerary';
 import { provisional } from '@/theme/provisional';
@@ -91,9 +91,9 @@ export function ActivityFormScreen({
       <TitleBlock title={mode === 'add' ? 'Add an activity' : 'Edit activity'} subtitle={`For your ${destination} trip.`} />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="activity-form-error">
+        <AnnouncedText variant="caption" tone="white" testID="activity-form-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       <View>

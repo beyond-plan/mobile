@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { AppText, Button, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
 import { ACCOUNT_DELETION_EFFECTS } from '@/content/accountDeletion';
 import { DELETE_CONFIRMATION_WORD } from '@/data/account';
@@ -37,9 +37,9 @@ export function DeleteAccountScreen({ confirmation, onConfirmationChange, canDel
       </View>
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="delete-account-error">
+        <AnnouncedText variant="caption" tone="white" testID="delete-account-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       <TextField

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
 import { spacing } from '@/theme/tokens';
 
@@ -71,9 +71,9 @@ export function DocumentsScreen({
       <TitleBlock title="Trip documents" subtitle={`Tickets, visas and bookings for your ${destination} trip.`} />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="documents-error">
+        <AnnouncedText variant="caption" tone="white" testID="documents-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       {pending ? (

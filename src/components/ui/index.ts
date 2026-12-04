@@ -1,3 +1,4 @@
+export { AnnouncedText } from './AnnouncedText';
 export { AppText, type TextTone, type TextVariant } from './AppText';
 export { Button, type ButtonVariant } from './Button';
 export { Card, type CardSurface } from './Card';

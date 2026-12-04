@@ -1,4 +1,4 @@
-import { AppText, Button, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
 
 export type JoinTripScreenProps = {
@@ -31,9 +31,9 @@ export function JoinTripScreen({ fromLink, pastedLink, onPastedLinkChange, signe
       />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="join-error">
+        <AnnouncedText variant="caption" tone="white" testID="join-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       {!fromLink ? (

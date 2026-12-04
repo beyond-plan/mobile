@@ -5,6 +5,7 @@ import tokens from '@/theme/tokens.json';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
+import { AnnouncedText } from './AnnouncedText';
 import { AppText, type TextTone, type TextVariant } from './AppText';
 import { Icon } from './Icon';
 
@@ -74,18 +75,20 @@ export function TextField({
           placeholder={placeholder}
           placeholderTextColor={tokens.colors.secondaryText}
           accessibilityLabel={accessibilityLabel ?? label}
+          // Read again whenever the field is focused, not only when the error first appears.
+          accessibilityHint={error}
           testID={testID}
           className="flex-1 font-inter text-white"
         />
       </View>
       {error ? (
-        <AppText
+        <AnnouncedText
           variant="caption"
           tone="white"
           style={{ marginTop: provisional.textField.errorGap }}
           testID={testID ? `${testID}-error` : undefined}>
           {error}
-        </AppText>
+        </AnnouncedText>
       ) : null}
     </View>
   );

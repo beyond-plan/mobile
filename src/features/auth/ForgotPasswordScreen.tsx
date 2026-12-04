@@ -1,4 +1,4 @@
-import { AppText, Button, Screen, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Screen, TextField, TitleBlock } from '@/components/ui';
 
 export type ForgotPasswordScreenProps = {
   email: string;
@@ -25,15 +25,15 @@ export function ForgotPasswordScreen({
       <TitleBlock title="Reset your password" subtitle="We’ll email you a code to reset it." />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="forgot-password-error">
+        <AnnouncedText variant="caption" tone="white" testID="forgot-password-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       {successMessage ? (
-        <AppText variant="caption" tone="white" testID="forgot-password-success">
+        <AnnouncedText variant="caption" tone="white" testID="forgot-password-success">
           {successMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       <TextField

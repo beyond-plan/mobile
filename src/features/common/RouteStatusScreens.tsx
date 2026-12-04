@@ -1,4 +1,4 @@
-import { AppText, Button, Screen, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Screen, TitleBlock } from '@/components/ui';
 
 /**
  * Loading/error screens for routes that fetch live data. Undesigned states, so plain text and the
@@ -31,9 +31,9 @@ export function ErrorScreen({
   return (
     <Screen testID={testID}>
       <TitleBlock title={title} />
-      <AppText variant="label" tone="secondary" testID={`${testID}-message`}>
+      <AnnouncedText variant="label" tone="secondary" testID={`${testID}-message`}>
         {message}
-      </AppText>
+      </AnnouncedText>
       <Button label={actionLabel} variant="dark" onPress={onAction} testID={`${testID}-action`} />
     </Screen>
   );

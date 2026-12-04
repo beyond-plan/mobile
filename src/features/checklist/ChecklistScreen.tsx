@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, Card, Icon, IconButton, PressableOpacity, ProgressBar, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Card, Icon, IconButton, PressableOpacity, ProgressBar, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft, Circle, CircleCheck } from '@/components/ui/icons';
 import type { ChecklistItem } from '@/data/checklist';
 import { percentFloor } from '@/lib/money';
@@ -65,9 +65,9 @@ export function ChecklistScreen({
       ) : null}
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="checklist-error">
+        <AnnouncedText variant="caption" tone="white" testID="checklist-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       <View style={{ gap: spacing.grid }}>

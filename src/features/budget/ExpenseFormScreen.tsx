@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AppText, Button, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft, ArrowRight, Calendar } from '@/components/ui/icons';
 import type { ExpenseFieldErrors } from '@/data/expenses';
 import { spacing } from '@/theme/tokens';
@@ -79,9 +79,9 @@ export function ExpenseFormScreen({
       />
 
       {errorMessage ? (
-        <AppText variant="caption" tone="white" testID="expense-form-error">
+        <AnnouncedText variant="caption" tone="white" testID="expense-form-error">
           {errorMessage}
-        </AppText>
+        </AnnouncedText>
       ) : null}
 
       <TextField

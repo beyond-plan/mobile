@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { AppText, Button, Card, IconButton, IconWell, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Card, IconButton, IconWell, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
 import { Bell, BriefcaseBusiness } from '@/components/ui/icons';
 import type { TripsListItem } from '@/data/trips';
 import { provisional } from '@/theme/provisional';
@@ -53,9 +53,9 @@ export function TripsScreen({ trips, errorMessage, onCreateTrip, onRetry, onJoin
         </AppText>
       ) : status === 'error' ? (
         <View className="flex-1 items-center justify-center" style={{ gap: spacing.grid }} testID="trips-load-error">
-          <AppText variant="body" tone="secondary" className="text-center" testID="trips-error">
+          <AnnouncedText variant="body" tone="secondary" className="text-center" testID="trips-error">
             {errorMessage}
-          </AppText>
+          </AnnouncedText>
           <Button label="Retry" variant="dark" onPress={onRetry} testID="trips-retry" />
         </View>
       ) : status === 'empty' ? (

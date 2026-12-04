@@ -87,7 +87,7 @@ Priority: **P0** = blocks any release. **P1** = required before a production rel
 
 | # | Item | Priority | Status | Evidence | Completion criteria |
 |---|---|---|---|---|---|
-| 6.1 | Static application security testing (SAST) | P1 | **Not started** | No SAST tool (e.g. CodeQL, Semgrep) configured; no `.github` directory at all | Add a SAST scan, at minimum in CI once CI exists (3.4) |
+| 6.1 | Static application security testing (SAST) | P1 | Code (2026-12-04); **not yet run on GitHub** | `.github/workflows/codeql.yml`: GitHub CodeQL (`github/codeql-action@v4`, JavaScript/TypeScript, no build step, `security-extended` queries) on pushes and pull requests to the default branch `prava/f7-supabase-data-integration` and weekly. Free because `beyond-plan/mobile` is public (checked 2026-12-04). Since the repo is public, its full git history was also checked the same day: no keys, tokens or secret files ever committed (`.env.example` only ever had empty values) | Push; confirm the first run finishes and review any findings under Security → Code scanning. If the default branch is renamed (e.g. to `main`), update the branch names in the workflow |
 | 6.2 | Dependency/SCA scanning | P1 | Checked once manually | `npm audit` run once in this session (see 2.8); not automated or scheduled | Automate (Dependabot, `npm audit` in CI, or equivalent) |
 | 6.3 | Dynamic application security testing (DAST) | P2 | **Not started** | Nothing resembling a DAST scan has been run against the web build or the Supabase API surface | Needs a dedicated pass once there's a stable staging/production target to point it at |
 

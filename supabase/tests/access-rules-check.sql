@@ -43,12 +43,15 @@ declare
   err text;
   verdict text;
   report text := '';
+  trips_before bigint;  -- real trips already in this project, which no check may remove
   total int := 0;
   failed int := 0;
 begin
   -- Direct deletes from storage.objects are normally refused by a guard trigger (the app goes through
   -- the Storage API). Lift it for this transaction only, so the delete policies themselves are tested.
   perform set_config('storage.allow_delete_query', 'true', true);
+
+  select count(*) into trips_before from public.trips;
 
   ---------------------------------------------------------------- fixture (as the admin login)
   insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, raw_app_meta_data, created_at, updated_at)
@@ -288,7 +291,7 @@ begin
       case when exists (select 1 from public.trips where id = trip_x) then 'solo trip not deleted' end,
       case when not exists (select 1 from public.trips where id = trip_c) then 'C''s trip deleted' end,
       case when (select created_by from public.expenses where id = exp_aa) is not null then 'A''s expense still credited to A' end,
-      case when not exists (select 1 from public.trips where id = '4249815e-b0b3-4e69-b912-a8b83ee08082') then 'Paris trip missing' end);
+      case when (select count(*) from public.trips where id not in (trip_a, trip_x, trip_c)) <> trips_before then 'an existing trip was removed' end);
     raise exception using errcode = 'PT001';
   exception
     when sqlstate 'PT001' then null;

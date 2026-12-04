@@ -104,7 +104,7 @@ export type HomeScreenProps = {
 /**
  * Home. Layout follows docs/design/mobile/references/01-home/approved-home.png.
  * Each callback wires the matching control; a control without one renders presentational (no
- * role/action). Notifications and Expenses ("Split & settle") have no destination yet.
+ * role/action). "Coming soon": notifications and Expenses ("Split & settle"; splitting isn't built).
  * Empty states (no next trip, no trips, no budget) are undesigned: the section is omitted.
  */
 export function HomeScreen({
@@ -123,7 +123,7 @@ export function HomeScreen({
   return (
     <Screen
       testID="home-screen"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" />} />}>
+      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}>
       <TitleBlock
         title={`Hi ${greetingName},`}
         subtitle={
@@ -148,7 +148,7 @@ export function HomeScreen({
           testID="shortcut-itinerary"
           onPress={nextTrip && onOpenItinerary ? () => onOpenItinerary(nextTrip.id) : undefined}
         />
-        <ShortcutTile icon={UsersRound} title="Expenses" helper="Split & settle" testID="shortcut-expenses" />
+        <ShortcutTile icon={UsersRound} title="Expenses" helper="Split & settle" unavailable testID="shortcut-expenses" />
         <ShortcutTile
           icon={BookText}
           title="Documents"

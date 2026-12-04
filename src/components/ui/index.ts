@@ -1,4 +1,5 @@
 export { AnnouncedText } from './AnnouncedText';
+export { COMING_SOON, comingSoonLabel } from './comingSoon';
 export { AppText, type TextTone, type TextVariant } from './AppText';
 export { Button, type ButtonVariant } from './Button';
 export { Card, type CardSurface } from './Card';

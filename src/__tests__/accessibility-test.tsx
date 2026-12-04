@@ -115,7 +115,7 @@ const screens: [string, () => ReactElement][] = [
   ['Itinerary: sample with Plan B', () => <ItineraryScreen {...itineraryFixtures[SAMPLE_NEXT_TRIP_ID]} onBack={fn()} onAddActivity={fn()} onOpenActivity={fn()} />],
   ['Activity: add', () => <ActivityFormScreen {...activityForm()} />],
   ['Activity: edit', () => <ActivityFormScreen {...activityForm({ mode: 'edit', title: 'Flight', onDelete: fn() })} />],
-  ['Budget', () => <BudgetScreen {...budgetFixture} onOpenTrip={fn()} />],
+  ['Budget', () => <BudgetScreen {...budgetFixture} onOpenTrip={fn()} onViewAllTrips={fn()} onSelectFilter={fn()} />],
   ['Trip budget', () => <TripBudgetScreen {...tripBudget()} />],
   ['Trip budget: editing the budget', () => <TripBudgetScreen {...tripBudget({ budgetEdit: { ...tripBudget().budgetEdit!, editing: true } })} />],
   ['Expense: add', () => <ExpenseFormScreen {...expenseForm()} />],

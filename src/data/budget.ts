@@ -21,13 +21,14 @@ export type BudgetSourceData = {
   insight: { title: string; body: string } | null;
 };
 
-function toBudgetTrip(row: TripRow, locale: string, spentMinor: number): BudgetTrip {
+function toBudgetTrip(row: TripRow, locale: string, spentMinor: number, today: string): BudgetTrip {
   return {
     id: row.id,
     destination: row.destination,
     dateRange: formatDateRange(row.start_date, row.end_date, locale),
     actualMinor: spentMinor,
     allocatedMinor: row.budget_allocated_minor,
+    status: effectiveTripStatus(row, today),
   };
 }
 
@@ -72,10 +73,8 @@ export function assembleBudgetProps(data: BudgetSourceData, locale: string, toda
     currency,
     totals,
     filters,
-    // Stays hardcoded: the status filter remains PRESENTATIONAL per BudgetScreen's own design
-    // decision (no onChange is wired in the route). F7 makes the counts real, not the interaction.
-    selectedFilter: 'all',
-    trips: trips.map((t) => toBudgetTrip(t, locale, spent.get(t.id) ?? 0)),
+    selectedFilter: 'all', // the starting choice; the route keeps the user's selection
+    trips: trips.map((t) => toBudgetTrip(t, locale, spent.get(t.id) ?? 0, today)),
     insight,
   };
 }

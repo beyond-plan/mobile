@@ -20,7 +20,7 @@ export function ProfileScreen({ onSignOut, signingOut, errorMessage, onOpenPriva
   return (
     <Screen
       testID="profile-placeholder"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" />} />}>
+      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}>
       <TitleBlock title="Profile" subtitle="Placeholder: no approved design yet." />
 
       {errorMessage ? (

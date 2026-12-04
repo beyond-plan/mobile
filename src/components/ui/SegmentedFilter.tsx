@@ -3,9 +3,15 @@ import { View } from 'react-native';
 import { provisional } from '@/theme/provisional';
 
 import { AppText } from './AppText';
+import { comingSoonLabel } from './comingSoon';
 import { PressableOpacity } from './PressableOpacity';
 
-export type FilterOption<K extends string> = { key: K; label: string };
+export type FilterOption<K extends string> = {
+  key: K;
+  label: string;
+  /** "Coming soon": dimmed, not selectable, announced as unavailable. No caption (no room). */
+  unavailable?: boolean;
+};
 
 type Props<K extends string> = {
   options: readonly FilterOption<K>[];
@@ -35,6 +41,24 @@ export function SegmentedFilter<K extends string>({ options, value, onChange, ac
       style={{ padding: f.trackPadding }}>
       {options.map((o) => {
         const selected = o.key === value;
+        const layout = { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' as const, paddingHorizontal: f.optionPaddingHorizontal };
+        if (o.unavailable) {
+          return (
+            <View
+              key={o.key}
+              accessible
+              accessibilityRole={interactive ? 'tab' : undefined}
+              accessibilityLabel={comingSoonLabel(o.label)}
+              accessibilityState={{ disabled: true }}
+              testID={`filter-${o.key}`}
+              className="min-h-touch items-center justify-center rounded-full"
+              style={[layout, { opacity: provisional.unavailableOpacity }]}>
+              <AppText variant="filterLabel" tone="white" className="text-center">
+                {o.label}
+              </AppText>
+            </View>
+          );
+        }
         return (
           <PressableOpacity
             key={o.key}
@@ -44,7 +68,7 @@ export function SegmentedFilter<K extends string>({ options, value, onChange, ac
             onPress={onChange ? () => onChange(o.key) : undefined}
             testID={`filter-${o.key}`}
             className={`min-h-touch items-center justify-center rounded-full ${selected ? 'bg-ivory-primary' : ''}`}
-            style={{ flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: f.optionPaddingHorizontal }}>
+            style={layout}>
             <AppText
               variant={selected ? 'filterLabelSelected' : 'filterLabel'}
               tone={selected ? 'dark' : 'white'}

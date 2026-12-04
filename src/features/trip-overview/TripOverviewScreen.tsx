@@ -5,6 +5,8 @@ import {
   AppText,
   Card,
   Divider,
+  COMING_SOON,
+  comingSoonLabel,
   Icon,
   IconButton,
   IconWell,
@@ -45,12 +47,13 @@ import { spacing } from '@/theme/tokens';
 type TripSectionKey = 'overview' | 'itinerary' | 'budget' | 'travellers' | 'documents';
 
 /** In-trip selector (Overview/Itinerary/Budget/Travellers/Documents): distinct from global bottom
- * navigation. Fixed to "overview" and presentational — its destinations are not implemented. */
+ * navigation. Overview is this screen; Itinerary, Budget and Documents open their own screens (back
+ * returns here); Travellers is "Coming soon" (user decision 2026-12-04). */
 const TRIP_SECTIONS: readonly FilterOption<TripSectionKey>[] = [
   { key: 'overview', label: 'Overview' },
   { key: 'itinerary', label: 'Itinerary' },
   { key: 'budget', label: 'Budget' },
-  { key: 'travellers', label: 'Travellers' },
+  { key: 'travellers', label: 'Travellers', unavailable: true }, // no member list yet
   { key: 'documents', label: 'Documents' },
 ];
 
@@ -103,10 +106,9 @@ export type TripOverviewScreenProps = {
 /**
  * Trip Overview. Layout follows docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
  * Each callback wires its control (Add Flight/Stay/Activity, Invite Traveller, and the Itinerary,
- * Budget, checklist and Documents cards); without one a control stays presentational. Never wired
- * here: more actions, the in-trip selector, the Travellers chevron, the weather chevron and the Plan B
- * arrow. The "Coming soon" treatment (QuickActionTile/EssentialCard `unavailable`) is kept for
- * whatever is still unbuilt at the end (user decision 2026-12-03).
+ * Budget, checklist and Documents cards, and the in-trip selector); without one a control stays
+ * presentational. "Coming soon": more actions, the Travellers card and selector entry, and the Plan B
+ * arrow (user decisions 2026-12-03/04). Weather has no source yet, so live trips show none.
  * The sample Switzerland hero uses a prototype-only crop from
  * the approved screenshot; other trips without an image continue to show the missing-image surface.
  */
@@ -137,14 +139,23 @@ export function TripOverviewScreen({
       header={
         <ScreenHeader
           left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="trip-overview-back" />}
-          right={<IconButton icon={Ellipsis} accessibilityLabel="More actions" />}
+          right={<IconButton icon={Ellipsis} accessibilityLabel="More actions" unavailable testID="more-actions" />}
         />
       }>
       <TitleBlock title="Trip Overview" subtitle={`Everything for your ${destination} trip`} />
 
       <TripHero destination={destination} heroImageSource={heroImageSource} dateRange={dateRange} durationLabel={durationLabel} status={status} />
 
-      <SegmentedFilter options={TRIP_SECTIONS} value="overview" accessibilityLabel="Trip sections" />
+      <SegmentedFilter
+        options={TRIP_SECTIONS}
+        value="overview"
+        onChange={
+          onOpenItinerary || onOpenBudget || onOpenDocuments
+            ? (key) => ({ overview: undefined, itinerary: onOpenItinerary, budget: onOpenBudget, travellers: undefined, documents: onOpenDocuments })[key]?.()
+            : undefined
+        }
+        accessibilityLabel="Trip sections"
+      />
 
       <View className="flex-row" style={{ gap: provisional.shortcutTile.gap }}>
         <QuickActionTile icon={Plane} label="Add Flight" testID="quick-action-flight" onPress={onAddActivity && (() => onAddActivity('flight'))} />
@@ -177,6 +188,7 @@ export function TripOverviewScreen({
             title="Travellers"
             value={`${essentials.travellers.memberCount} Members`}
             testID="essential-travellers"
+            unavailable
           />
           <EssentialCard
             icon={BookText}
@@ -196,7 +208,7 @@ export function TripOverviewScreen({
           icon={Sparkles}
           title={planB.title}
           body={planB.body}
-          trailing={<IconButton icon={ArrowRight} variant="dark" accessibilityLabel="Plan B details" />}
+          trailing={<IconButton icon={ArrowRight} variant="dark" accessibilityLabel="Plan B details" unavailable testID="plan-b-details" />}
         />
       ) : null}
     </Screen>
@@ -252,7 +264,6 @@ function TripHero({
 }
 
 /** Shown on controls whose feature isn't built yet (user decision 2026-12-03: dim + "Coming soon"). */
-const COMING_SOON = 'Coming soon';
 
 function QuickActionTile({
   icon,
@@ -292,7 +303,7 @@ function QuickActionTile({
     return (
       <View
         accessible
-        accessibilityLabel={`${label}, ${COMING_SOON.toLowerCase()}`}
+        accessibilityLabel={comingSoonLabel(label)}
         accessibilityState={{ disabled: true }}
         testID={testID}
         className={className}

@@ -2,6 +2,8 @@
 // Colour values are the approved Prava tokens used as one-off test inputs; F6 moves them into tokens.ts.
 // Prava is dark-theme only: no dark: variants. Each numbered block maps to a verification check.
 import { SymbolView } from 'expo-symbols';
+
+import { devOnly } from '@/lib/devOnly';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, {
@@ -14,7 +16,7 @@ import Animated, {
 // Icon colour is passed directly as a prop (approved token value), not via className.
 const ICON_IVORY = '#F3E6DB';
 
-export default function NativeWindSpike() {
+function NativeWindSpike() {
   const [presses, setPresses] = useState(0);
 
   // Reanimated 4: opacity pulses between 0.4 and 1.0 every 1.2 s.
@@ -80,3 +82,6 @@ export default function NativeWindSpike() {
     </ScrollView>
   );
 }
+
+// Development builds only: production builds redirect this URL to Home.
+export default devOnly(NativeWindSpike);

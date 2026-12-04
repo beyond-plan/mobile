@@ -30,6 +30,7 @@ import {
 import { formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
+import type { TripStatus } from '@/types/database';
 
 export type BudgetFilterKey = 'all' | 'active' | 'upcoming' | 'completed';
 
@@ -51,6 +52,8 @@ export type BudgetTrip = {
   dateRange: string;
   actualMinor: number;
   allocatedMinor: number;
+  /** Date-driven status, used by the filter. Without one a trip only shows under "All Trips". */
+  status?: TripStatus;
 };
 
 export type BudgetScreenProps = {
@@ -59,22 +62,23 @@ export type BudgetScreenProps = {
   totals: BudgetTotals;
   /** Filter options with display labels (counts come from the data source). */
   filters: readonly FilterOption<BudgetFilterKey>[];
-  /**
-   * Option shown as selected. The filter is PRESENTATIONAL until F7: there is no change handler and
-   * the trip list is not filtered, because no approved trip status model exists yet.
-   */
+  /** Option shown as selected. */
   selectedFilter: BudgetFilterKey;
-  /** Trips to list. Shown as supplied; status filtering is not implemented (F7). */
+  /** Makes the filter work: choosing an option lists only matching trips. Omit for display-only. */
+  onSelectFilter?: (key: BudgetFilterKey) => void;
+  /** Every trip; the screen lists the ones matching the selected filter. Totals cover all of them. */
   trips: readonly BudgetTrip[];
   insight: { title: string; body: string } | null;
   /** Each trip row opens that trip's budget and expenses. */
   onOpenTrip?: (tripId: string) => void;
+  /** "View All": opens the Trips tab, like Home's (user decision 2026-12-04). */
+  onViewAllTrips?: () => void;
 };
 
 /**
  * Budget. Layout follows docs/design/mobile/references/04-budget/approved-budget.png.
- * Wired: trip rows (when onOpenTrip is given). Presentational: the status filter (selection and list
- * filtering), notifications, View All and Budget Insight. Trip cards use an empty icon well (no
+ * Wired: the status filter, View All and trip rows (when their handlers are given). Coming soon:
+ * notifications. Presentational: Budget Insight. Trip cards use an empty icon well (no
  * approved destination images).
  */
 export function BudgetScreen({
@@ -86,12 +90,15 @@ export function BudgetScreen({
   trips,
   insight,
   onOpenTrip,
+  onViewAllTrips,
+  onSelectFilter,
 }: BudgetScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
+  const shown = selectedFilter === 'all' ? trips : trips.filter((t) => t.status === selectedFilter);
   return (
     <Screen
       testID="budget-screen"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" />} />}>
+      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}>
       <TitleBlock title="Budget" subtitle="Your travel finances, across all trips" />
 
       <TotalBudgetCard totals={totals} fmt={fmt} />
@@ -99,15 +106,20 @@ export function BudgetScreen({
       <SegmentedFilter
         options={filters}
         value={selectedFilter}
-        // No onChange: presentational until the F7 trip status model exists.
+        onChange={onSelectFilter}
         accessibilityLabel="Trip status filter"
       />
 
       <View style={{ gap: spacing.grid }}>
-        <SectionHeader title={`Your Trips (${trips.length})`} actionLabel="View All" />
-        {trips.map((t) => (
+        <SectionHeader title={`Your Trips (${shown.length})`} actionLabel="View All" onAction={onViewAllTrips} />
+        {shown.map((t) => (
           <BudgetTripCard key={t.id} trip={t} fmt={fmt} onOpen={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
         ))}
+        {shown.length === 0 && selectedFilter !== 'all' ? (
+          <AppText variant="label" tone="secondary" testID="budget-filter-empty">
+            No {selectedFilter} trips.
+          </AppText>
+        ) : null}
       </View>
 
       {insight ? (

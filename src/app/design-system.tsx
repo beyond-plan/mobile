@@ -46,6 +46,7 @@ import {
   TitleBlock,
   type TextVariant,
 } from '@/components/ui';
+import { devOnly } from '@/lib/devOnly';
 import { provisional } from '@/theme/provisional';
 import { colors, type ColorToken } from '@/theme/tokens';
 
@@ -90,7 +91,7 @@ function Section({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-export default function DesignSystemGallery() {
+function DesignSystemGallery() {
   const [tab, setTab] = useState<(typeof sampleTabs)[number]['key']>('home');
   const [filter, setFilter] = useState<(typeof sampleFilters)[number]['key']>('all');
   const [day, setDay] = useState(sampleDays[0].key);
@@ -242,3 +243,6 @@ export default function DesignSystemGallery() {
     </Screen>
   );
 }
+
+// Development builds only: production builds redirect this URL to Home.
+export default devOnly(DesignSystemGallery);

@@ -79,6 +79,14 @@ describe('Home (display-only)', () => {
     expect(onViewAllTrips).toHaveBeenCalledTimes(1);
   });
 
+  it('marks the Expenses shortcut and notifications as coming soon', async () => {
+    await renderScreen(<HomeScreen {...homeFixture} />);
+    expect(screen.getByTestId('shortcut-expenses-coming-soon')).toBeTruthy();
+    expect(screen.queryByText('Split & settle')).toBeNull();
+    expect(screen.getByTestId('shortcut-expenses').props.accessibilityState).toEqual({ disabled: true });
+    expect(screen.getByTestId('notifications').props.accessibilityLabel).toBe('Notifications, coming soon');
+  });
+
   it('opens the next trip’s documents from the Documents shortcut', async () => {
     const onOpenDocuments = jest.fn();
     await renderScreen(<HomeScreen {...homeFixture} onOpenDocuments={onOpenDocuments} />);
@@ -263,7 +271,42 @@ describe('Budget (display-only)', () => {
     expect(screen.getByText('Remaining')).toBeTruthy();
   });
 
-  it('has no wired controls: the status filter is presentational until F7', async () => {
+  it('filters the trip list by status, leaving the totals alone', async () => {
+    const trips = [
+      { ...budgetFixture.trips[0], status: 'active' as const },
+      { ...budgetFixture.trips[1], status: 'upcoming' as const },
+      { ...budgetFixture.trips[2], status: 'planning' as const },
+    ];
+    const onSelectFilter = jest.fn();
+    const view = (selectedFilter: 'all' | 'active' | 'completed') => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <BudgetScreen {...budgetFixture} trips={trips} selectedFilter={selectedFilter} onSelectFilter={onSelectFilter} />
+      </SafeAreaProvider>
+    );
+    const result = await render(view('all'));
+    expect(screen.getByText('Your Trips (3)')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('filter-active'));
+    expect(onSelectFilter).toHaveBeenCalledWith('active');
+
+    await result.rerender(view('active'));
+    expect(screen.getByText('Your Trips (1)')).toBeTruthy();
+    expect(screen.getByTestId(`budget-trip-${trips[0].id}`)).toBeTruthy();
+    expect(screen.queryByTestId(`budget-trip-${trips[1].id}`)).toBeNull();
+    expect(screen.getByText('₹4,40,000')).toBeTruthy();
+
+    await result.rerender(view('completed'));
+    expect(screen.getByText('Your Trips (0)')).toBeTruthy();
+    expect(screen.getByTestId('budget-filter-empty')).toBeTruthy();
+  });
+
+  it('opens the Trips tab from View All', async () => {
+    const onViewAllTrips = jest.fn();
+    await renderScreen(<BudgetScreen {...budgetFixture} onViewAllTrips={onViewAllTrips} />);
+    await fireEvent.press(screen.getByLabelText('View All'));
+    expect(onViewAllTrips).toHaveBeenCalledTimes(1);
+  });
+
+  it('is display-only without handlers', async () => {
     await renderScreen(<BudgetScreen {...budgetFixture} />);
     // Nothing is exposed as interactive: no buttons, and the filter has no tab/tablist roles.
     expect(screen.queryAllByRole('button')).toHaveLength(0);
@@ -316,7 +359,7 @@ describe('Trip Overview (display-only)', () => {
     expect(screen.getByTestId('plan-b-banner')).toBeTruthy();
   });
 
-  it('wires only the back control; the in-trip selector stays presentational', async () => {
+  it('wires only the back control when no other handlers are given; the section switcher stays presentational', async () => {
     const onBack = jest.fn();
     await renderScreen(<TripOverviewScreen {...fixture} onBack={onBack} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);
@@ -350,11 +393,31 @@ describe('Trip Overview (display-only)', () => {
     expect(onInvite).toHaveBeenCalledTimes(1);
   });
 
-  // Approved-but-unbuilt features must look unavailable, not active (user decision 2026-12-03).
-  it('shows no "Coming soon" controls now that every approved feature is built', async () => {
-    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} />);
-    expect(screen.queryAllByText('Coming soon')).toHaveLength(0);
+  // Unbuilt features must look unavailable, not active (user decisions 2026-12-03 and 2026-12-04).
+  it('marks Travellers and More actions as coming soon, and nothing that is built', async () => {
+    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onInvite={() => {}} />);
+    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
+    expect(screen.getByTestId('essential-travellers-coming-soon')).toBeTruthy();
     expect(screen.queryByTestId('quick-action-invite-coming-soon')).toBeNull();
+    expect(screen.getByTestId('more-actions').props.accessibilityLabel).toBe('More actions, coming soon');
+    expect(screen.getByTestId('more-actions').props.accessibilityState).toEqual({ disabled: true });
+  });
+
+  it('opens Itinerary, Budget and Documents from the section switcher; Travellers is unavailable', async () => {
+    const onOpenItinerary = jest.fn();
+    const onOpenBudget = jest.fn();
+    const onOpenDocuments = jest.fn();
+    await renderScreen(
+      <TripOverviewScreen {...fixture} onBack={() => {}} onOpenItinerary={onOpenItinerary} onOpenBudget={onOpenBudget} onOpenDocuments={onOpenDocuments} />,
+    );
+    await fireEvent.press(screen.getByTestId('filter-itinerary'));
+    await fireEvent.press(screen.getByTestId('filter-budget'));
+    await fireEvent.press(screen.getByTestId('filter-documents'));
+    await fireEvent.press(screen.getByTestId('filter-overview'));
+    await fireEvent.press(screen.getByTestId('filter-travellers'));
+    expect([onOpenItinerary, onOpenBudget, onOpenDocuments].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(screen.getByTestId('filter-travellers').props.accessibilityLabel).toBe('Travellers, coming soon');
+    expect(screen.getByTestId('filter-travellers').props.accessibilityState).toEqual({ disabled: true });
   });
 
   it('opens documents from the Documents card', async () => {

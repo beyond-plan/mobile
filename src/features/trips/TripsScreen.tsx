@@ -43,7 +43,7 @@ export function TripsScreen({ trips, errorMessage, onCreateTrip, onRetry, onJoin
   return (
     <Screen
       testID="trips-screen"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" />} />}
+      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}
       growContent={status === 'empty' || status === 'error'}>
       <TitleBlock title="Trips" />
 

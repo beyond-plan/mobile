@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
 import { assembleBudgetProps, fetchBudgetData } from '@/data/budget';
-import { BudgetScreen } from '@/features/budget/BudgetScreen';
+import { BudgetScreen, type BudgetFilterKey } from '@/features/budget/BudgetScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -12,10 +12,10 @@ import { useFocusLoad } from '@/lib/useFocusLoad';
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
 const LOCALE = 'en-IN';
 
-// The status filter stays presentational (no selection, no list filtering); only its counts are real.
 export default function BudgetRoute() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
+  const [filter, setFilter] = useState<BudgetFilterKey>('all');
 
   const load = useCallback(async () => {
     const data = await fetchBudgetData(getSupabaseClient(), userId!);
@@ -31,7 +31,10 @@ export default function BudgetRoute() {
   return (
     <BudgetScreen
       {...state.data}
+      selectedFilter={filter}
+      onSelectFilter={setFilter}
       onOpenTrip={(tripId) => router.push({ pathname: '/trips/[tripId]/budget', params: { tripId } }, { withAnchor: true })}
+      onViewAllTrips={() => router.navigate('/trips')}
     />
   );
 }

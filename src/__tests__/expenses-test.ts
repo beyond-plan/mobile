@@ -54,7 +54,7 @@ describe('validateExpenseInput', () => {
     expect(validateExpenseInput({ amount: '', description: ' ', spentOn: '' }, 'INR')).toEqual({
       amount: 'Enter an amount.',
       description: 'Enter what it was for.',
-      spentOn: 'Enter a date.',
+      spentOn: 'Select a date.',
     });
     expect(validateExpenseInput({ ...INPUT, amount: '0' }, 'INR')?.amount).toBe('Enter an amount above 0, e.g. 1500.');
     expect(validateExpenseInput({ ...INPUT, amount: '-20' }, 'INR')?.amount).toBe('Enter an amount above 0, e.g. 1500.');

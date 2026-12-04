@@ -33,12 +33,13 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Invite Traveller (Trip Overview quick action) | `UserRoundPlus` (added for Trip Overview; not in the original handoff conversation — flag for confirmation) |
 | Weather summary (Trip Overview) | `CloudSun` (added for Trip Overview; no weather icon was specified in the original handoff — flag for confirmation) |
 | Destination field (Create Trip) | `MapPin` (reused from Trip Overview's Add Activity mapping above) |
-| Date fields (Create Trip) | `Calendar` (reused, see "Compact trip calendar" above) |
+| Date fields (all forms) | `Calendar` (reused, see "Compact trip calendar" above) |
+| Calendar previous month | `ChevronLeft` (added for the date picker, user decision 2026-12-04); next month reuses `ChevronRight` |
 | Currency selector chevron (Create Trip) | `ChevronDown` (added for the approved Create Trip mockup, 2026-11-28; not in the original handoff conversation — flag for confirmation) |
 | Flight activity (Itinerary) | `Plane` (activity kind `flight`, user decision 2026-12-03; reuses the Plan a Trip / Add Flight icon) |
 | General activity (Itinerary) | `MapPin` (activity kind `activity`, user decision 2026-12-03; reuses the Add Activity icon) |
 | Stay activity (Itinerary) | `BedDouble` (activity kind `hotel`, labelled "Stay" in the activity form) |
-| Activity type picker chevron, date field (Activity form) | `ChevronDown`, `Calendar` (reused from Create Trip) |
+| Activity type picker chevron (Activity form) | `ChevronDown` (reused from Create Trip) |
 | Checklist item, to do | `Circle` (added for the checklist, user decision 2026-12-03) |
 | Checklist item, done | `CircleCheck` (added for the checklist, user decision 2026-12-03) |
 

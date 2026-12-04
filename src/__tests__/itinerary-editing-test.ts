@@ -31,7 +31,7 @@ describe('validateActivityInput', () => {
   it('requires a title, a date and a time', () => {
     expect(validateActivityInput({ ...INPUT, title: ' ', date: '', time: '' }, TRIP, 'en-IN')).toEqual({
       title: 'Enter a title.',
-      date: 'Enter a date.',
+      date: 'Select a date.',
       time: 'Enter a time.',
     });
   });

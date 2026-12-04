@@ -1,9 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { DESTINATIONS } from '@/data/destinations';
+import { isValidCalendarDate } from '@/lib/calendar';
 import { formatDateRange } from '@/lib/dateFormat';
 import { currencyExponent } from '@/lib/money';
 import type { Database } from '@/types/database';
+
+export { isValidCalendarDate };
 
 type TripRow = Database['public']['Tables']['trips']['Row'];
 
@@ -45,15 +48,6 @@ export type CreateTripFieldErrors = {
   budgetAmount?: string;
 };
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** True for a real calendar date written as YYYY-MM-DD (rejects e.g. 2026-02-30). */
-export function isValidCalendarDate(iso: string): boolean {
-  if (!ISO_DATE.test(iso)) return false;
-  const d = new Date(`${iso}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso;
-}
-
 /** Pure, no network. Field-level errors only for what's actually wrong; valid fields are omitted. */
 export function validateCreateTripInput(input: CreateTripInput): CreateTripFieldErrors | null {
   const errors: CreateTripFieldErrors = {};
@@ -69,12 +63,12 @@ export function validateCreateTripInput(input: CreateTripInput): CreateTripField
   // own comment on why the schema itself stays nullable regardless, because of the existing Paris
   // trip). A blank field is now its own error, distinct from an invalid one.
   if (!input.startDate.trim()) {
-    errors.startDate = 'Enter a start date.';
+    errors.startDate = 'Select a start date.';
   } else if (!isValidCalendarDate(input.startDate)) {
     errors.startDate = 'Enter a valid date (YYYY-MM-DD).';
   }
   if (!input.endDate.trim()) {
-    errors.endDate = 'Enter an end date.';
+    errors.endDate = 'Select an end date.';
   } else if (!isValidCalendarDate(input.endDate)) {
     errors.endDate = 'Enter a valid date (YYYY-MM-DD).';
   }

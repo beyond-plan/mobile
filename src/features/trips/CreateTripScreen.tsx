@@ -5,7 +5,9 @@ import {
   AnnouncedText,
   AppText,
   Button,
+  CalendarMonth,
   Card,
+  DateInput,
   Divider,
   Icon,
   IconButton,
@@ -15,7 +17,7 @@ import {
   TextField,
   TitleBlock,
 } from '@/components/ui';
-import { ArrowLeft, ArrowRight, Calendar, ChevronDown, MapPin } from '@/components/ui/icons';
+import { ArrowLeft, ArrowRight, ChevronDown, MapPin } from '@/components/ui/icons';
 import { CURRENCY_OPTIONS } from '@/data/currencies';
 import { searchDestinations } from '@/data/destinations';
 import type { CreateTripFieldErrors } from '@/data/trips';
@@ -31,7 +33,7 @@ export type CreateTripScreenProps = {
   onSelectDestination: (name: string) => void;
   /** Re-opens search (clears the confirmed selection). */
   onChangeDestination: () => void;
-  /** Free-text, expected 'YYYY-MM-DD'; required (product decision reversed 2026-11-29) — see
+  /** 'YYYY-MM-DD' from the calendar, or ''; required (product decision reversed 2026-11-29) — see
    * src/data/trips.ts's CreateTripInput for why the underlying schema column stays nullable anyway. */
   startDate: string;
   onStartDateChange: (value: string) => void;
@@ -96,6 +98,16 @@ export function CreateTripScreen({
   onDeleteTrip,
 }: CreateTripScreenProps) {
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [openDate, setOpenDate] = useState<'start' | 'end' | null>(null);
+  const toggleDate = (field: 'start' | 'end') => () => setOpenDate((open) => (open === field ? null : field));
+
+  function pickStartDate(date: string) {
+    onStartDateChange(date);
+    // An end date before the new start can't stand; ask for it next, as when it was never set.
+    const endStillValid = endDate !== '' && endDate >= date;
+    if (!endStillValid && endDate !== '') onEndDateChange('');
+    setOpenDate(endStillValid ? null : 'end');
+  }
   const results = destinationConfirmed ? [] : searchDestinations(destinationQuery);
   const selectedCurrency = CURRENCY_OPTIONS.find((c) => c.key === currency) ?? CURRENCY_OPTIONS[0];
 
@@ -172,41 +184,44 @@ export function CreateTripScreen({
         </View>
       )}
 
-      <View className="flex-row" style={{ gap: spacing.grid }}>
-        <View className="flex-1">
-          <TextField
-            label="Start date"
-            labelVariant="labelEmphasis"
-            labelTone="white"
-            icon={Calendar}
-            placeholder="Select date"
-            value={startDate}
-            onChangeText={onStartDateChange}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="numbers-and-punctuation"
-            editable={!submitting}
-            error={fieldErrors?.startDate}
-            testID="create-trip-start-date"
-          />
+      <View style={{ gap: spacing.grid }}>
+        <View className="flex-row" style={{ gap: spacing.grid }}>
+          <View className="flex-1">
+            <DateInput
+              label="Start date"
+              value={startDate}
+              open={openDate === 'start'}
+              onToggle={submitting ? undefined : toggleDate('start')}
+              error={fieldErrors?.startDate}
+              testID="create-trip-start-date"
+            />
+          </View>
+          <View className="flex-1">
+            <DateInput
+              label="End date"
+              value={endDate}
+              open={openDate === 'end'}
+              onToggle={submitting ? undefined : toggleDate('end')}
+              error={fieldErrors?.endDate}
+              testID="create-trip-end-date"
+            />
+          </View>
         </View>
-        <View className="flex-1">
-          <TextField
-            label="End date"
-            labelVariant="labelEmphasis"
-            labelTone="white"
-            icon={Calendar}
-            placeholder="Select date"
+        {openDate === 'start' && !submitting ? (
+          <CalendarMonth key="start" value={startDate} onSelect={pickStartDate} testID="create-trip-start-calendar" />
+        ) : null}
+        {openDate === 'end' && !submitting ? (
+          <CalendarMonth
+            key="end"
             value={endDate}
-            onChangeText={onEndDateChange}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="numbers-and-punctuation"
-            editable={!submitting}
-            error={fieldErrors?.endDate}
-            testID="create-trip-end-date"
+            min={startDate || null}
+            onSelect={(date) => {
+              onEndDateChange(date);
+              setOpenDate(null);
+            }}
+            testID="create-trip-end-calendar"
           />
-        </View>
+        ) : null}
       </View>
 
       <View>

@@ -61,3 +61,25 @@ export function formatTimeOfDay(time: string, locale: string): string {
   const d = new Date(Date.UTC(2000, 0, 1, Number(hours), Number(minutes)));
   return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(d);
 }
+
+/** e.g. "Jun 10, 2026", for a date field, where the year matters. */
+export function formatDateWithYear(dateISO: string, locale: string): string {
+  const date = parseDateOnly(dateISO);
+  return `${formatMonthDay(date, locale)}, ${date.getUTCFullYear()}`;
+}
+
+/** e.g. "June 2026", the calendar's heading, from 'YYYY-MM'. */
+export function formatMonthTitle(month: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(parseDateOnly(`${month}-01`));
+}
+
+/** e.g. "Wednesday, 10 June 2026", how a calendar day is read aloud. */
+export function formatSpokenDate(dateISO: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(parseDateOnly(dateISO));
+}

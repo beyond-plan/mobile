@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
-import { ArrowLeft, ArrowRight, Calendar } from '@/components/ui/icons';
+import { AnnouncedText, AppText, Button, CalendarMonth, DateInput, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { ArrowLeft, ArrowRight } from '@/components/ui/icons';
 import type { ExpenseFieldErrors } from '@/data/expenses';
 import { spacing } from '@/theme/tokens';
 
@@ -49,6 +49,7 @@ export function ExpenseFormScreen({
   deleting = false,
 }: ExpenseFormScreenProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
   const busy = submitting || deleting;
   const viewOnly = mode === 'view';
 
@@ -110,21 +111,26 @@ export function ExpenseFormScreen({
         testID="expense-form-description"
       />
 
-      <TextField
-        label="Date"
-        labelVariant="labelEmphasis"
-        labelTone="white"
-        icon={Calendar}
-        placeholder="YYYY-MM-DD"
-        value={spentOn}
-        onChangeText={onSpentOnChange}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="numbers-and-punctuation"
-        editable={!busy && !viewOnly}
-        error={fieldErrors?.spentOn}
-        testID="expense-form-date"
-      />
+      <View style={{ gap: spacing.grid }}>
+        <DateInput
+          label="Date"
+          value={spentOn}
+          open={dateOpen}
+          onToggle={busy || viewOnly ? undefined : () => setDateOpen((open) => !open)}
+          error={fieldErrors?.spentOn}
+          testID="expense-form-date"
+        />
+        {dateOpen && !busy && !viewOnly ? (
+          <CalendarMonth
+            value={spentOn}
+            onSelect={(day) => {
+              onSpentOnChange(day);
+              setDateOpen(false);
+            }}
+            testID="expense-form-calendar"
+          />
+        ) : null}
+      </View>
 
       {onDelete ? (
         confirmingDelete ? (

@@ -98,17 +98,17 @@ describe('validateCreateTripInput', () => {
   // allows null (an existing trip, Paris, already relies on that — see CreateTripInput's comment),
   // but the Create Trip form itself must not let a new trip through without both dates.
   it('requires a start date', () => {
-    expect(validateCreateTripInput(baseInput({ startDate: '' }))?.startDate).toBe('Enter a start date.');
+    expect(validateCreateTripInput(baseInput({ startDate: '' }))?.startDate).toBe('Select a start date.');
   });
 
   it('requires an end date', () => {
-    expect(validateCreateTripInput(baseInput({ endDate: '' }))?.endDate).toBe('Enter an end date.');
+    expect(validateCreateTripInput(baseInput({ endDate: '' }))?.endDate).toBe('Select an end date.');
   });
 
   it('requires both when both are blank', () => {
     const result = validateCreateTripInput(baseInput({ startDate: '', endDate: '' }));
-    expect(result?.startDate).toBe('Enter a start date.');
-    expect(result?.endDate).toBe('Enter an end date.');
+    expect(result?.startDate).toBe('Select a start date.');
+    expect(result?.endDate).toBe('Select an end date.');
   });
 
   it('accepts both valid dates in order', () => {

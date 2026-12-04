@@ -73,7 +73,7 @@ export function validateExpenseInput(input: ExpenseInput, currency: string): Exp
   if (!input.amount.trim()) errors.amount = 'Enter an amount.';
   else if (amount === null || amount <= 0) errors.amount = 'Enter an amount above 0, e.g. 1500.';
   if (!input.description.trim()) errors.description = 'Enter what it was for.';
-  if (!input.spentOn.trim()) errors.spentOn = 'Enter a date.';
+  if (!input.spentOn.trim()) errors.spentOn = 'Select a date.';
   else if (!isValidCalendarDate(input.spentOn.trim())) errors.spentOn = 'Enter a valid date (YYYY-MM-DD).';
   return Object.keys(errors).length > 0 ? errors : null;
 }

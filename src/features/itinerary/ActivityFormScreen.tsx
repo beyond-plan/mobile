@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
-import { ArrowLeft, ArrowRight, Calendar, ChevronDown } from '@/components/ui/icons';
+import { AnnouncedText, AppText, Button, CalendarMonth, Card, DateInput, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { ArrowLeft, ArrowRight, ChevronDown } from '@/components/ui/icons';
 import { ACTIVITY_KIND_OPTIONS, type ActivityFieldErrors } from '@/data/itinerary';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -14,6 +14,9 @@ export type ActivityFormScreenProps = {
   destination: string;
   /** e.g. "Jun 10 – Jun 20", shown under the date field. */
   tripDateRange: string;
+  /** The trip's first and last day: only days between them can be picked. Null if the trip has none. */
+  tripStartDate?: string | null;
+  tripEndDate?: string | null;
   kind: ActivityKind;
   onKindChange: (kind: ActivityKind) => void;
   title: string;
@@ -46,6 +49,8 @@ export function ActivityFormScreen({
   mode,
   destination,
   tripDateRange,
+  tripStartDate,
+  tripEndDate,
   kind,
   onKindChange,
   title,
@@ -65,6 +70,7 @@ export function ActivityFormScreen({
   deleting = false,
 }: ActivityFormScreenProps) {
   const [kindOpen, setKindOpen] = useState(false);
+  const [dateOpen, setDateOpen] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const busy = submitting || deleting;
   const selectedKind = ACTIVITY_KIND_OPTIONS.find((o) => o.key === kind) ?? ACTIVITY_KIND_OPTIONS[0];
@@ -160,18 +166,11 @@ export function ActivityFormScreen({
 
       <View className="flex-row" style={{ gap: spacing.grid }}>
         <View className="flex-1">
-          <TextField
+          <DateInput
             label="Date"
-            labelVariant="labelEmphasis"
-            labelTone="white"
-            icon={Calendar}
-            placeholder="YYYY-MM-DD"
             value={date}
-            onChangeText={onDateChange}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="numbers-and-punctuation"
-            editable={!busy}
+            open={dateOpen}
+            onToggle={busy ? undefined : () => setDateOpen((open) => !open)}
             error={fieldErrors?.date}
             testID="activity-form-date"
           />
@@ -193,6 +192,18 @@ export function ActivityFormScreen({
           />
         </View>
       </View>
+      {dateOpen && !busy ? (
+        <CalendarMonth
+          value={date}
+          min={tripStartDate}
+          max={tripEndDate}
+          onSelect={(day) => {
+            onDateChange(day);
+            setDateOpen(false);
+          }}
+          testID="activity-form-calendar"
+        />
+      ) : null}
       <AppText variant="caption" tone="secondary" testID="activity-form-date-hint">
         Trip dates: {tripDateRange}. Times are 24-hour.
       </AppText>

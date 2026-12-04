@@ -146,7 +146,7 @@ export function validateActivityInput(input: ActivityInput, trip: ActivityTrip, 
   if (!trip.startDate || !trip.endDate) {
     errors.date = 'This trip needs dates before you can plan its days.';
   } else if (!date) {
-    errors.date = 'Enter a date.';
+    errors.date = 'Select a date.';
   } else if (!isValidCalendarDate(date)) {
     errors.date = 'Enter a valid date (YYYY-MM-DD).';
   } else if (date < trip.startDate || date > trip.endDate) {

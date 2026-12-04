@@ -32,7 +32,7 @@ import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen'
 import { CreateTripScreen, type CreateTripScreenProps } from '@/features/trips/CreateTripScreen';
 import { DeleteTripScreen } from '@/features/trips/DeleteTripScreen';
 import { TripsScreen } from '@/features/trips/TripsScreen';
-import { AnnouncedText } from '@/components/ui';
+import { AnnouncedText, CalendarMonth, DateInput } from '@/components/ui';
 import { auditAccessibility } from '@/test-support/a11yAudit';
 
 const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -108,6 +108,7 @@ const screens: [string, () => ReactElement][] = [
   ['Trips: list', () => <TripsScreen trips={[{ id: 't1', destination: 'Paris', dateRange: 'Jun 1 – Jun 5' }, { id: 't2', destination: 'Dubai', dateRange: 'Jul 1 – Jul 5' }]} errorMessage={null} onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
   ['Trips: empty', () => <TripsScreen trips={[]} errorMessage={null} onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
   ['Trips: error', () => <TripsScreen trips={null} errorMessage="Couldn't load." onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
+  ['Date picker', () => <><DateInput label="Date" value="2026-06-10" open onToggle={fn()} error="Select a date." testID="d" /><CalendarMonth value="2026-06-10" min="2026-06-08" max="2026-07-20" onSelect={fn()} testID="c" /></>],
   ['Edit trip', () => <CreateTripScreen {...createTrip({ title: 'Edit trip', submitLabel: 'Save changes', destinationQuery: 'Dubai', destinationConfirmed: true, currencyLockedMessage: 'Locked.', onDeleteTrip: fn() })} />],
   ['Delete trip', () => <DeleteTripScreen destination="Dubai" otherTravellerCount={2} deleting={false} errorMessage="Couldn't delete." onDelete={fn()} onBack={fn()} />],
   ['Create trip', () => <CreateTripScreen {...createTrip()} />],

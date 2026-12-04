@@ -141,6 +141,8 @@ function ActivityForm({
       mode={existing ? 'edit' : 'add'}
       destination={trip.destination}
       tripDateRange={formatDateRange(trip.startDate, trip.endDate, LOCALE)}
+      tripStartDate={trip.startDate}
+      tripEndDate={trip.endDate}
       kind={input.kind}
       onKindChange={(kind) => set({ kind })}
       title={input.title}

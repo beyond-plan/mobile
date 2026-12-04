@@ -53,7 +53,8 @@
     "lint": "expo lint",
     "test": "jest",
     "test:watch": "jest --watch",
-    "site:preview": "node scripts/build-site.mjs --draft --out site-preview"
+    "site:preview": "node scripts/build-site.mjs --draft --out site-preview",
+    "eas-build-pre-install": "node scripts/check-build-env.mjs"
   },
   "jest": {
     "preset": "jest-expo",

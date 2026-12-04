@@ -46,7 +46,7 @@ Anything that is neither an explicit prior decision nor an observable fact about
 | Provider-independent profile bootstrap (`private.handle_new_user` trigger) | Implemented; applied to the live **development** project; end-to-end trigger firing never exercised (no account has been created) |
 | Destination photography for the Switzerland and Dubai sample trips (Home Next Trip card + "Your Trips" row thumbnails), with a dark fallback for any destination without a mapped photo | Implemented — see §4 for the exact boundary |
 | Apple sign-in | Explicitly deferred — chat decision, not Phase 1 |
-| EAS builds | Explicitly excluded from this work — local Expo dev-client builds only |
+| EAS builds | **Approved 2026-12-04** (reverses the earlier exclusion): configured for builds, none run yet; see `docs/product/native-builds.md` |
 
 ## 3. Out of scope for Phase 1 (decided)
 
@@ -54,7 +54,6 @@ Anything that is neither an explicit prior decision nor an observable fact about
 - **Apple sign-in** — explicitly deferred to "a later step" (chat decision).
 - **Gmail/broader Google API access** — explicitly excluded; Google scopes are limited to `openid`, `email`, `profile`.
 - **A global/worldwide destination-image system or an image-provider API.** Explicitly rejected twice in chat. What exists is a two-entry fixed map (Switzerland, Dubai) tied to today's sample data — see §4. Do not read the current image code as a step toward a general image system; that would require a new decision.
-- **EAS cloud builds** — explicitly excluded; only local Expo dev-client builds are in scope for native testing.
 
 Note: an earlier chat decision during the auth work said "keep trip-membership bootstrap out of scope for now." That was scoped to *that task* (don't let the auth migration also try to solve trip creation), not a decision that trip creation is out of Phase 1 entirely — the user has since approved it (§3a).
 

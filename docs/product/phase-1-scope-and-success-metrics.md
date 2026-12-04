@@ -46,6 +46,7 @@ Anything that is neither an explicit prior decision nor an observable fact about
 | Provider-independent profile bootstrap (`private.handle_new_user` trigger) | Implemented; applied to the live **development** project; end-to-end trigger firing never exercised (no account has been created) |
 | Destination photography for the Switzerland and Dubai sample trips (Home Next Trip card + "Your Trips" row thumbnails), with a dark fallback for any destination without a mapped photo | Implemented — see §4 for the exact boundary |
 | Apple sign-in | Explicitly deferred — chat decision, not Phase 1 |
+| Launch order | **Android first** (user decision 2026-12-04); iOS later, which will need Apple sign-in or no Google sign-in on iOS (App Review 4.8) |
 | EAS builds | **Approved 2026-12-04** (reverses the earlier exclusion): configured for builds, none run yet; see `docs/product/native-builds.md` |
 
 ## 3. Out of scope for Phase 1 (decided)

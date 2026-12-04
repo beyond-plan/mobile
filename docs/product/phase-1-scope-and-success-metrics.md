@@ -57,6 +57,13 @@ Anything that is neither an explicit prior decision nor an observable fact about
 - The currency is **locked once the trip has expenses** (amounts are never converted).
 - Delete is two taps: "Delete trip" on Edit trip, then a confirm screen listing what is removed. It removes the trip and its files for everyone on it.
 
+### Travellers (user decisions 2026-12-04)
+
+- Everyone on a trip sees the others' **display name** only, who owns it, and when they joined. No email addresses.
+- The owner can remove anyone else; this also **turns off the invite link**.
+- Anyone else can leave. The **owner can leave only by handing the trip** to another traveller in the same step.
+- Expenses and documents added by someone who left or was removed **stay on the trip**.
+
 ## 3. Out of scope for Phase 1 (decided)
 
 - **Explore tab** — present in the original design references but explicitly deferred (`docs/design/mobile/README.md`).

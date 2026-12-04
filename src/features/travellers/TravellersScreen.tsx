@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { ArrowLeft } from '@/components/ui/icons';
+import type { Traveller } from '@/data/travellers';
+import { spacing } from '@/theme/tokens';
+
+export type TravellersScreenProps = {
+  destination: string;
+  /** Owner first, then in the order they joined. */
+  travellers: readonly Traveller[];
+  /** True while someone is being removed, or while leaving. */
+  working: boolean;
+  errorMessage: string | null;
+  onInvite: () => void;
+  onRemove: (traveller: Traveller) => void;
+  /** The owner passes who takes over the trip. */
+  onLeave: (newOwnerId?: string) => void;
+  onBack: () => void;
+};
+
+/**
+ * Who is on a trip. No approved design exists; Create Trip style. The owner can remove others, and
+ * can leave only after choosing a new owner; anyone else can simply leave (user decisions
+ * 2026-12-04). Removing and leaving each ask for a second tap inline, as deleting an activity does.
+ */
+export function TravellersScreen({ destination, travellers, working, errorMessage, onInvite, onRemove, onLeave, onBack }: TravellersScreenProps) {
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const [newOwnerId, setNewOwnerId] = useState<string | null>(null);
+
+  const iAmOwner = travellers.some((t) => t.isMe && t.isOwner);
+  const others = travellers.filter((t) => !t.isMe);
+  const newOwner = others.find((t) => t.id === newOwnerId);
+  const count = travellers.length;
+
+  const closeLeave = () => {
+    setLeaving(false);
+    setNewOwnerId(null);
+  };
+
+  return (
+    <Screen
+      testID="travellers-screen"
+      header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={working ? undefined : onBack} testID="travellers-back" />} />}>
+      <TitleBlock title="Travellers" subtitle={`${count} ${count === 1 ? 'person' : 'people'} on your ${destination} trip.`} />
+
+      {errorMessage ? (
+        <AnnouncedText variant="caption" tone="white" testID="travellers-error">
+          {errorMessage}
+        </AnnouncedText>
+      ) : null}
+
+      <View style={{ gap: spacing.grid }}>
+        {travellers.map((t) => (
+          <Card key={t.id} surface="dark" testID={`traveller-${t.id}`}>
+            <View style={{ gap: spacing.grid }}>
+              <View>
+                <AppText variant="cardHeading">
+                  {t.name}
+                  {t.isMe ? ' (you)' : ''}
+                </AppText>
+                <AppText variant="caption" tone="secondary">
+                  {t.isOwner ? 'Owner' : `Joined ${t.joinedLabel}`}
+                </AppText>
+              </View>
+              {iAmOwner && !t.isMe ? (
+                removingId === t.id ? (
+                  <View style={{ gap: spacing.grid }}>
+                    <AppText variant="label">
+                      Remove {t.name}? They lose access to this trip, and the invite link is turned off. What they added stays.
+                    </AppText>
+                    <Button label={`Remove ${t.name}`} onPress={() => onRemove(t)} loading={working} testID={`traveller-remove-confirm-${t.id}`} />
+                    <Button label="Cancel" variant="dark" onPress={() => setRemovingId(null)} disabled={working} testID={`traveller-remove-cancel-${t.id}`} />
+                  </View>
+                ) : (
+                  <AppText
+                    variant="label"
+                    tone="secondary"
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${t.name}`}
+                    onPress={
+                      working
+                        ? undefined
+                        : () => {
+                            closeLeave();
+                            setRemovingId(t.id);
+                          }
+                    }
+                    testID={`traveller-remove-${t.id}`}>
+                    Remove
+                  </AppText>
+                )
+              ) : null}
+            </View>
+          </Card>
+        ))}
+      </View>
+
+      <Button label="Invite traveller" onPress={onInvite} disabled={working} testID="travellers-invite" />
+
+      {iAmOwner && others.length === 0 ? (
+        <AppText variant="caption" tone="secondary" testID="travellers-only-owner">
+          You&apos;re the only one on this trip. To remove it, open Edit trip and choose Delete trip.
+        </AppText>
+      ) : !leaving ? (
+        <Button
+          label="Leave trip"
+          variant="dark"
+          onPress={() => {
+            setRemovingId(null);
+            setLeaving(true);
+          }}
+          disabled={working}
+          testID="travellers-leave"
+        />
+      ) : (
+        <View style={{ gap: spacing.grid }} testID="travellers-leave-panel">
+          {iAmOwner ? (
+            <>
+              <AppText variant="labelEmphasis">Choose the new owner</AppText>
+              {others.map((t) => (
+                <Button
+                  key={t.id}
+                  label={t.name}
+                  accessibilityLabel={t.id === newOwnerId ? `${t.name}, chosen as new owner` : `Make ${t.name} the owner`}
+                  variant={t.id === newOwnerId ? 'ivory' : 'dark'}
+                  onPress={() => setNewOwnerId(t.id)}
+                  disabled={working}
+                  testID={`travellers-new-owner-${t.id}`}
+                />
+              ))}
+              <AppText variant="label">
+                {newOwner
+                  ? `${newOwner.name} becomes the owner and you lose access to this trip. What you added stays.`
+                  : 'You can leave once someone else owns the trip.'}
+              </AppText>
+              <Button
+                label="Hand over and leave"
+                onPress={() => onLeave(newOwner?.id)}
+                loading={working}
+                disabled={!newOwner}
+                testID="travellers-leave-confirm"
+              />
+            </>
+          ) : (
+            <>
+              <AppText variant="label">Leave this trip? You lose access to it. What you added stays.</AppText>
+              <Button label="Leave this trip" onPress={() => onLeave()} loading={working} testID="travellers-leave-confirm" />
+            </>
+          )}
+          <Button label="Stay on the trip" variant="dark" onPress={closeLeave} disabled={working} testID="travellers-leave-cancel" />
+        </View>
+      )}
+    </Screen>
+  );
+}

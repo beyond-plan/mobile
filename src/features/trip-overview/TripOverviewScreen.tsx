@@ -47,13 +47,12 @@ import { spacing } from '@/theme/tokens';
 type TripSectionKey = 'overview' | 'itinerary' | 'budget' | 'travellers' | 'documents';
 
 /** In-trip selector (Overview/Itinerary/Budget/Travellers/Documents): distinct from global bottom
- * navigation. Overview is this screen; Itinerary, Budget and Documents open their own screens (back
- * returns here); Travellers is "Coming soon" (user decision 2026-12-04). */
+ * navigation. Overview is this screen; the others open their own screens (back returns here). */
 const TRIP_SECTIONS: readonly FilterOption<TripSectionKey>[] = [
   { key: 'overview', label: 'Overview' },
   { key: 'itinerary', label: 'Itinerary' },
   { key: 'budget', label: 'Budget' },
-  { key: 'travellers', label: 'Travellers', unavailable: true }, // no member list yet
+  { key: 'travellers', label: 'Travellers' },
   { key: 'documents', label: 'Documents' },
 ];
 
@@ -99,6 +98,8 @@ export type TripOverviewScreenProps = {
   onOpenChecklist?: () => void;
   /** The Documents card. */
   onOpenDocuments?: () => void;
+  /** The Travellers card and section entry. */
+  onOpenTravellers?: () => void;
   /** Invite Traveller quick action. */
   onInvite?: () => void;
   /** The header's "…" button, which opens Edit trip. Passed for the trip's owner only. */
@@ -108,10 +109,9 @@ export type TripOverviewScreenProps = {
 /**
  * Trip Overview. Layout follows docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
  * Each callback wires its control (Add Flight/Stay/Activity, Invite Traveller, and the Itinerary,
- * Budget, checklist and Documents cards, and the in-trip selector); without one a control stays
+ * Budget, checklist, Travellers and Documents cards, and the in-trip selector); without one a control stays
  * presentational. The "…" button opens Edit trip for the owner.
- * "Coming soon": "…" for other travellers, the Travellers card and selector entry, and the Plan B
- * arrow (user decisions 2026-12-03/04). Weather has no source yet, so live trips show none.
+ * "Coming soon": "…" for other travellers and the Plan B arrow (user decisions 2026-12-03/04). Weather has no source yet, so live trips show none.
  * The sample Switzerland hero uses a prototype-only crop from
  * the approved screenshot; other trips without an image continue to show the missing-image surface.
  */
@@ -132,6 +132,7 @@ export function TripOverviewScreen({
   onOpenBudget,
   onOpenChecklist,
   onOpenDocuments,
+  onOpenTravellers,
   onInvite,
   onEditTrip,
 }: TripOverviewScreenProps) {
@@ -160,8 +161,8 @@ export function TripOverviewScreen({
         options={TRIP_SECTIONS}
         value="overview"
         onChange={
-          onOpenItinerary || onOpenBudget || onOpenDocuments
-            ? (key) => ({ overview: undefined, itinerary: onOpenItinerary, budget: onOpenBudget, travellers: undefined, documents: onOpenDocuments })[key]?.()
+          onOpenItinerary || onOpenBudget || onOpenTravellers || onOpenDocuments
+            ? (key) => ({ overview: undefined, itinerary: onOpenItinerary, budget: onOpenBudget, travellers: onOpenTravellers, documents: onOpenDocuments })[key]?.()
             : undefined
         }
         accessibilityLabel="Trip sections"
@@ -198,7 +199,7 @@ export function TripOverviewScreen({
             title="Travellers"
             value={`${essentials.travellers.memberCount} Members`}
             testID="essential-travellers"
-            unavailable
+            onPress={onOpenTravellers}
           />
           <EssentialCard
             icon={BookText}
@@ -336,36 +337,28 @@ function EssentialCard({
   value,
   testID,
   onPress,
-  unavailable = false,
 }: {
   icon: LucideIcon;
   title: string;
   value: string;
   testID?: string;
   onPress?: () => void;
-  unavailable?: boolean;
 }) {
   return (
     <Card
       surface="dark"
-      onPress={unavailable ? undefined : onPress}
-      accessibilityLabel={onPress && !unavailable ? `${title}: ${value}` : undefined}
+      onPress={onPress}
+      accessibilityLabel={onPress ? `${title}: ${value}` : undefined}
       className="flex-1"
-      style={{ padding: provisional.tripEssentials.padding, minHeight: 64, opacity: unavailable ? provisional.unavailableOpacity : 1 }}
+      style={{ padding: provisional.tripEssentials.padding, minHeight: 64 }}
       testID={testID}>
       <View className="flex-row items-center" style={{ gap: spacing.grid }}>
         <IconWell icon={icon} surface="onDark" size={provisional.tripEssentials.iconWellSize} iconSize={provisional.tripEssentials.iconSize} />
         <View className="flex-1" style={{ minWidth: 0 }}>
           <AppText variant="tripEssentialTitle" numberOfLines={1}>{title}</AppText>
           <AppText variant="tripEssentialValue" numberOfLines={2}>{value}</AppText>
-          {unavailable ? (
-            <AppText variant="caption" tone="secondary" numberOfLines={1} testID={testID ? `${testID}-coming-soon` : undefined}>
-              {COMING_SOON}
-            </AppText>
-          ) : null}
         </View>
-        {/* The chevron implies the card opens something, so it's dropped while there's nothing to open. */}
-        {unavailable ? null : <Icon icon={ChevronRight} size={provisional.tripEssentials.iconSize} />}
+        <Icon icon={ChevronRight} size={provisional.tripEssentials.iconSize} />
       </View>
     </Card>
   );

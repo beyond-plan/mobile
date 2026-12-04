@@ -61,8 +61,9 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'Who can see your trip data',
     paragraphs: [
-      'Everyone who is a member of a trip can see that trip\'s details, itinerary, expenses, checklist and documents. People join a trip only through an invite link that a member shares, so only share links with people you trust. An invite link works for 7 days, or until a member resets it.',
-      'Other members cannot see your email address or your other trips.',
+      'Everyone who is a member of a trip can see that trip\'s details, itinerary, expenses, checklist and documents. People join a trip only through an invite link that a member shares, so only share links with people you trust. An invite link works for 7 days, or until a member resets it or the trip\'s owner removes someone.',
+      'Members of a trip can see each other\'s display name. They cannot see your email address or your other trips.',
+      'The owner of a trip can remove other members, and you can leave a trip. The expenses and documents you added stay with the trip.',
     ],
   },
   {

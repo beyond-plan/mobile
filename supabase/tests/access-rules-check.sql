@@ -192,6 +192,25 @@ begin
     ('B', 'uploads outside any trip folder', 'insert into storage.objects (bucket_id, name, owner, owner_id) values (''trip-documents'', ''loose.pdf'', @b, ''#b'')', 'blocked'),
     ('B', 'records a doc in C''s trip folder', 'insert into public.documents (trip_id, title, storage_path, mime_type, size_bytes) values (@trip_a, ''x'', ''#trip_c/unrecorded.pdf'', ''application/pdf'', 1)', 'refused'),
 
+    -- Travellers (B is on A's trip, C is not)
+    ('anon', 'lists travellers',             'select count(*) from public.list_trip_travellers(@trip_a)', 'blocked'),
+    ('C', 'lists A''s travellers',           'select count(*) from public.list_trip_travellers(@trip_a)', 'n=0'),
+    ('B', 'lists travellers',                'select count(*) from public.list_trip_travellers(@trip_a)', 'n=2'),
+    ('anon', 'removes a traveller',          'select public.remove_trip_traveller(@trip_a, @b)', 'blocked'),
+    ('C', 'removes a traveller',             'select public.remove_trip_traveller(@trip_a, @b)', 'blocked'),
+    ('B', 'removes the owner',               'select public.remove_trip_traveller(@trip_a, @a)', 'blocked'),
+    ('B', 'removes self as if owner',        'select public.remove_trip_traveller(@trip_a, @b)', 'blocked'),
+    ('A', 'removes self (owner)',            'select public.remove_trip_traveller(@trip_a, @a)', 'blocked'),
+    ('anon', 'leaves a trip',                'select public.leave_trip(@trip_a)', 'blocked'),
+    ('C', 'leaves a trip C is not on',       'select public.leave_trip(@trip_a)', 'blocked'),
+    ('A', 'leaves without a new owner',      'select public.leave_trip(@trip_a)', 'blocked'),
+    ('A', 'hands the trip to an outsider',   'select public.leave_trip(@trip_a, @c)', 'blocked'),
+    ('B', 'takes over while leaving',        'select public.leave_trip(@trip_a, @b)', 'blocked'),
+    ('B', 'deletes a membership directly',   'delete from public.trip_members where trip_id = @trip_a and user_id = @a', 'blocked'),
+    ('A', 'removes a traveller',             'select count(*) from (select public.remove_trip_traveller(@trip_a, @b)) s', 'n=1'),
+    ('B', 'leaves the trip',                 'select count(*) from (select public.leave_trip(@trip_a)) s', 'n=1'),
+    ('A', 'hands over and leaves',           'select count(*) from (select public.leave_trip(@trip_a, @b)) s', 'n=1'),
+
     -- Owner A overreaching
     ('A', 'gives the trip to C',             'update public.trips set owner_id = @c where id = @trip_a', 'blocked'),
     ('A', 'edits B''s expense',              'update public.expenses set amount_minor = 1 where id = @exp_ab', 'blocked'),
@@ -276,6 +295,49 @@ begin
   verdict := case when err is null and n = 2 then 'PASS' else 'FAIL' end;
   if verdict <> 'PASS' then failed := failed + 1; end if;
   report := report || E'\n' || verdict || ' | C    | after joining, reads the trip expenses   | expect n=2 | got ' || coalesce(err, 'rows=' || n);
+
+  ---------------------------------------------------------------- what removing and leaving change
+  -- A removes B: B is gone, the invite link is off, and B's expense stays.
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.remove_trip_traveller(trip_a, b);
+    perform set_config('role', me, true);
+    err := concat_ws(', ',
+      case when exists (select 1 from public.trip_members where trip_id = trip_a and user_id = b) then 'B still on the trip' end,
+      case when exists (select 1 from public.trip_invites where trip_id = trip_a) then 'invite link still on' end,
+      case when not exists (select 1 from public.expenses where id = exp_ab) then 'B''s expense gone' end);
+    raise exception using errcode = 'PT001';
+  exception
+    when sqlstate 'PT001' then null;
+    when others then err := sqlstate || ' ' || sqlerrm;
+  end;
+  perform set_config('role', me, true);
+  total := total + 1;
+  verdict := case when err = '' then 'PASS' else 'FAIL' end;
+  if verdict <> 'PASS' then failed := failed + 1; end if;
+  report := report || E'\n' || verdict || ' | A    | removing B: link off, items stay         | got ' || coalesce(nullif(err, ''), 'ok');
+
+  -- A hands over to B and leaves.
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.leave_trip(trip_a, b);
+    perform set_config('role', me, true);
+    err := concat_ws(', ',
+      case when (select owner_id from public.trips where id = trip_a) is distinct from b then 'B is not the owner' end,
+      case when (select role from public.trip_members where trip_id = trip_a and user_id = b) is distinct from 'owner' then 'B''s role not updated' end,
+      case when exists (select 1 from public.trip_members where trip_id = trip_a and user_id = a) then 'A still on the trip' end);
+    raise exception using errcode = 'PT001';
+  exception
+    when sqlstate 'PT001' then null;
+    when others then err := sqlstate || ' ' || sqlerrm;
+  end;
+  perform set_config('role', me, true);
+  total := total + 1;
+  verdict := case when err = '' then 'PASS' else 'FAIL' end;
+  if verdict <> 'PASS' then failed := failed + 1; end if;
+  report := report || E'\n' || verdict || ' | A    | hand over: B owns it, A is gone          | got ' || coalesce(nullif(err, ''), 'ok');
 
   ---------------------------------------------------------------- account deletion
   -- A deletes their account: trip_a (B joined) passes to B; trip_x (nobody else) is deleted;

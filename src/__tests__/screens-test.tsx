@@ -394,30 +394,30 @@ describe('Trip Overview (display-only)', () => {
   });
 
   // Unbuilt features must look unavailable, not active (user decisions 2026-12-03 and 2026-12-04).
-  it('marks Travellers and More actions as coming soon, and nothing that is built', async () => {
+  it('marks More actions as coming soon for non-owners, and nothing that is built', async () => {
     await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onInvite={() => {}} />);
-    expect(screen.getAllByText('Coming soon')).toHaveLength(1);
-    expect(screen.getByTestId('essential-travellers-coming-soon')).toBeTruthy();
+    expect(screen.queryByText('Coming soon')).toBeNull();
     expect(screen.queryByTestId('quick-action-invite-coming-soon')).toBeNull();
     expect(screen.getByTestId('more-actions').props.accessibilityLabel).toBe('More actions, coming soon');
     expect(screen.getByTestId('more-actions').props.accessibilityState).toEqual({ disabled: true });
   });
 
-  it('opens Itinerary, Budget and Documents from the section switcher; Travellers is unavailable', async () => {
+  it('opens Itinerary, Budget, Travellers and Documents from the section switcher', async () => {
     const onOpenItinerary = jest.fn();
     const onOpenBudget = jest.fn();
     const onOpenDocuments = jest.fn();
+    const onOpenTravellers = jest.fn();
     await renderScreen(
-      <TripOverviewScreen {...fixture} onBack={() => {}} onOpenItinerary={onOpenItinerary} onOpenBudget={onOpenBudget} onOpenDocuments={onOpenDocuments} />,
+      <TripOverviewScreen {...fixture} onBack={() => {}} onOpenItinerary={onOpenItinerary} onOpenBudget={onOpenBudget} onOpenDocuments={onOpenDocuments} onOpenTravellers={onOpenTravellers} />,
     );
     await fireEvent.press(screen.getByTestId('filter-itinerary'));
     await fireEvent.press(screen.getByTestId('filter-budget'));
     await fireEvent.press(screen.getByTestId('filter-documents'));
     await fireEvent.press(screen.getByTestId('filter-overview'));
     await fireEvent.press(screen.getByTestId('filter-travellers'));
+    await fireEvent.press(screen.getByTestId('essential-travellers'));
     expect([onOpenItinerary, onOpenBudget, onOpenDocuments].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
-    expect(screen.getByTestId('filter-travellers').props.accessibilityLabel).toBe('Travellers, coming soon');
-    expect(screen.getByTestId('filter-travellers').props.accessibilityState).toEqual({ disabled: true });
+    expect(onOpenTravellers).toHaveBeenCalledTimes(2);
   });
 
   it('opens documents from the Documents card', async () => {

@@ -10,7 +10,8 @@ import { DESTINATIONS } from '@/data/destinations';
 import { BudgetScreen } from '@/features/budget/BudgetScreen';
 import { ExpenseFormScreen } from '@/features/budget/ExpenseFormScreen';
 import { TripBudgetScreen, type TripBudgetScreenProps } from '@/features/budget/TripBudgetScreen';
-import { DESTINATION_PHOTOS, HomeScreen } from '@/features/home/HomeScreen';
+import { HomeScreen } from '@/features/home/HomeScreen';
+import { DESTINATION_PHOTOS, destinationPhoto } from '@/lib/destinationPhotos';
 import { ActivityFormScreen, type ActivityFormScreenProps } from '@/features/itinerary/ActivityFormScreen';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
 import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
@@ -104,28 +105,19 @@ describe('Home (display-only)', () => {
     expect(screen.queryByTestId('next-trip-card')).toBeNull();
   });
 
-  it('falls back to the missing-image placeholder for a destination with no photo', async () => {
+  it('shows the general travel photo for any other destination', async () => {
     await renderScreen(
       <HomeScreen
         {...homeFixture}
         nextTrip={{ ...homeFixture.nextTrip!, destination: 'Atlantis' }}
-        onOpenItinerary={() => {}}
-      />,
-    );
-    expect(screen.getByTestId('next-trip-photo-missing', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.queryByTestId('next-trip-photo')).toBeNull();
-  });
-
-  it('falls back to the missing-image placeholder for a trip row with no mapped photo', async () => {
-    await renderScreen(
-      <HomeScreen
-        {...homeFixture}
         trips={[{ ...homeFixture.trips[0], id: 'sample-atlantis', destination: 'Atlantis' }]}
         onOpenItinerary={() => {}}
       />,
     );
-    expect(screen.getByTestId('home-trip-thumb-missing-sample-atlantis', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.queryByTestId('home-trip-thumb-sample-atlantis')).toBeNull();
+    expect(screen.getByTestId('next-trip-photo').props.accessibilityLabel).toBe('General travel photo');
+    expect(screen.getByTestId('home-trip-thumb-sample-atlantis').props.accessibilityLabel).toBe('General travel photo');
+    expect(destinationPhoto('constructor').general).toBe(true);
+    expect(destinationPhoto('Paris').general).toBe(false);
   });
 
   // Dates are optional (2026-11-28); a null duration label must be omitted cleanly, not rendered as

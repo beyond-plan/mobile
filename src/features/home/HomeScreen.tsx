@@ -1,4 +1,4 @@
-import { Image, View, type ImageSourcePropType } from 'react-native';
+import { Image, View } from 'react-native';
 
 import {
   AppText,
@@ -6,7 +6,6 @@ import {
   Divider,
   Icon,
   IconButton,
-  MissingImageArea,
   PressableOpacity,
   ProgressRing,
   Screen,
@@ -24,41 +23,13 @@ import {
   Plane,
   Wallet,
 } from '@/components/ui/icons';
+import { destinationPhoto } from '@/lib/destinationPhotos';
 import { formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
 /** Status pill treatment chosen by the data source (status rules are defined in F7). */
 export type StatusDisplay = { label: string; tone: 'emphasis' | 'muted' };
-
-/**
- * Destination photos, one per entry in src/data/destinations.ts's curated list — see
- * assets/images/destinations/CREDITS.md for source/photographer/license per photo. Any destination
- * outside that curated list falls back to MissingImageArea below; this map is intentionally bounded
- * to the curated list, not a general-purpose image lookup for arbitrary destination strings.
- */
-export const DESTINATION_PHOTOS: Record<string, ImageSourcePropType> = {
-  Switzerland: require('../../../assets/images/destinations/switzerland-grimsel-pass.jpg'),
-  Dubai: require('../../../assets/images/destinations/dubai-skyline.jpg'),
-  Paris: require('../../../assets/images/destinations/paris-eiffel-tower.jpg'),
-  London: require('../../../assets/images/destinations/london-tower-bridge.jpg'),
-  Rome: require('../../../assets/images/destinations/rome-colosseum.jpg'),
-  Tokyo: require('../../../assets/images/destinations/tokyo-shibuya-sky.jpg'),
-  Kyoto: require('../../../assets/images/destinations/kyoto-fushimi-inari.jpg'),
-  Bali: require('../../../assets/images/destinations/bali-tegalalang-rice-terrace.jpg'),
-  'New York': require('../../../assets/images/destinations/new-york-skyline.jpg'),
-  Singapore: require('../../../assets/images/destinations/singapore-marina-bay-sands.jpg'),
-  Bangkok: require('../../../assets/images/destinations/bangkok-wat-arun.jpg'),
-  Barcelona: require('../../../assets/images/destinations/barcelona-sagrada-familia.jpg'),
-  Amsterdam: require('../../../assets/images/destinations/amsterdam-canal-houses.jpg'),
-  Istanbul: require('../../../assets/images/destinations/istanbul-hagia-sophia.jpg'),
-  Maldives: require('../../../assets/images/destinations/maldives-noonu-atoll.jpg'),
-  Sydney: require('../../../assets/images/destinations/sydney-opera-house.jpg'),
-  'Cape Town': require('../../../assets/images/destinations/cape-town-table-mountain.jpg'),
-  Santorini: require('../../../assets/images/destinations/santorini-oia.jpg'),
-  Reykjavik: require('../../../assets/images/destinations/reykjavik-hallgrimskirkja.jpg'),
-  Marrakesh: require('../../../assets/images/destinations/marrakesh-spice-market.jpg'),
-};
 
 export type HomeTrip = {
   id: string;
@@ -184,28 +155,20 @@ export function HomeScreen({
 }
 
 function NextTripCard({ trip, onOpen }: { trip: HomeNextTrip; onOpen?: () => void }) {
-  const photoSource = DESTINATION_PHOTOS[trip.destination];
+  const photo = destinationPhoto(trip.destination);
   return (
     <View
       testID="next-trip-card"
       className="overflow-hidden rounded-card"
       style={{ height: provisional.heroCardHeight }}>
-      {photoSource ? (
-        <Image
-          source={photoSource}
-          resizeMode="cover"
-          accessibilityLabel={`${trip.destination} destination photo`}
-          testID="next-trip-photo"
-          className="absolute inset-0"
-          style={{ width: '100%', height: '100%' }}
-        />
-      ) : (
-        <MissingImageArea
-          description={`${trip.destination} destination photo`}
-          testID="next-trip-photo-missing"
-          className="absolute inset-0"
-        />
-      )}
+      <Image
+        source={photo.source}
+        resizeMode="cover"
+        accessibilityLabel={photo.label}
+        testID="next-trip-photo"
+        className="absolute inset-0"
+        style={{ width: '100%', height: '100%' }}
+      />
       <View className="flex-1 justify-end" style={{ padding: provisional.cardPadding, gap: spacing.grid }}>
         <StatusPill label="Next Trip" tone="emphasis" />
         <AppText variant="heroHeading">{trip.destination}</AppText>
@@ -231,30 +194,21 @@ function NextTripCard({ trip, onOpen }: { trip: HomeNextTrip; onOpen?: () => voi
 }
 
 function HomeTripRow({ trip, onOpen }: { trip: HomeTrip; onOpen?: () => void }) {
-  const photoSource = DESTINATION_PHOTOS[trip.destination];
+  const photo = destinationPhoto(trip.destination);
   return (
     <PressableOpacity
       onPress={onOpen}
       accessibilityLabel={`${trip.destination}, ${trip.dateRange}, ${trip.status.label}`}
       testID={`home-trip-open-${trip.id}`}>
       <View className="min-h-touch flex-row items-center" style={{ gap: provisional.cardPadding * 0.75, paddingVertical: spacing.grid }} testID={`home-trip-${trip.id}`}>
-          {photoSource ? (
-            <Image
-              source={photoSource}
-              resizeMode="cover"
-              accessibilityLabel={`${trip.destination} thumbnail`}
-              testID={`home-trip-thumb-${trip.id}`}
-              className="rounded-xl"
-              style={{ width: provisional.iconWellLarge, height: provisional.iconWellLarge }}
-            />
-          ) : (
-            <MissingImageArea
-              description={`${trip.destination} thumbnail`}
-              testID={`home-trip-thumb-missing-${trip.id}`}
-              className="rounded-xl"
-              style={{ width: provisional.iconWellLarge, height: provisional.iconWellLarge }}
-            />
-          )}
+          <Image
+            source={photo.source}
+            resizeMode="cover"
+            accessibilityLabel={photo.general ? photo.label : `${trip.destination} thumbnail`}
+            testID={`home-trip-thumb-${trip.id}`}
+            className="rounded-xl"
+            style={{ width: provisional.iconWellLarge, height: provisional.iconWellLarge }}
+          />
           <View className="flex-1">
             <AppText variant="cardHeading">{trip.destination}</AppText>
             <AppText variant="label">{trip.dateRange}</AppText>

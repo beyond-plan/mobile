@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { DESTINATIONS } from '@/data/destinations';
+import { MAX_DESTINATION_LENGTH, normalizeDestination } from '@/data/destinations';
 import { isValidCalendarDate } from '@/lib/calendar';
 import { formatDateRange } from '@/lib/dateFormat';
 import { currencyExponent } from '@/lib/money';
@@ -19,7 +19,7 @@ type TripRow = Database['public']['Tables']['trips']['Row'];
 export const NEW_TRIP_STATUS = 'planning' as const;
 
 export type CreateTripInput = {
-  /** A name from the curated list in src/data/destinations.ts — see that file for why it's not free text. */
+  /** A suggested name or anything the person typed (src/data/destinations.ts). */
   destination: string;
   /**
    * ISO 'YYYY-MM-DD'. Product decision reversed (2026-11-29): both dates are now REQUIRED on Create
@@ -53,10 +53,8 @@ export function validateCreateTripInput(input: CreateTripInput): CreateTripField
   const errors: CreateTripFieldErrors = {};
   if (!input.destination.trim()) {
     errors.destination = 'Select a destination.';
-  } else if (!DESTINATIONS.some((d) => d.name === input.destination)) {
-    // Enforced here too, not just in the UI's picker flow: destination is a searchable place
-    // selection, not unrestricted free text (product decision, 2026-11-28).
-    errors.destination = 'Select a destination from the list.';
+  } else if (Array.from(normalizeDestination(input.destination)).length > MAX_DESTINATION_LENGTH) {
+    errors.destination = `Use ${MAX_DESTINATION_LENGTH} characters or fewer.`;
   }
 
   // Dates are required for new trips (product decision reversed 2026-11-29 — see CreateTripInput's
@@ -124,7 +122,7 @@ export async function createTrip(
     .from('trips')
     .insert({
       owner_id: ownerId,
-      destination: input.destination.trim(),
+      destination: normalizeDestination(input.destination),
       start_date: startDate,
       end_date: endDate,
       status: NEW_TRIP_STATUS,

@@ -4,6 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { normalizeDestination } from '@/data/destinations';
 import { DOCUMENTS_BUCKET } from '@/data/documents';
 import type { CreateTripInput } from '@/data/trips';
 import { formatShortDate } from '@/lib/dateFormat';
@@ -104,7 +105,7 @@ export async function updateTrip(supabase: Client, tripId: string, input: Create
   const { data, error } = await supabase
     .from('trips')
     .update({
-      destination: input.destination.trim(),
+      destination: normalizeDestination(input.destination),
       start_date: input.startDate,
       end_date: input.endDate,
       currency: input.currency,

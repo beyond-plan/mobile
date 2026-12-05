@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ImageSourcePropType } from 'react-native';
 
 import type { TripChecklist, TripOverviewScreenProps } from '@/features/trip-overview/TripOverviewScreen';
+import { destinationPhoto } from '@/lib/destinationPhotos';
 import { formatDateRange, formatDurationLabel } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
 import { effectiveTripStatus } from '@/lib/tripStatus';
@@ -43,12 +44,16 @@ export function assembleTripOverviewProps(
   // The prototype-only reference crop (assets/images/switzerland-trip-overview-reference-crop.png) is
   // never used here: it is a local, bundled sample asset, not production data. A real hero photo only
   // ever comes from trip.hero_image_url.
-  const heroImageSource: ImageSourcePropType | undefined = trip.hero_image_url ? { uri: trip.hero_image_url } : undefined;
+  // The trip's own image if it ever has one, otherwise the destination's (or the general) photo.
+  const photo = destinationPhoto(trip.destination);
+  const heroImageSource: ImageSourcePropType = trip.hero_image_url ? { uri: trip.hero_image_url } : photo.source;
+  const heroImageLabel = trip.hero_image_url ? undefined : photo.label;
 
   return {
     locale,
     destination: trip.destination,
     heroImageSource,
+    heroImageLabel,
     dateRange: formatDateRange(trip.start_date, trip.end_date, locale),
     durationLabel: formatDurationLabel(trip.start_date, trip.end_date),
     status: statusDisplay(effectiveTripStatus(trip, today)),

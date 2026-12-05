@@ -11,6 +11,7 @@ import { assembleBudgetProps } from '@/data/budget';
 import { assembleHomeProps } from '@/data/home';
 import { assembleItineraryProps } from '@/data/itinerary';
 import { assembleTripOverviewProps } from '@/data/tripOverview';
+import { DESTINATION_PHOTOS } from '@/lib/destinationPhotos';
 import { formatDateRange, formatDurationLabel, formatShortDate, formatTimeOfDay, formatWeekday } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
 import { effectiveTripStatus, hasTripEnded, localIsoDate } from '@/lib/tripStatus';
@@ -361,7 +362,9 @@ describe('assembleTripOverviewProps', () => {
     );
 
     expect(result.destination).toBe('Switzerland');
-    expect(result.heroImageSource).toBeUndefined(); // no hero_image_url set
+    // No hero_image_url set: the destination's own photo.
+    expect(result.heroImageSource).toBe(DESTINATION_PHOTOS.Switzerland);
+    expect(result.heroImageLabel).toBe('Switzerland destination photo');
     expect(result.status).toEqual({ label: 'Upcoming', tone: 'emphasis' });
     expect(result.essentials).toEqual({
       itinerary: { activityCount: 12 },

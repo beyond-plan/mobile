@@ -8,8 +8,9 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { defaultCurrencyForLocale } from '@/data/currencies';
-import { searchDestinations } from '@/data/destinations';
+import { CURRENCY_OPTIONS, defaultCurrencyForLocale, searchCurrencies } from '@/data/currencies';
+import { normalizeDestination, searchDestinations } from '@/data/destinations';
+import { currencyExponent } from '@/lib/money';
 import { assembleTripsListItems, createTrip, NEW_TRIP_STATUS, validateCreateTripInput, type CreateTripInput } from '@/data/trips';
 import type { Database } from '@/types/database';
 
@@ -72,6 +73,31 @@ describe('searchDestinations', () => {
   });
 });
 
+describe('typed destinations and currencies', () => {
+  it('tidies what was typed and uses a suggestion’s spelling', () => {
+    expect(normalizeDestination('  new   york ')).toBe('New York');
+    expect(normalizeDestination(' Fort  Kochi ')).toBe('Fort Kochi');
+  });
+
+  it('shows the common currencies first and finds others by code or name', () => {
+    expect(searchCurrencies('')).toHaveLength(8);
+    expect(searchCurrencies('yen').map((c) => c.key)).toEqual(['JPY']);
+    expect(searchCurrencies('lkr').map((c) => c.key)).toEqual(['LKR']);
+    expect(searchCurrencies('zzz')).toHaveLength(0);
+  });
+
+  it('offers about thirty currencies, each once, each with a fixed number of decimals', () => {
+    const keys = CURRENCY_OPTIONS.map((c) => c.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toHaveLength(32);
+    const intl = jest.spyOn(Intl, 'NumberFormat');
+    expect(keys.map(currencyExponent).every((e) => e === 0 || e === 2)).toBe(true);
+    expect(intl).not.toHaveBeenCalled();
+    intl.mockRestore();
+    expect(['JPY', 'KRW', 'VND', 'ISK', 'IDR'].map(currencyExponent)).toEqual([0, 0, 0, 0, 2]);
+  });
+});
+
 describe('defaultCurrencyForLocale', () => {
   it('maps a known region and falls back to INR for everything else', () => {
     expect(defaultCurrencyForLocale('en-US')).toBe('USD');
@@ -90,8 +116,10 @@ describe('validateCreateTripInput', () => {
     expect(validateCreateTripInput(baseInput({ destination: '' }))?.destination).toBe('Select a destination.');
   });
 
-  it('rejects a destination that is not in the curated list (searchable selection, not free text)', () => {
-    expect(validateCreateTripInput(baseInput({ destination: 'Narnia' }))?.destination).toBe('Select a destination from the list.');
+  it('accepts any typed destination, up to 80 characters', () => {
+    expect(validateCreateTripInput(baseInput({ destination: 'Munnar' }))).toBeNull();
+    expect(validateCreateTripInput(baseInput({ destination: '   ' }))?.destination).toBe('Select a destination.');
+    expect(validateCreateTripInput(baseInput({ destination: 'x'.repeat(81) }))?.destination).toBe('Use 80 characters or fewer.');
   });
 
   // Dates are required for new trips (product decision reversed 2026-11-29). The live schema still

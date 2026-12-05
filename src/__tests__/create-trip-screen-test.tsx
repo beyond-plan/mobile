@@ -52,6 +52,29 @@ describe('CreateTripScreen', () => {
     expect(onSelectDestination).toHaveBeenCalledWith('Switzerland');
   });
 
+  it('offers to use anything typed, but not twice for a suggestion', async () => {
+    const onSelectDestination = jest.fn();
+    await renderScreen(<CreateTripScreen {...baseProps({ destinationQuery: ' Munnar ', onSelectDestination })} />);
+    await fireEvent.press(screen.getByTestId('create-trip-destination-use-typed'));
+    expect(onSelectDestination).toHaveBeenCalledWith('Munnar');
+  });
+
+  it('does not repeat a fully typed suggestion', async () => {
+    await renderScreen(<CreateTripScreen {...baseProps({ destinationQuery: 'dubai' })} />);
+    expect(screen.getByTestId('create-trip-destination-option-dubai')).toBeTruthy();
+    expect(screen.queryByTestId('create-trip-destination-use-typed')).toBeNull();
+  });
+
+  it('searches the currencies', async () => {
+    const onCurrencyChange = jest.fn();
+    await renderScreen(<CreateTripScreen {...baseProps({ onCurrencyChange })} />);
+    await fireEvent.press(screen.getByTestId('create-trip-currency-toggle'));
+    expect(screen.queryByTestId('create-trip-currency-option-LKR')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('create-trip-currency-search'), 'sri');
+    await fireEvent.press(screen.getByTestId('create-trip-currency-option-LKR'));
+    expect(onCurrencyChange).toHaveBeenCalledWith('LKR');
+  });
+
   it('shows the confirmed destination as a locked field, with a way to change it', async () => {
     const onChangeDestination = jest.fn();
     await renderScreen(

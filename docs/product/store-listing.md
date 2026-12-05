@@ -52,14 +52,14 @@ Upload tickets and bookings as PDFs or photos (up to 10 MB each).
 PLAN TOGETHER
 Invite fellow travellers with a link. Everyone on the trip sees the same itinerary, expenses, checklist and documents.
 
-Choose from 20 destinations, including Switzerland, Paris, Tokyo, Bali, Dubai and New York, with budgets in INR, USD, EUR, GBP or AED.
+Plan a trip anywhere, with budgets in about 30 currencies including INR, USD, EUR, GBP, AED, THB, SGD and JPY.
 
 No ads.
 ```
 
 Not claimed because it isn't built: splitting expenses, notifications, weather, offline use.
 
-Note on the product itself: trips are limited to 20 destinations and 5 currencies. Store users may expect any destination.
+Note on the product itself: 20 suggested destinations have their own photo; others share one general travel photo. Typed destinations aren't spell-checked.
 
 ## Google Play: Data safety form
 

@@ -4,8 +4,19 @@
  * ₹1,32,500); production locale selection is decided with F7.
  */
 
-/** Minor-unit exponent for a currency, from Intl (JPY 0, INR/USD 2, KWD 3). */
+/**
+ * Fixed ISO 4217 exponents for every currency the app offers. Stored amounts depend on this number,
+ * and phones and browsers don't all report the same one through Intl (e.g. for IDR or ISK), so two
+ * travellers must never get it from their own device.
+ */
+const EXPONENTS: Record<string, number> = {
+  AED: 2, AUD: 2, CAD: 2, CHF: 2, CNY: 2, DKK: 2, EGP: 2, EUR: 2, GBP: 2, HKD: 2, IDR: 2, INR: 2, ISK: 0, JPY: 0, KRW: 0, LKR: 2,
+  MAD: 2, MVR: 2, MYR: 2, NOK: 2, NPR: 2, NZD: 2, PHP: 2, QAR: 2, SAR: 2, SEK: 2, SGD: 2, THB: 2, TRY: 2, USD: 2, VND: 0, ZAR: 2,
+};
+
+/** Minor-unit exponent for a currency (JPY 0, INR/USD 2, KWD 3). Others come from Intl. */
 export function currencyExponent(currency: string): number {
+  if (currency in EXPONENTS) return EXPONENTS[currency];
   return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
 }
 

@@ -18,8 +18,8 @@ import {
   TitleBlock,
 } from '@/components/ui';
 import { ArrowLeft, ArrowRight, ChevronDown, MapPin } from '@/components/ui/icons';
-import { CURRENCY_OPTIONS } from '@/data/currencies';
-import { searchDestinations } from '@/data/destinations';
+import { CURRENCY_OPTIONS, currencyText, searchCurrencies } from '@/data/currencies';
+import { normalizeDestination, searchDestinations } from '@/data/destinations';
 import type { CreateTripFieldErrors } from '@/data/trips';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -98,6 +98,7 @@ export function CreateTripScreen({
   onDeleteTrip,
 }: CreateTripScreenProps) {
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [currencyQuery, setCurrencyQuery] = useState('');
   const [openDate, setOpenDate] = useState<'start' | 'end' | null>(null);
   const toggleDate = (field: 'start' | 'end') => () => setOpenDate((open) => (open === field ? null : field));
 
@@ -109,6 +110,10 @@ export function CreateTripScreen({
     setOpenDate(endStillValid ? null : 'end');
   }
   const results = destinationConfirmed ? [] : searchDestinations(destinationQuery);
+  const typed = destinationConfirmed ? '' : normalizeDestination(destinationQuery);
+  // Anything typed can be used; not offered when it is one of the suggestions already listed.
+  const offerTyped = typed !== '' && !results.some((d) => d.name === typed);
+  const currencyMatches = searchCurrencies(currencyQuery);
   const selectedCurrency = CURRENCY_OPTIONS.find((c) => c.key === currency) ?? CURRENCY_OPTIONS[0];
 
   return (
@@ -172,13 +177,18 @@ export function CreateTripScreen({
             error={fieldErrors?.destination}
             testID="create-trip-destination-search"
           />
-          {results.length > 0 ? (
+          {results.length > 0 || offerTyped ? (
             <View style={{ gap: spacing.grid }}>
               {results.map((d) => (
                 <Card key={d.id} onPress={() => onSelectDestination(d.name)} testID={`create-trip-destination-option-${d.id}`}>
                   <AppText variant="body">{d.name}</AppText>
                 </Card>
               ))}
+              {offerTyped ? (
+                <Card onPress={submitting ? undefined : () => onSelectDestination(typed)} testID="create-trip-destination-use-typed">
+                  <AppText variant="body">Use “{typed}”</AppText>
+                </Card>
+              ) : null}
             </View>
           ) : null}
         </View>
@@ -239,9 +249,7 @@ export function CreateTripScreen({
             testID="create-trip-currency-toggle"
             className="min-h-touch flex-row items-center px-4"
             style={{ gap: spacing.grid }}>
-            <AppText variant="control">
-              {selectedCurrency.label} {selectedCurrency.symbol}
-            </AppText>
+            <AppText variant="control">{currencyText(selectedCurrency)}</AppText>
             {currencyLockedMessage ? null : <Icon icon={ChevronDown} tone="secondaryText" size={provisional.icon.smallSize} />}
           </PressableOpacity>
           <Divider orientation="vertical" surface="onDark" />
@@ -259,19 +267,36 @@ export function CreateTripScreen({
         </View>
         {currencyOpen ? (
           <View style={{ marginTop: spacing.grid, gap: spacing.grid }}>
-            {CURRENCY_OPTIONS.map((c) => (
+            <TextField
+              label="Search currencies"
+              placeholder="Code or name, e.g. yen"
+              value={currencyQuery}
+              onChangeText={setCurrencyQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+              testID="create-trip-currency-search"
+            />
+            {currencyMatches.map((c) => (
               <Card
                 key={c.key}
                 onPress={() => {
                   onCurrencyChange(c.key);
                   setCurrencyOpen(false);
+                  setCurrencyQuery('');
                 }}
                 testID={`create-trip-currency-option-${c.key}`}>
                 <AppText variant="body">
-                  {c.label} {c.symbol}
+                  {currencyText(c)} · {c.name}
                 </AppText>
               </Card>
             ))}
+            <AppText variant="caption" tone="secondary" testID="create-trip-currency-hint">
+              {currencyMatches.length === 0
+                ? 'No currency matches that.'
+                : currencyQuery.trim()
+                  ? ''
+                  : `Search to see all ${CURRENCY_OPTIONS.length} currencies.`}
+            </AppText>
           </View>
         ) : null}
         {fieldErrors?.budgetAmount ? (

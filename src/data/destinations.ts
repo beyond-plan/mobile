@@ -1,11 +1,7 @@
 /**
- * A small, curated, LOCAL destination list — NOT a place-search integration. No place-search API
- * (free or paid) exists anywhere in this repository (confirmed by search before writing this file:
- * no Places/geocoding dependency, env var, or client). Adding a paid place-search service is its own
- * decision and has not been requested or approved here. This list exists only so the Create Trip
- * destination field can be "pick from known places" rather than unrestricted free text, per product
- * decision (2026-11-28). It intentionally covers a couple dozen well-known places, not the world —
- * never present it as comprehensive place coverage.
+ * Suggested destinations: a small, curated, LOCAL list, NOT a place-search integration (no
+ * place-search service exists in this repository). People can also use anything they type (user
+ * decision 2026-12-05, replacing "pick from this list only"). Spelling isn't checked.
  */
 export type Destination = { id: string; name: string };
 
@@ -37,4 +33,12 @@ export function searchDestinations(query: string, limit = 6): readonly Destinati
   const q = query.trim().toLowerCase();
   if (!q) return [];
   return DESTINATIONS.filter((d) => d.name.toLowerCase().includes(q)).slice(0, limit);
+}
+
+export const MAX_DESTINATION_LENGTH = 80;
+
+/** Tidies a typed destination; one that matches a suggestion takes its spelling ("paris" → "Paris"). */
+export function normalizeDestination(text: string): string {
+  const tidy = text.trim().replace(/\s+/g, ' ');
+  return DESTINATIONS.find((d) => d.name.toLowerCase() === tidy.toLowerCase())?.name ?? tidy;
 }

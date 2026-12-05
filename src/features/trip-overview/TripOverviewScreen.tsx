@@ -75,6 +75,8 @@ export type TripOverviewScreenProps = {
   destination: string;
   /** Optional approved destination image; the Trip Overview fixture uses a prototype-only crop. */
   heroImageSource?: ImageSourcePropType;
+  /** What the image shows, if it isn't "<destination> destination photo". */
+  heroImageLabel?: string;
   /** Display string, e.g. "Jun 10 – Jun 20". */
   dateRange: string;
   /** Display string, e.g. "10 Days". Null when a duration can't be computed (one or both dates
@@ -119,6 +121,7 @@ export function TripOverviewScreen({
   locale,
   destination,
   heroImageSource,
+  heroImageLabel,
   dateRange,
   durationLabel,
   status,
@@ -155,7 +158,7 @@ export function TripOverviewScreen({
       }>
       <TitleBlock title="Trip Overview" subtitle={`Everything for your ${destination} trip`} />
 
-      <TripHero destination={destination} heroImageSource={heroImageSource} dateRange={dateRange} durationLabel={durationLabel} status={status} />
+      <TripHero destination={destination} heroImageSource={heroImageSource} heroImageLabel={heroImageLabel} dateRange={dateRange} durationLabel={durationLabel} status={status} />
 
       <SegmentedFilter
         options={TRIP_SECTIONS}
@@ -229,12 +232,14 @@ export function TripOverviewScreen({
 function TripHero({
   destination,
   heroImageSource,
+  heroImageLabel,
   dateRange,
   durationLabel,
   status,
 }: {
   destination: string;
   heroImageSource?: ImageSourcePropType;
+  heroImageLabel?: string;
   dateRange: string;
   durationLabel: string | null;
   status: TripOverviewStatus;
@@ -245,7 +250,7 @@ function TripHero({
         <Image
           source={heroImageSource}
           resizeMode="cover"
-          accessibilityLabel={`${destination} destination photo`}
+          accessibilityLabel={heroImageLabel ?? `${destination} destination photo`}
           testID="trip-overview-hero-photo"
           className="absolute inset-0"
           style={{ width: '100%', height: '100%' }}

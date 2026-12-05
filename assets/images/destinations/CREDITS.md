@@ -165,3 +165,13 @@ All photos are free to use under the [Unsplash License](https://unsplash.com/lic
 ---
 
 All 20 app-use copies above are wired into `src/features/home/HomeScreen.tsx`'s `DESTINATION_PHOTOS` map, keyed by the exact destination name strings used in `src/data/destinations.ts`'s curated list. Each is used as the cover-crop photo for a trip whose destination matches; any destination not in that curated list (or not in this map) falls back to the app's `MissingImageArea` placeholder. Only Switzerland is currently used live, since it's the one sample "next trip"; the rest render once trip data includes a matching destination.
+
+## General travel photo — airplane wing above clouds
+
+Shown for any destination without its own photo (user decision 2026-12-05).
+
+- **Source page:** https://unsplash.com/photos/white-and-black-airplane-wing-over-white-clouds-during-daytime-KB9r_hTzyeQ
+- **Photographer:** Johny Goerend (https://unsplash.com/@johnygoerend)
+- **License:** Unsplash License (page checked 2026-12-05)
+- **Original file:** `general-airplane-wing-original.jpg` — 5530 × 3687px, downloaded unmodified from the CDN source (`images.unsplash.com/photo-1593182440709-4b7b56482c55`, no resize params).
+- **App-use copy:** `general-airplane-wing.jpg` — 1600 × 1067px, resized, converted to greyscale and darkened to 55% so white text stays readable on it.

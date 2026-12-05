@@ -21,7 +21,7 @@
 - Destination thumbnails in screenshots are destination photography. No corresponding approved source assets were supplied; do not fabricate substitutes or assume licensed assets exist. Keep image slot empty/omitted until approved assets are provided.
 
 ## Shortcut tile
-- Ivory tile with dark Lucide outline icon, short title and supporting label. Home reference shows Plan a Trip, Itinerary, Expenses, Documents.
+- Dark card with an icon well, short title and supporting label, left-aligned; shown as a 2 × 2 grid on Home: Plan a Trip, Itinerary, Expenses, Documents (user decision 2026-12-05, replacing the four ivory tiles in the Home reference).
 - Make the entire tile operable with minimum 48 dp target. Route behavior follows existing app architecture and product decisions; do not add flows as part of this asset handoff.
 
 ## Budget ring

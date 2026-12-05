@@ -20,11 +20,9 @@ import {
   ArrowRight,
   Bell,
   CalendarDays,
-  ChartNoAxesColumnIncreasing,
-  ChevronRight,
   BookText,
   Plane,
-  UsersRound,
+  Wallet,
 } from '@/components/ui/icons';
 import { formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
@@ -99,12 +97,15 @@ export type HomeScreenProps = {
   onViewAllTrips?: () => void;
   /** Documents shortcut → the Next Trip's documents. */
   onOpenDocuments?: (tripId: string) => void;
+  /** Expenses shortcut → the Budget tab. */
+  onOpenBudget?: () => void;
 };
 
 /**
- * Home. Layout follows docs/design/mobile/references/01-home/approved-home.png.
+ * Home. Header, Next Trip card and content follow docs/design/mobile/references/01-home/approved-home.png;
+ * the shortcuts, trip list and budget card follow the 2026-12-05 revision in screens/01-home.md.
  * Each callback wires the matching control; a control without one renders presentational (no
- * role/action). "Coming soon": notifications and Expenses ("Split & settle"; splitting isn't built).
+ * role/action). "Coming soon": notifications.
  * Empty states (no next trip, no trips, no budget) are undesigned: the section is omitted.
  */
 export function HomeScreen({
@@ -119,6 +120,7 @@ export function HomeScreen({
   onOpenTrip,
   onViewAllTrips,
   onOpenDocuments,
+  onOpenBudget,
 }: HomeScreenProps) {
   return (
     <Screen
@@ -137,33 +139,42 @@ export function HomeScreen({
         }
       />
 
-      {nextTrip ? <NextTripCard trip={nextTrip} onOpen={onOpenTrip ? () => onOpenTrip(nextTrip.id) : undefined} /> : null}
+      <View style={{ gap: spacing.grid }}>
+        {nextTrip ? <NextTripCard trip={nextTrip} onOpen={onOpenTrip ? () => onOpenTrip(nextTrip.id) : undefined} /> : null}
 
-      <View className="flex-row" style={{ gap: provisional.shortcutTile.gap }}>
-        <ShortcutTile icon={Plane} title="Plan a Trip" helper="Create a new trip" testID="shortcut-plan" onPress={onPlanTrip} />
-        <ShortcutTile
-          icon={CalendarDays}
-          title="Itinerary"
-          helper="View & manage"
-          testID="shortcut-itinerary"
-          onPress={nextTrip && onOpenItinerary ? () => onOpenItinerary(nextTrip.id) : undefined}
-        />
-        <ShortcutTile icon={UsersRound} title="Expenses" helper="Split & settle" unavailable testID="shortcut-expenses" />
-        <ShortcutTile
-          icon={BookText}
-          title="Documents"
-          helper="Visas, tickets & more"
-          testID="shortcut-documents"
-          onPress={nextTrip && onOpenDocuments ? () => onOpenDocuments(nextTrip.id) : undefined}
-        />
+        <View className="flex-row" style={{ gap: provisional.shortcutTile.gap }}>
+          <ShortcutTile icon={Plane} title="Plan a Trip" helper="Create a new trip" testID="shortcut-plan" onPress={onPlanTrip} />
+          <ShortcutTile
+            icon={CalendarDays}
+            title="Itinerary"
+            helper="Day-by-day plans"
+            testID="shortcut-itinerary"
+            onPress={nextTrip && onOpenItinerary ? () => onOpenItinerary(nextTrip.id) : undefined}
+          />
+        </View>
+        <View className="flex-row" style={{ gap: provisional.shortcutTile.gap }}>
+          <ShortcutTile icon={Wallet} title="Expenses" helper="Track your spending" testID="shortcut-expenses" onPress={onOpenBudget} />
+          <ShortcutTile
+            icon={BookText}
+            title="Documents"
+            helper="Visas, tickets & more"
+            testID="shortcut-documents"
+            onPress={nextTrip && onOpenDocuments ? () => onOpenDocuments(nextTrip.id) : undefined}
+          />
+        </View>
       </View>
 
       {trips.length > 0 ? (
         <View style={{ gap: spacing.grid }}>
           <SectionHeader title="Your Trips" actionLabel="View All" onAction={onViewAllTrips} />
-          {trips.map((t) => (
-            <HomeTripRow key={t.id} trip={t} onOpen={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
-          ))}
+          <Card surface="dark" style={{ paddingVertical: spacing.grid / 2 }}>
+            {trips.map((t, i) => (
+              <View key={t.id}>
+                {i > 0 ? <Divider /> : null}
+                <HomeTripRow trip={t} onOpen={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
+              </View>
+            ))}
+          </Card>
         </View>
       ) : null}
 
@@ -226,8 +237,7 @@ function HomeTripRow({ trip, onOpen }: { trip: HomeTrip; onOpen?: () => void }) 
       onPress={onOpen}
       accessibilityLabel={`${trip.destination}, ${trip.dateRange}, ${trip.status.label}`}
       testID={`home-trip-open-${trip.id}`}>
-      <Card surface="dark" testID={`home-trip-${trip.id}`}>
-        <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+      <View className="min-h-touch flex-row items-center" style={{ gap: provisional.cardPadding * 0.75, paddingVertical: spacing.grid }} testID={`home-trip-${trip.id}`}>
           {photoSource ? (
             <Image
               source={photoSource}
@@ -249,10 +259,10 @@ function HomeTripRow({ trip, onOpen }: { trip: HomeTrip; onOpen?: () => void }) 
             <AppText variant="cardHeading">{trip.destination}</AppText>
             <AppText variant="label">{trip.dateRange}</AppText>
           </View>
+        <View>
           <StatusPill label={trip.status.label} tone={trip.status.tone} />
-          <Icon icon={ChevronRight} />
         </View>
-      </Card>
+      </View>
     </PressableOpacity>
   );
 }
@@ -274,7 +284,6 @@ function GlobalBudgetCard({
   return (
     <Card surface="ivory" testID="global-budget-card">
       <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-        <Icon icon={ChartNoAxesColumnIncreasing} tone="darkText" />
         <View className="flex-1">
           <AppText variant="label" tone="dark">
             <AppText variant="labelEmphasis" tone="dark">
@@ -282,15 +291,15 @@ function GlobalBudgetCard({
             </AppText>{' '}
             (All Trips)
           </AppText>
-          <AppText variant="figure" tone="dark">
+          <AppText variant="figureCompact" tone="dark">
             {spent}{' '}
             <AppText variant="label" tone="dark">
               / {total}
             </AppText>
           </AppText>
         </View>
-        <Divider orientation="vertical" surface="onIvory" />
         <ProgressRing
+          size={provisional.ring.compactSize}
           value={allocatedMinor > 0 ? actualMinor / allocatedMinor : 0}
           label={`${pct}%`}
           caption="Spent"

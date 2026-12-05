@@ -11,6 +11,15 @@ Reference: `../references/01-home/approved-home.png` (768 × 1536 px original PN
 6. Global Travel Budget summary and spent ring.
 7. Phase 1 four-tab navigation: Home, Trips, Budget, Profile.
 
+## Revision 2026-12-05 (user decision)
+
+These replace the screenshot where they differ; header, welcome, Next Trip card, colours and fonts are unchanged. No screenshot of the revised layout has been approved yet.
+
+- Shortcuts: a 2 × 2 grid of dark cards (icon well, title, helper), grouped directly under the Next Trip card.
+- Expenses opens the Budget tab (helper "Track your spending"); it is no longer "Coming soon".
+- Your Trips: rows share one dark card, separated by dividers, without chevrons.
+- Travel Budget card: no chart icon or divider; smaller figure and ring.
+
 ## Implementation notes
 - Image treatments are visible in approved reference, but no separate photography assets were supplied. Do not crop them out of the reference or fabricate replacement files; source licensed/approved destination images separately before shipping.
 - Screenshot values and destinations are visual examples, not authoritative product data.

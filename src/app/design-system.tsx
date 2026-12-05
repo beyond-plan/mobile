@@ -63,8 +63,6 @@ const TEXT_VARIANTS: [TextVariant, string][] = [
   ['caption', 'Inter 400'],
   ['control', 'Inter 500'],
   ['labelEmphasis', 'Inter 600'],
-  ['tileTitle', 'Inter 600'],
-  ['tileHelper', 'Inter 400'],
   ['filterLabel', 'Inter 500'],
   ['filterLabelSelected', 'Inter 600'],
 ];

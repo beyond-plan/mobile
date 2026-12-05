@@ -32,8 +32,6 @@ const variants = {
   caption: { font: 'font-inter', size: provisional.type.caption },
   control: { font: 'font-inter-medium', size: provisional.type.control },
   labelEmphasis: { font: 'font-inter-semibold', size: provisional.type.labelEmphasis },
-  tileTitle: { font: 'font-inter-semibold', size: provisional.type.tileTitle },
-  tileHelper: { font: 'font-inter', size: provisional.type.tileHelper },
   filterLabel: { font: 'font-inter-medium', size: provisional.type.filterLabel },
   filterLabelSelected: { font: 'font-inter-semibold', size: provisional.type.filterLabel },
 } as const;

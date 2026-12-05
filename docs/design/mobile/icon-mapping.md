@@ -16,7 +16,8 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Compact trip calendar | `Calendar` |
 | Plan a Trip | `Plane` |
 | Itinerary shortcut | `CalendarDays` |
-| Expenses shortcut | `UsersRound` (verify: reference resembles travellers/split expenses) |
+| Expenses shortcut | `Wallet` (2026-12-05 Home revision; opens the Budget tab) |
+| Travellers (Trip Overview) | `UsersRound` |
 | Documents / passport-like document | `BookText` (Lucide has no exact passport glyph; this is a closer booklet-shaped approximation than a contact card) |
 | Trip checklist | `ClipboardCheck` |
 | Wallet / budget | `Wallet` |

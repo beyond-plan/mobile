@@ -6,7 +6,7 @@ import { spacing } from '@/theme/tokens';
 
 import { AppText } from './AppText';
 import { COMING_SOON, comingSoonLabel } from './comingSoon';
-import { Icon } from './Icon';
+import { IconWell } from './IconWell';
 import { PressableOpacity } from './PressableOpacity';
 
 type Props = {
@@ -17,29 +17,30 @@ type Props = {
   onPress?: () => void;
   /**
    * "Coming soon": the feature isn't built yet. Dimmed, not pressable, disabled for screen readers,
-   * and "Coming soon" takes the helper line's place, so the four tiles keep their approved height.
+   * and "Coming soon" takes the helper line's place, so the tiles keep the same height.
    */
   unavailable?: boolean;
   testID?: string;
 };
 
 /**
- * Ivory shortcut tile (Home four-tile group). Title: Inter 600 (emphasised label); helper: Inter 400.
- * Labels never truncate; they wrap and centre. Sizes and padding are PROVISIONAL.
+ * Dark shortcut card (Home 2 × 2 grid, user decision 2026-12-05): icon well, title, helper line,
+ * left-aligned. Title: Inter 600 (emphasised label); helper: Inter 400. Labels never truncate; they
+ * wrap. Sizes and padding are PROVISIONAL.
  */
 export function ShortcutTile({ icon, title, helper, onPress, unavailable = false, testID }: Props) {
   const p = provisional.shortcutTile;
-  const className = 'min-h-touch flex-1 items-center rounded-card bg-ivory-primary';
-  const layout = { paddingHorizontal: p.paddingHorizontal, paddingVertical: p.paddingVertical, gap: spacing.grid / 2 };
+  const className = 'min-h-touch flex-1 rounded-card bg-card';
+  const layout = { padding: p.padding, gap: spacing.grid };
   const content = (
     <>
-      <Icon icon={icon} tone="darkText" />
-      <AppText variant="tileTitle" tone="dark" className="text-center">
-        {title}
-      </AppText>
-      <AppText variant="tileHelper" tone="dark" className="text-center" testID={unavailable && testID ? `${testID}-coming-soon` : undefined}>
-        {unavailable ? COMING_SOON : helper}
-      </AppText>
+      <IconWell icon={icon} size={p.iconWell} iconSize={p.iconSize} />
+      <View>
+        <AppText variant="labelEmphasis">{title}</AppText>
+        <AppText variant="caption" tone="secondary" testID={unavailable && testID ? `${testID}-coming-soon` : undefined}>
+          {unavailable ? COMING_SOON : helper}
+        </AppText>
+      </View>
     </>
   );
 

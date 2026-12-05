@@ -37,9 +37,7 @@ export const provisional = {
     control: { fontSize: 14, lineHeight: 20 },
     labelEmphasis: { fontSize: 14, lineHeight: 20 },
     caption: { fontSize: 12, lineHeight: 16 },
-    /** Compact sizes for dense four-up rows (shortcut tiles, status filter) so labels fit at 393 dp. */
-    tileTitle: { fontSize: 13, lineHeight: 18 },
-    tileHelper: { fontSize: 11, lineHeight: 14 },
+    /** Compact size for the dense status filter row so labels fit at 393 dp. */
     filterLabel: { fontSize: 13, lineHeight: 18 },
   },
   /** Prava text wordmark: "restrained" letter spacing still needs an approved value. */
@@ -67,8 +65,8 @@ export const provisional = {
   ring: { size: 72, compactSize: 64, strokeWidth: 7 },
   progressBar: { height: 8 },
   pill: { paddingHorizontal: 12, paddingVertical: 8 },
-  /** Shortcut tile: gap between the four tiles and tile inner padding. */
-  shortcutTile: { gap: 8, paddingHorizontal: 4, paddingVertical: 16 },
+  /** Shortcut card: gap between cards, inner padding, and its icon well and icon sizes. */
+  shortcutTile: { gap: 8, padding: 12, iconWell: 40, iconSize: 20 },
   /** Status filter: inner padding per option. */
   filter: { optionPaddingHorizontal: 4, trackPadding: 4 },
   /**

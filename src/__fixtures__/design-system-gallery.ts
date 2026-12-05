@@ -15,8 +15,8 @@ import {
   Plane,
   TrainFront,
   UserRound,
-  UsersRound,
   Utensils,
+  Wallet,
 } from '@/components/ui/icons';
 
 import type { DayOption, FilterOption, TabItem, TimelineEntry } from '@/components/ui';
@@ -31,7 +31,7 @@ export const sampleTabs: readonly TabItem<'home' | 'trips' | 'budget' | 'profile
 export const sampleShortcuts = [
   { key: 'plan', icon: Plane, title: 'Plan a Trip', helper: 'Create a new trip' },
   { key: 'itinerary', icon: CalendarDays, title: 'Itinerary', helper: 'View & manage' },
-  { key: 'expenses', icon: UsersRound, title: 'Expenses', helper: 'Split & settle' },
+  { key: 'expenses', icon: Wallet, title: 'Expenses', helper: 'Track your spending' },
   { key: 'documents', icon: BookText, title: 'Documents', helper: 'Visas, tickets & more' },
 ] as const;
 

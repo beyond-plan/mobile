@@ -79,11 +79,15 @@ describe('Home (display-only)', () => {
     expect(onViewAllTrips).toHaveBeenCalledTimes(1);
   });
 
-  it('marks the Expenses shortcut and notifications as coming soon', async () => {
+  it('opens the Budget tab from the Expenses shortcut, even without a next trip', async () => {
+    const onOpenBudget = jest.fn();
+    await renderScreen(<HomeScreen {...homeFixture} nextTrip={null} onOpenBudget={onOpenBudget} />);
+    await fireEvent.press(screen.getByTestId('shortcut-expenses'));
+    expect(onOpenBudget).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks notifications as coming soon', async () => {
     await renderScreen(<HomeScreen {...homeFixture} />);
-    expect(screen.getByTestId('shortcut-expenses-coming-soon')).toBeTruthy();
-    expect(screen.queryByText('Split & settle')).toBeNull();
-    expect(screen.getByTestId('shortcut-expenses').props.accessibilityState).toEqual({ disabled: true });
     expect(screen.getByTestId('notifications').props.accessibilityLabel).toBe('Notifications, coming soon');
   });
 

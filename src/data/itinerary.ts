@@ -4,6 +4,7 @@ import { spentByDate } from '@/data/expenses';
 import { isValidCalendarDate } from '@/data/trips';
 import type { ActivityKind, ItineraryActivity, ItineraryDay, ItineraryScreenProps } from '@/features/itinerary/ItineraryScreen';
 import { formatDateRange, formatShortDate, formatTimeOfDay, formatWeekday } from '@/lib/dateFormat';
+import { normalizeTime } from '@/lib/timeOfDay';
 import { percentFloor } from '@/lib/money';
 import type { Database } from '@/types/database';
 
@@ -124,18 +125,12 @@ export function isActivityKind(value: string | undefined): value is ActivityKind
   return ACTIVITY_KIND_OPTIONS.some((o) => o.key === value);
 }
 
-/** Form values as typed: date is YYYY-MM-DD, time is 24-hour H:MM or HH:MM. */
+/** Form values: date is YYYY-MM-DD, time is 24-hour H:MM or HH:MM. */
 export type ActivityInput = { kind: ActivityKind; title: string; subtitle: string; date: string; time: string };
 export type ActivityFieldErrors = { title?: string; date?: string; time?: string };
 export type ActivityTrip = { id: string; destination: string; startDate: string | null; endDate: string | null };
 
-const TIME_24H = /^([01]?\d|2[0-3]):([0-5]\d)$/;
-
-/** "8:05" → "08:05"; returns null for anything that isn't a 24-hour time. */
-export function normalizeTime(value: string): string | null {
-  const match = TIME_24H.exec(value.trim());
-  return match ? `${match[1].padStart(2, '0')}:${match[2]}` : null;
-}
+export { normalizeTime };
 
 /** Mirrors the database rule that a day must fall within its trip's dates. */
 export function validateActivityInput(input: ActivityInput, trip: ActivityTrip, locale: string): ActivityFieldErrors | null {
@@ -153,8 +148,8 @@ export function validateActivityInput(input: ActivityInput, trip: ActivityTrip, 
     errors.date = `Pick a date within your trip (${formatDateRange(trip.startDate, trip.endDate, locale)}).`;
   }
 
-  if (!input.time.trim()) errors.time = 'Enter a time.';
-  else if (!normalizeTime(input.time)) errors.time = 'Enter a 24-hour time (HH:MM).';
+  if (!input.time.trim()) errors.time = 'Select a time.';
+  else if (!normalizeTime(input.time)) errors.time = 'Select a valid time.';
 
   return Object.keys(errors).length > 0 ? errors : null;
 }

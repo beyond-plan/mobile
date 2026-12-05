@@ -32,7 +32,7 @@ describe('validateActivityInput', () => {
     expect(validateActivityInput({ ...INPUT, title: ' ', date: '', time: '' }, TRIP, 'en-IN')).toEqual({
       title: 'Enter a title.',
       date: 'Select a date.',
-      time: 'Enter a time.',
+      time: 'Select a time.',
     });
   });
 
@@ -50,7 +50,7 @@ describe('validateActivityInput', () => {
   });
 
   it('rejects a non-24-hour time', () => {
-    expect(validateActivityInput({ ...INPUT, time: '8pm' }, TRIP, 'en-IN')?.time).toBe('Enter a 24-hour time (HH:MM).');
+    expect(validateActivityInput({ ...INPUT, time: '8pm' }, TRIP, 'en-IN')?.time).toBe('Select a valid time.');
   });
 });
 

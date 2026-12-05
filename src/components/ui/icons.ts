@@ -19,6 +19,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import Circle from 'lucide-react-native/icons/circle';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import ClipboardCheck from 'lucide-react-native/icons/clipboard-check';
+import Clock from 'lucide-react-native/icons/clock';
 import CloudSun from 'lucide-react-native/icons/cloud-sun';
 import Coffee from 'lucide-react-native/icons/coffee';
 import Coins from 'lucide-react-native/icons/coins';
@@ -52,6 +53,7 @@ export {
   Circle,
   CircleCheck,
   ClipboardCheck,
+  Clock,
   CloudSun,
   Coffee,
   Coins,

@@ -24,5 +24,7 @@ export { StatusPill } from './StatusPill';
 export { TabBar, type TabItem } from './TabBar';
 export { TextField } from './TextField';
 export { Timeline, type TimelineEntry } from './Timeline';
+export { TimeInput } from './TimeInput';
+export { TimePanel } from './TimePanel';
 export { TitleBlock } from './TitleBlock';
 export { Wordmark } from './Wordmark';

@@ -35,6 +35,7 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Weather summary (Trip Overview) | `CloudSun` (added for Trip Overview; no weather icon was specified in the original handoff — flag for confirmation) |
 | Destination field (Create Trip) | `MapPin` (reused from Trip Overview's Add Activity mapping above) |
 | Date fields (all forms) | `Calendar` (reused, see "Compact trip calendar" above) |
+| Time field (Activity form) | `Clock` (added for the time picker, user decision 2026-12-05) |
 | Calendar previous month | `ChevronLeft` (added for the date picker, user decision 2026-12-04); next month reuses `ChevronRight` |
 | Currency selector chevron (Create Trip) | `ChevronDown` (added for the approved Create Trip mockup, 2026-11-28; not in the original handoff conversation — flag for confirmation) |
 | Flight activity (Itinerary) | `Plane` (activity kind `flight`, user decision 2026-12-03; reuses the Plan a Trip / Add Flight icon) |

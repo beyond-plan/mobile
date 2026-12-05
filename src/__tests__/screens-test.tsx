@@ -236,7 +236,7 @@ describe('ActivityFormScreen', () => {
     const onSubmit = jest.fn();
     await renderScreen(<ActivityFormScreen {...baseProps({ onSubmit, fieldErrors: { title: 'Enter a title.' } })} />);
     expect(screen.getByText('Enter a title.')).toBeTruthy();
-    expect(screen.getByText('Trip dates: Jun 10 – Jun 20. Times are 24-hour.')).toBeTruthy();
+    expect(screen.getByText('Trip dates: Jun 10 – Jun 20.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('activity-form-submit'));
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('activity-form-delete')).toBeNull();

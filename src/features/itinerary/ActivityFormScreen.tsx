@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, CalendarMonth, Card, DateInput, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, CalendarMonth, Card, DateInput, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, TextField, TimeInput, TimePanel, TitleBlock } from '@/components/ui';
 import { ArrowLeft, ArrowRight, ChevronDown } from '@/components/ui/icons';
 import { ACTIVITY_KIND_OPTIONS, type ActivityFieldErrors } from '@/data/itinerary';
 import { provisional } from '@/theme/provisional';
@@ -70,7 +70,9 @@ export function ActivityFormScreen({
   deleting = false,
 }: ActivityFormScreenProps) {
   const [kindOpen, setKindOpen] = useState(false);
-  const [dateOpen, setDateOpen] = useState(false);
+  // The calendar and the time picker share the space under the two fields, so only one is open.
+  const [openPicker, setOpenPicker] = useState<'date' | 'time' | null>(null);
+  const toggle = (picker: 'date' | 'time') => setOpenPicker((open) => (open === picker ? null : picker));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const busy = submitting || deleting;
   const selectedKind = ACTIVITY_KIND_OPTIONS.find((o) => o.key === kind) ?? ACTIVITY_KIND_OPTIONS[0];
@@ -169,43 +171,40 @@ export function ActivityFormScreen({
           <DateInput
             label="Date"
             value={date}
-            open={dateOpen}
-            onToggle={busy ? undefined : () => setDateOpen((open) => !open)}
+            open={openPicker === 'date'}
+            onToggle={busy ? undefined : () => toggle('date')}
             error={fieldErrors?.date}
             testID="activity-form-date"
           />
         </View>
         <View className="flex-1">
-          <TextField
+          <TimeInput
             label="Time"
-            labelVariant="labelEmphasis"
-            labelTone="white"
-            placeholder="HH:MM"
             value={time}
-            onChangeText={onTimeChange}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="numbers-and-punctuation"
-            editable={!busy}
+            open={openPicker === 'time'}
+            onToggle={busy ? undefined : () => toggle('time')}
             error={fieldErrors?.time}
             testID="activity-form-time"
           />
         </View>
       </View>
-      {dateOpen && !busy ? (
+      {openPicker === 'date' && !busy ? (
         <CalendarMonth
           value={date}
           min={tripStartDate}
           max={tripEndDate}
           onSelect={(day) => {
             onDateChange(day);
-            setDateOpen(false);
+            setOpenPicker(null);
           }}
           testID="activity-form-calendar"
         />
       ) : null}
+      {openPicker === 'time' && !busy ? (
+        <TimePanel value={time} onChange={onTimeChange} onDone={() => setOpenPicker(null)} testID="activity-form-time-panel" />
+      ) : null}
       <AppText variant="caption" tone="secondary" testID="activity-form-date-hint">
-        Trip dates: {tripDateRange}. Times are 24-hour.
+        Trip dates: {tripDateRange}.
       </AppText>
 
       {onDelete ? (

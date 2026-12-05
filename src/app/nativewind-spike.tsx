@@ -1,6 +1,6 @@
 // F5 NativeWind compatibility spike. Temporary: removed in F8. Not a product screen.
-// Colour values are the approved Prava tokens used as one-off test inputs; F6 moves them into tokens.ts.
-// Prava is dark-theme only: no dark: variants. Each numbered block maps to a verification check.
+// Colour values are the approved Jenny tokens used as one-off test inputs; F6 moves them into tokens.ts.
+// Jenny is dark-theme only: no dark: variants. Each numbered block maps to a verification check.
 import { SymbolView } from 'expo-symbols';
 
 import { devOnly } from '@/lib/devOnly';

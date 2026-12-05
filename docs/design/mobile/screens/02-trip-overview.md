@@ -3,7 +3,7 @@
 Reference: `../references/02-trip-overview/approved-trip-overview.png` (887 × 1774 px). The screenshot is preserved as supplied. It establishes this screen's visual composition; the unknown screenshot density means pixel values must not be converted to dp by scaling.
 
 ## Visible hierarchy
-1. Header with back control, Prava wordmark and more-actions control.
+1. Header with back control, Jenny wordmark and more-actions control.
 2. Trip Overview title and supporting subtitle.
 3. Destination hero with Switzerland, date range, duration and Upcoming pill over a destination photograph.
 4. In-trip selector: Overview / Itinerary / Budget / Travellers / Documents; Overview selected.
@@ -25,3 +25,7 @@ Display-only Trip Overview is implemented (`src/features/trip-overview/TripOverv
 ## Revision 2026-12-05: unbuilt controls left out
 
 User decision: the "…" button (for travellers who aren't the owner; the owner's opens Edit trip) and the Plan B arrow are not shown until the feature exists. This differs from the approved reference screenshot.
+
+## Redesign, 2026-12-05 (approved)
+
+User decision "elevated redesign"; replaces the approved screenshot. The photo runs to the top of the screen with round Back and (owner only) "…" buttons; status, destination, dates and weather on it; four round actions (Add Flight, Add Stay, Add Activity, Invite); one grouped list (Itinerary, Budget, Checklist, Travellers, Documents) with progress bars; Plan B banner. The five-tab strip is removed.

@@ -1,11 +1,24 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, SectionHeader, TitleBlock } from '@/components/ui';
+import {
+  AnnouncedText,
+  AppText,
+  Button,
+  Card,
+  IconButton,
+  Screen,
+  ScreenHeader,
+  SectionHeader,
+  TitleBlock,
+  Avatar,
+  Divider,
+} from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
+import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
-export type BalanceLine = { id: string; name: string; /** e.g. "Gets back ₹500" */ summary: string };
+export type BalanceLine = { id: string; name: string; /** e.g. "Gets back ₹500" */ summary: string; /** Owed to them, or owed by them. */ tone?: 'positive' | 'negative' };
 export type PaymentLine = {
   key: string;
   /** e.g. "You pay Asha ₹500" */
@@ -63,7 +76,7 @@ export function BalancesScreen({ destination, started, people, payments, repayme
       <TitleBlock title="Balances" subtitle={`Shared expenses on your ${destination} trip.`} />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="balances-error">
+        <AnnouncedText variant="caption" tone="negative" testID="balances-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
@@ -74,17 +87,21 @@ export function BalancesScreen({ destination, started, people, payments, repayme
         </AppText>
       ) : (
         <>
-          <Card surface="dark">
-            <View style={{ gap: spacing.grid }}>
-              {people.map((p) => (
-                <View key={p.id} testID={`balance-${p.id}`}>
-                  <AppText variant="labelEmphasis">{p.name}</AppText>
-                  <AppText variant="caption" tone="secondary">
-                    {p.summary}
-                  </AppText>
+          <Card surface="dark" style={{ paddingVertical: spacing.grid / 2 }}>
+            {people.map((p, i) => (
+              <View key={p.id}>
+                {i > 0 ? <Divider /> : null}
+                <View className="flex-row items-center" style={{ gap: provisional.layout.group, paddingVertical: provisional.layout.group }} testID={`balance-${p.id}`}>
+                  <Avatar name={p.name.replace(/ \(you\)$/, '')} photoUrl={null} />
+                  <View className="flex-1">
+                    <AppText variant="labelEmphasis">{p.name}</AppText>
+                    <AppText variant="label" tone={p.tone ?? 'secondary'}>
+                      {p.summary}
+                    </AppText>
+                  </View>
                 </View>
-              ))}
-            </View>
+              </View>
+            ))}
           </Card>
 
           <View style={{ gap: spacing.grid }}>

@@ -56,7 +56,7 @@ jobs:
           aapt2="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2"
           report="$("$aapt2" dump permissions "$apk")"
           echo "$report"
-          echo "$report" | grep -qx "package: com.prava.travel" || { echo "::error::unexpected package name"; exit 1; }
+          echo "$report" | grep -qx "package: com.jenny.travel" || { echo "::error::unexpected package name"; exit 1; }
           echo "$report" | grep -q "android.permission.INTERNET" || { echo "::error::INTERNET permission missing"; exit 1; }
           for p in SYSTEM_ALERT_WINDOW READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
             if echo "$report" | grep -q "android.permission.$p'"; then echo "::error::$p should have been removed"; exit 1; fi
@@ -64,6 +64,6 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: prava-test-apk
+          name: jenny-test-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 14

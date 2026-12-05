@@ -35,7 +35,8 @@ export function balanceLines(
           : p.netMinor < 0
             ? `${you ? 'You owe' : 'Owes'} ${money(-p.netMinor)}`
             : 'Settled up';
-      return { id: p.id, name: p.name, summary };
+      const tone = p.netMinor > 0 ? ('positive' as const) : p.netMinor < 0 ? ('negative' as const) : undefined;
+      return { id: p.id, name: p.name, summary, ...(tone ? { tone } : {}) };
     }),
     payments: data.payments.map((p) => ({ key: paymentKey(p), text: sentence(p, false), canMark: involved(p) })),
     repayments: data.repayments.map((r) => ({

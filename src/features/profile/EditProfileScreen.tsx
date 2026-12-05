@@ -46,7 +46,7 @@ export function EditProfileScreen({
       <TitleBlock title="Edit profile" subtitle="People on your trips see your name and photo." />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="edit-profile-error">
+        <AnnouncedText variant="caption" tone="negative" testID="edit-profile-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
@@ -62,7 +62,7 @@ export function EditProfileScreen({
         disabled={saving}
         testID="edit-profile-choose-photo"
       />
-      {photoUrl ? <Button label="Remove photo" variant="dark" onPress={onRemovePhoto} disabled={busy} testID="edit-profile-remove-photo" /> : null}
+      {photoUrl ? <Button label="Remove photo" variant="danger" onPress={onRemovePhoto} disabled={busy} testID="edit-profile-remove-photo" /> : null}
 
       <TextField
         label="Name"

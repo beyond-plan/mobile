@@ -1,22 +1,35 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { spacing } from '@/theme/tokens';
+
 import { AppText } from './AppText';
 
 type Props = {
   title: string;
-  /** Plain text or nested AppText (e.g. an ivory-highlighted count on Home). */
+  /** Small capitals above the title. */
+  overline?: string;
+  /** Plain text or nested AppText. */
   subtitle?: ReactNode;
 };
 
-/** Screen title with optional descriptive subtitle (Home, Itinerary, Budget). */
-export function TitleBlock({ title, subtitle }: Props) {
+/** Page title with an optional line above and description below. */
+export function TitleBlock({ title, overline, subtitle }: Props) {
   return (
-    <View>
-      <AppText variant="screenTitle" accessibilityRole="header">
+    <View style={{ gap: spacing.grid / 2, paddingTop: spacing.grid * 2 }}>
+      {overline ? (
+        <AppText variant="overline" tone="secondary">
+          {overline}
+        </AppText>
+      ) : null}
+      <AppText variant="display" accessibilityRole="header">
         {title}
       </AppText>
-      {subtitle ? <AppText variant="body">{subtitle}</AppText> : null}
+      {subtitle ? (
+        <AppText variant="body" tone="secondary">
+          {subtitle}
+        </AppText>
+      ) : null}
     </View>
   );
 }

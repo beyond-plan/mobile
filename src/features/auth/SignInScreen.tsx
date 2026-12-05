@@ -1,6 +1,18 @@
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Divider, Screen, SegmentedFilter, TextField, TitleBlock, Wordmark } from '@/components/ui';
+import {
+  AnnouncedText,
+  AppText,
+  Button,
+  Divider,
+  Screen,
+  SegmentedFilter,
+  TextField,
+  TitleBlock,
+  Wordmark,
+  PhotoSurface,
+} from '@/components/ui';
+import { GENERAL_TRAVEL_PHOTO } from '@/lib/destinationPhotos';
 import { provisional } from '@/theme/provisional';
 
 export type SignInMode = 'sign-in' | 'create-account';
@@ -78,7 +90,7 @@ export function SignInScreen({
         <TitleBlock title="Check your email" subtitle={`We sent a confirmation link to ${confirmationPendingEmail}. Open it to finish creating your account.`} />
 
         {errorMessage ? (
-          <AnnouncedText variant="caption" tone="white" testID="sign-in-error">
+          <AnnouncedText variant="caption" tone="negative" testID="sign-in-error">
             {errorMessage}
           </AnnouncedText>
         ) : null}
@@ -98,8 +110,8 @@ export function SignInScreen({
         />
 
         <AppText
-          variant="label"
-          tone="secondary"
+          variant="labelEmphasis"
+          tone="ivory"
           onPress={resendingConfirmation ? undefined : onDismissConfirmationPending}
           accessibilityRole="button"
           testID="sign-in-confirmation-back">
@@ -110,96 +122,99 @@ export function SignInScreen({
   }
 
   return (
-    <Screen testID="sign-in-screen">
-      <View className="items-center" style={{ marginTop: provisional.stackGap }}>
-        <Wordmark />
-      </View>
+    <Screen testID="sign-in-screen" edgeToEdge>
+      <PhotoSurface source={GENERAL_TRAVEL_PHOTO} imageLabel="Aeroplane wing above the clouds" height={provisional.hero.signIn} rounded={false} blendIntoBackground>
+        <View className="flex-1 items-center justify-center">
+          <Wordmark layout="stacked" />
+        </View>
+      </PhotoSurface>
+      <View className="px-screen" style={{ gap: provisional.layout.stack }}>
+        <SegmentedFilter options={MODE_OPTIONS} value={mode} onChange={busy ? undefined : onModeChange} accessibilityLabel="Sign in or create account" />
 
-      <SegmentedFilter options={MODE_OPTIONS} value={mode} onChange={busy ? undefined : onModeChange} accessibilityLabel="Sign in or create account" />
+        {errorMessage ? (
+          <AnnouncedText variant="caption" tone="negative" testID="sign-in-error">
+            {errorMessage}
+          </AnnouncedText>
+        ) : null}
 
-      {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="sign-in-error">
-          {errorMessage}
-        </AnnouncedText>
-      ) : null}
+        {mode === 'create-account' ? (
+          <TextField
+            label="Display name"
+            value={displayName}
+            onChangeText={onDisplayNameChange}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            editable={!busy}
+            testID="sign-in-display-name"
+          />
+        ) : null}
 
-      {mode === 'create-account' ? (
         <TextField
-          label="Display name"
-          value={displayName}
-          onChangeText={onDisplayNameChange}
-          autoCapitalize="words"
-          autoComplete="name"
-          textContentType="name"
+          label="Email"
+          value={email}
+          onChangeText={onEmailChange}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="emailAddress"
           editable={!busy}
-          testID="sign-in-display-name"
+          testID="sign-in-email"
         />
-      ) : null}
 
-      <TextField
-        label="Email"
-        value={email}
-        onChangeText={onEmailChange}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="email-address"
-        autoComplete="email"
-        textContentType="emailAddress"
-        editable={!busy}
-        testID="sign-in-email"
-      />
+        <TextField
+          label="Password"
+          value={password}
+          onChangeText={onPasswordChange}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete={mode === 'create-account' ? 'new-password' : 'password'}
+          textContentType={mode === 'create-account' ? 'newPassword' : 'password'}
+          editable={!busy}
+          testID="sign-in-password"
+        />
 
-      <TextField
-        label="Password"
-        value={password}
-        onChangeText={onPasswordChange}
-        secureTextEntry
-        autoCapitalize="none"
-        autoComplete={mode === 'create-account' ? 'new-password' : 'password'}
-        textContentType={mode === 'create-account' ? 'newPassword' : 'password'}
-        editable={!busy}
-        testID="sign-in-password"
-      />
+        {mode === 'sign-in' ? (
+          <AppText
+            variant="labelEmphasis"
+            tone="ivory"
+            onPress={busy ? undefined : onForgotPassword}
+            accessibilityRole="button"
+            testID="sign-in-forgot-password">
+            Forgot password?
+          </AppText>
+        ) : null}
 
-      {mode === 'sign-in' ? (
-        <AppText
-          variant="label"
-          tone="secondary"
-          onPress={busy ? undefined : onForgotPassword}
-          accessibilityRole="button"
-          testID="sign-in-forgot-password">
-          Forgot password?
-        </AppText>
-      ) : null}
+        <Button
+          label={mode === 'sign-in' ? 'Sign in' : 'Create account'}
+          onPress={onSubmit}
+          loading={submitting}
+          disabled={googleSubmitting}
+          testID="sign-in-submit"
+        />
 
-      <Button
-        label={mode === 'sign-in' ? 'Sign in' : 'Create account'}
-        onPress={onSubmit}
-        loading={submitting}
-        disabled={googleSubmitting}
-        testID="sign-in-submit"
-      />
-
-      <View className="flex-row items-center" style={{ gap: provisional.stackGap }}>
-        <View className="flex-1">
-          <Divider />
+        <View className="flex-row items-center" style={{ gap: provisional.stackGap }}>
+          <View className="flex-1">
+            <Divider />
+          </View>
+          <AppText variant="caption" tone="secondary">
+            or
+          </AppText>
+          <View className="flex-1">
+            <Divider />
+          </View>
         </View>
-        <AppText variant="caption" tone="secondary">
-          or
-        </AppText>
-        <View className="flex-1">
-          <Divider />
-        </View>
+
+        <Button
+          label="Continue with Google"
+          variant="dark"
+          onPress={onGooglePress}
+          loading={googleSubmitting}
+          disabled={submitting}
+          testID="sign-in-google"
+        />
       </View>
-
-      <Button
-        label="Continue with Google"
-        variant="dark"
-        onPress={onGooglePress}
-        loading={googleSubmitting}
-        disabled={submitting}
-        testID="sign-in-google"
-      />
     </Screen>
   );
 }

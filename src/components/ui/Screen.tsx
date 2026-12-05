@@ -22,6 +22,10 @@ type Props = {
    * content unchanged.
    */
   growContent?: boolean;
+  /** Space between the screen's top-level blocks. Defaults to the original 16. */
+  sectionGap?: number;
+  /** No side margins or top inset, so a photo can run to the edges; children add their own margins. */
+  edgeToEdge?: boolean;
   children: ReactNode;
   testID?: string;
 };
@@ -30,14 +34,14 @@ type Props = {
  * Screen shell: #0D0D0D background, 20 dp horizontal margin (approved token), respects the top safe
  * area. The bottom inset is owned by the tab bar shell, which is wired in the screen phase.
  */
-export function Screen({ header, footer, growContent, children, testID }: Props) {
+export function Screen({ header, footer, growContent, sectionGap = provisional.layout.stack, edgeToEdge = false, children, testID }: Props) {
   const body = (
     <>
       {header ? <View className="px-screen">{header}</View> : null}
       <ScrollView
         className="flex-1"
-        contentContainerClassName={`px-screen ${footer ? '' : 'pb-screen'}`}
-        contentContainerStyle={{ gap: provisional.stackGap, ...(growContent ? { flexGrow: 1 } : null) }}
+        contentContainerClassName={`${edgeToEdge ? '' : 'px-screen'} ${footer ? '' : 'pb-screen'}`}
+        contentContainerStyle={{ gap: sectionGap, ...(growContent ? { flexGrow: 1 } : null) }}
         keyboardShouldPersistTaps={footer ? 'handled' : undefined}>
         {children}
       </ScrollView>
@@ -50,7 +54,7 @@ export function Screen({ header, footer, growContent, children, testID }: Props)
   );
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-background" testID={testID}>
+    <SafeAreaView edges={edgeToEdge ? [] : ['top']} className="flex-1 bg-background" testID={testID}>
       {footer ? (
         <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           {body}

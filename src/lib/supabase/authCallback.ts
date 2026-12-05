@@ -32,7 +32,7 @@ function parseIncomingUrl(url: string): { hostname: string | null; path: string 
 /**
  * Matches both URL shapes this app's auth/callback redirect can take: on web the custom path lands
  * entirely in `path` (e.g. http://host/auth/callback), but a bare custom-scheme URL
- * (prava://auth/callback) has no host-with-slashes, so the URL parser reads "auth" as the hostname
+ * (jenny://auth/callback) has no host-with-slashes, so the URL parser reads "auth" as the hostname
  * and "callback" as the path.
  */
 function isAuthCallbackPath(parsed: { hostname: string | null; path: string | null }): boolean {

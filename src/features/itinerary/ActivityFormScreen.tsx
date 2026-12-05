@@ -99,7 +99,7 @@ export function ActivityFormScreen({
       <TitleBlock title={mode === 'add' ? 'Add an activity' : 'Edit activity'} subtitle={`For your ${destination} trip.`} />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="activity-form-error">
+        <AnnouncedText variant="caption" tone="negative" testID="activity-form-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
@@ -213,10 +213,10 @@ export function ActivityFormScreen({
             <AppText variant="label" tone="white">
               Delete this activity? This can&apos;t be undone.
             </AppText>
-            <Button label="Delete activity" variant="dark" onPress={onDelete} loading={deleting} disabled={submitting} testID="activity-form-delete-confirm" />
+            <Button label="Delete activity" variant="danger" onPress={onDelete} loading={deleting} disabled={submitting} testID="activity-form-delete-confirm" />
             <AppText
-              variant="label"
-              tone="secondary"
+              variant="labelEmphasis"
+              tone="ivory"
               onPress={deleting ? undefined : () => setConfirmingDelete(false)}
               accessibilityRole="button"
               testID="activity-form-delete-cancel">
@@ -224,7 +224,7 @@ export function ActivityFormScreen({
             </AppText>
           </View>
         ) : (
-          <Button label="Delete activity" variant="dark" onPress={() => setConfirmingDelete(true)} disabled={busy} testID="activity-form-delete" />
+          <Button label="Delete activity" variant="danger" onPress={() => setConfirmingDelete(true)} disabled={busy} testID="activity-form-delete" />
         )
       ) : null}
     </Screen>

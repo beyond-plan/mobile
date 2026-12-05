@@ -85,7 +85,7 @@ export function ExpenseFormScreen({
       />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="expense-form-error">
+        <AnnouncedText variant="caption" tone="negative" testID="expense-form-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
@@ -145,10 +145,10 @@ export function ExpenseFormScreen({
             <AppText variant="label" tone="white">
               Delete this expense? This can&apos;t be undone.
             </AppText>
-            <Button label="Delete expense" variant="dark" onPress={onDelete} loading={deleting} disabled={submitting} testID="expense-form-delete-confirm" />
+            <Button label="Delete expense" variant="danger" onPress={onDelete} loading={deleting} disabled={submitting} testID="expense-form-delete-confirm" />
             <AppText
-              variant="label"
-              tone="secondary"
+              variant="labelEmphasis"
+              tone="ivory"
               onPress={deleting ? undefined : () => setConfirmingDelete(false)}
               accessibilityRole="button"
               testID="expense-form-delete-cancel">
@@ -156,7 +156,7 @@ export function ExpenseFormScreen({
             </AppText>
           </View>
         ) : (
-          <Button label="Delete expense" variant="dark" onPress={() => setConfirmingDelete(true)} disabled={busy} testID="expense-form-delete" />
+          <Button label="Delete expense" variant="danger" onPress={() => setConfirmingDelete(true)} disabled={busy} testID="expense-form-delete" />
         )
       ) : null}
     </Screen>

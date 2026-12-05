@@ -1,8 +1,9 @@
 import { View } from 'react-native';
 
-import { AppText, Button, Card, IconButton, ProgressBar, Screen, ScreenHeader, SectionHeader, TextField, TitleBlock } from '@/components/ui';
-import { ArrowLeft } from '@/components/ui/icons';
+import { AppText, Button, Card, CardList, EmptyState, IconButton, ListRow, PressableOpacity, ProgressBar, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { ArrowLeft, Coins, Wallet } from '@/components/ui/icons';
 import { formatMoney, percentFloor } from '@/lib/money';
+import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
 export type TripBudgetExpense = {
@@ -44,8 +45,9 @@ export type TripBudgetScreenProps = {
 };
 
 /**
- * A trip's budget and expenses. No approved design exists; built from existing components in the
- * Create Trip style (user decision 2026-12-03). "Spent" is the sum of the trip's expenses.
+ * A trip's budget and expenses, redesigned 2026-12-05: one large "spent" card, the way to balances,
+ * then the expenses grouped in one list with "Add expense" pinned at the bottom. "Spent" is the sum of
+ * the trip's expenses.
  */
 export function TripBudgetScreen({
   locale,
@@ -63,90 +65,95 @@ export function TripBudgetScreen({
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
   const pct = percentFloor(spentMinor, allocatedMinor);
 
+  const over = allocatedMinor > 0 && spentMinor > allocatedMinor;
+
   return (
     <Screen
       testID="trip-budget-screen"
-      header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="trip-budget-back" />} />}>
-      <TitleBlock title="Trip budget" subtitle={`Your ${destination} trip.`} />
+      header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="trip-budget-back" />} />}
+      footer={<Button label="Add expense" onPress={onAddExpense} testID="trip-budget-add-expense" />}>
+      <TitleBlock title="Trip budget" overline={destination} />
 
-      <Card surface="dark" testID="trip-budget-summary">
-        <View style={{ gap: spacing.grid }}>
-          <AppText variant="label" tone="secondary">
-            Spent
-          </AppText>
-          <AppText variant="figure" testID="trip-budget-spent">
-            {fmt(spentMinor)}
-          </AppText>
+      <Card surface="dark" testID="trip-budget-summary" style={{ padding: spacing.screenMargin }}>
+        <View style={{ gap: provisional.layout.group }}>
+          <View>
+            <AppText variant="overline" tone="secondary">
+              Spent
+            </AppText>
+            <AppText variant="amountHero" testID="trip-budget-spent" adjustsFontSizeToFit numberOfLines={1}>
+              {fmt(spentMinor)}
+            </AppText>
+          </View>
           {allocatedMinor > 0 ? (
             <>
               <ProgressBar
                 value={spentMinor / allocatedMinor}
+                tone={over ? 'negative' : 'ivory'}
                 accessibilityLabel={`${fmt(spentMinor)} spent of ${fmt(allocatedMinor)}, ${pct} percent`}
               />
-              <AppText variant="caption" tone="secondary" testID="trip-budget-of">
+              <AppText variant="label" tone="secondary" testID="trip-budget-of">
                 of {fmt(allocatedMinor)} budget · {pct}% used
+              </AppText>
+              <AppText variant="heading" tone={over ? 'negative' : 'positive'}>
+                {over ? `${fmt(spentMinor - allocatedMinor)} over budget` : `${fmt(allocatedMinor - spentMinor)} left`}
               </AppText>
             </>
           ) : (
-            <AppText variant="caption" tone="secondary" testID="trip-budget-of">
+            <AppText variant="label" tone="secondary" testID="trip-budget-of">
               No budget set yet.
             </AppText>
           )}
+          {budgetEdit && !budgetEdit.editing ? (
+            <PressableOpacity onPress={budgetEdit.onStart} accessibilityLabel="Edit budget" testID="trip-budget-edit" className="min-h-touch justify-center self-start">
+              <AppText variant="labelEmphasis" tone="ivory">
+                Edit budget
+              </AppText>
+            </PressableOpacity>
+          ) : null}
         </View>
       </Card>
 
-      {budgetEdit ? (
-        budgetEdit.editing ? (
-          <View style={{ gap: spacing.grid }}>
-            <TextField
-              label={`Total budget (${currency})`}
-              labelVariant="labelEmphasis"
-              labelTone="white"
-              placeholder="e.g. 50000"
-              value={budgetEdit.draft}
-              onChangeText={budgetEdit.onDraftChange}
-              keyboardType="decimal-pad"
-              editable={!budgetEdit.saving}
-              error={budgetEdit.error ?? undefined}
-              testID="trip-budget-input"
-            />
-            <Button label="Save budget" onPress={budgetEdit.onSave} loading={budgetEdit.saving} testID="trip-budget-save" />
-            <AppText
-              variant="label"
-              tone="secondary"
-              onPress={budgetEdit.saving ? undefined : budgetEdit.onCancel}
-              accessibilityRole="button"
-              testID="trip-budget-cancel">
-              Cancel
-            </AppText>
-          </View>
-        ) : (
-          <AppText variant="label" tone="secondary" onPress={budgetEdit.onStart} accessibilityRole="button" testID="trip-budget-edit">
-            Edit budget
-          </AppText>
-        )
+      {budgetEdit?.editing ? (
+        <View style={{ gap: provisional.layout.group }}>
+          <TextField
+            label={`Total budget (${currency})`}
+            placeholder="e.g. 50000"
+            value={budgetEdit.draft}
+            onChangeText={budgetEdit.onDraftChange}
+            keyboardType="decimal-pad"
+            editable={!budgetEdit.saving}
+            error={budgetEdit.error ?? undefined}
+            testID="trip-budget-input"
+          />
+          <Button label="Save budget" onPress={budgetEdit.onSave} loading={budgetEdit.saving} testID="trip-budget-save" />
+          <Button label="Cancel" variant="dark" onPress={budgetEdit.onCancel} disabled={budgetEdit.saving} testID="trip-budget-cancel" />
+        </View>
       ) : null}
 
-      {onOpenBalances ? <Button label="Balances: who owes whom" variant="dark" onPress={onOpenBalances} testID="trip-budget-balances" /> : null}
+      {onOpenBalances ? (
+        <CardList>
+          <ListRow icon={Coins} title="Balances" detail="Who owes whom" onPress={onOpenBalances} testID="trip-budget-balances" />
+        </CardList>
+      ) : null}
 
-      <View style={{ gap: spacing.grid }}>
-        <SectionHeader title="Expenses" />
+      <View style={{ gap: provisional.layout.group }}>
+        <AppText variant="heading" accessibilityRole="header">
+          Expenses
+        </AppText>
         {expenses.length === 0 ? (
-          // Empty state is undesigned: plain secondary text only.
-          <AppText variant="label" tone="secondary" testID="trip-budget-no-expenses">
-            No expenses yet.
-          </AppText>
+          <EmptyState icon={Wallet} title="No expenses yet." testID="trip-budget-no-expenses" />
         ) : (
-          expenses.map((e) => (
-            <Card
-              key={e.id}
-              surface="dark"
-              onPress={e.canOpen ? () => onOpenExpense(e.id) : undefined}
-              accessibilityLabel={`${e.description}, ${e.dateLabel}, ${fmt(e.amountMinor)}`}
-              testID={`trip-budget-expense-${e.id}`}>
-              <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+          <CardList>
+            {expenses.map((e) => (
+              <PressableOpacity
+                key={e.id}
+                onPress={e.canOpen ? () => onOpenExpense(e.id) : undefined}
+                accessibilityLabel={`${e.description}, ${e.dateLabel}, ${fmt(e.amountMinor)}`}
+                testID={`trip-budget-expense-${e.id}`}
+                className="min-h-touch flex-row items-center"
+                style={{ gap: provisional.layout.group, paddingVertical: provisional.layout.group }}>
                 <View className="flex-1">
-                  <AppText variant="body" numberOfLines={2}>
+                  <AppText variant="labelEmphasis" numberOfLines={2}>
                     {e.description}
                   </AppText>
                   <AppText variant="caption" tone="secondary">
@@ -154,14 +161,12 @@ export function TripBudgetScreen({
                     {e.splitCount ? ` · Split between ${e.splitCount}` : ''}
                   </AppText>
                 </View>
-                <AppText variant="labelEmphasis">{fmt(e.amountMinor)}</AppText>
-              </View>
-            </Card>
-          ))
+                <AppText variant="heading">{fmt(e.amountMinor)}</AppText>
+              </PressableOpacity>
+            ))}
+          </CardList>
         )}
       </View>
-
-      <Button label="Add expense" variant="dark" onPress={onAddExpense} testID="trip-budget-add-expense" />
     </Screen>
   );
 }

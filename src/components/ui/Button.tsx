@@ -11,6 +11,8 @@ import { PressableOpacity } from './PressableOpacity';
 const variants = {
   ivory: { surfaceClass: 'bg-ivory-primary', textTone: 'dark' as TextTone, spinnerColor: tokens.colors.darkText, iconTone: 'darkText' as const },
   dark: { surfaceClass: 'bg-card border border-border', textTone: 'white' as TextTone, spinnerColor: tokens.colors.white, iconTone: 'white' as const },
+  /** Delete, remove and leave (redesign 2026-12-05). */
+  danger: { surfaceClass: 'border border-negative', textTone: 'negative' as TextTone, spinnerColor: tokens.colors.negative, iconTone: 'negative' as const },
 } as const;
 
 const radii = {
@@ -26,7 +28,7 @@ type Props = {
   label: string;
   onPress?: () => void;
   variant?: ButtonVariant;
-  /** Defaults to the approved 18 dp card radius; 'full' matches the Create Trip mockup's pill button. */
+  /** Every button is a pill since the redesign (2026-12-05); 'card' keeps square-ish corners. */
   radius?: keyof typeof radii;
   /** Trailing glyph after the label (e.g. the Create Trip mockup's arrow). Omit for a plain label. */
   trailingIcon?: LucideIcon;
@@ -50,7 +52,7 @@ export function Button({
   label,
   onPress,
   variant = 'ivory',
-  radius = 'card',
+  radius = 'full',
   trailingIcon,
   loading = false,
   disabled = false,
@@ -69,20 +71,20 @@ export function Button({
       accessibilityState={{ disabled: inactive, busy: loading }}
       testID={testID}
       className={`min-h-touch items-center justify-center ${radii[radius]} px-screen ${v.surfaceClass}`}
-      style={inactive ? { opacity: provisional.unavailableOpacity } : undefined}>
+      style={[{ minHeight: provisional.control.height }, inactive ? { opacity: provisional.unavailableOpacity } : null]}>
       {loading ? (
         <ActivityIndicator color={v.spinnerColor} />
       ) : trailingIcon ? (
         <View className="w-full flex-row items-center">
           <View className="flex-1 items-center">
-            <AppText variant="control" tone={v.textTone}>
+            <AppText variant="labelEmphasis" tone={v.textTone}>
               {label}
             </AppText>
           </View>
           <Icon icon={trailingIcon} tone={v.iconTone} size={provisional.icon.smallSize} />
         </View>
       ) : (
-        <AppText variant="control" tone={v.textTone}>
+        <AppText variant="labelEmphasis" tone={v.textTone}>
           {label}
         </AppText>
       )}

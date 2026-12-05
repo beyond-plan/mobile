@@ -20,6 +20,13 @@ const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top:
 const renderScreen = (ui: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
 
 describe('Home (display-only)', () => {
+  it('opens Profile from the initials in the top bar', async () => {
+    const onOpenProfile = jest.fn();
+    await renderScreen(<HomeScreen {...homeFixture} onOpenProfile={onOpenProfile} />);
+    await fireEvent.press(screen.getByTestId('home-profile'));
+    expect(onOpenProfile).toHaveBeenCalledTimes(1);
+  });
+
   it('renders the reference hierarchy from typed inputs', async () => {
     await renderScreen(<HomeScreen {...homeFixture} onOpenItinerary={() => {}} />);
     expect(screen.getByText('Hi Sambit,')).toBeTruthy();
@@ -29,7 +36,8 @@ describe('Home (display-only)', () => {
     for (const t of ['Plan a Trip', 'Itinerary', 'Expenses', 'Documents', 'Your Trips', 'Upcoming', 'Planning']) {
       expect(screen.getByText(t)).toBeTruthy();
     }
-    expect(screen.getByText(/₹1,32,500 \/ ₹2,40,000/)).toBeTruthy();
+    expect(screen.getByText('₹1,32,500')).toBeTruthy();
+    expect(screen.getByText('spent of ₹2,40,000')).toBeTruthy();
     expect(screen.getByText('55%')).toBeTruthy();
     // Both sample trip rows (Switzerland, Dubai) have a mapped destination photo.
     expect(screen.getByTestId('home-trip-thumb-sample-switzerland')).toBeTruthy();
@@ -262,7 +270,7 @@ describe('Budget (display-only)', () => {
     for (const t of ['₹4,40,000', '₹2,25,000', '₹45,000', '₹1,70,000', '51%', 'Your Trips (3)', '55%', '54%', '25%']) {
       expect(screen.getByText(t)).toBeTruthy();
     }
-    expect(screen.getAllByText('Spent')).toHaveLength(2); // ring caption + Spent metric
+    expect(screen.getByText('Spent')).toBeTruthy();
     expect(screen.getByText('Committed')).toBeTruthy();
     expect(screen.getByText('Remaining')).toBeTruthy();
   });
@@ -324,26 +332,22 @@ describe('Trip Overview (display-only)', () => {
 
   it('renders the reference hierarchy from typed inputs', async () => {
     await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} />);
-    expect(screen.getByText('Trip Overview')).toBeTruthy();
-    expect(screen.getByText('Everything for your Switzerland trip')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Switzerland' })).toBeTruthy();
     expect(screen.getByTestId('trip-overview-hero-photo')).toBeTruthy();
     expect(screen.getByText('Upcoming')).toBeTruthy();
     expect(screen.getByText('Jun 10 – Jun 20 · 10 Days')).toBeTruthy();
-    expect(screen.getByText('Overview')).toBeTruthy();
-    // "Itinerary", "Budget", "Travellers" and "Documents" each appear twice: once in the in-trip
-    // selector and once as a Trip Essentials row title.
-    for (const t of ['Itinerary', 'Budget', 'Travellers', 'Documents']) {
-      expect(screen.getAllByText(t)).toHaveLength(2);
+    for (const t of ['Itinerary', 'Budget', 'Checklist', 'Travellers', 'Documents']) {
+      expect(screen.getByText(t)).toBeTruthy();
     }
     for (const t of [
       'Add Flight',
       'Add Stay',
       'Add Activity',
-      'Invite Traveller',
+      'Invite',
       'Trip Essentials',
-      '12 Activities',
-      '4 Members',
-      '6 Items',
+      '12 activities',
+      '4 travellers',
+      '6 documents',
     ]) {
       expect(screen.getByText(t)).toBeTruthy();
     }
@@ -355,7 +359,7 @@ describe('Trip Overview (display-only)', () => {
     expect(screen.getByTestId('plan-b-banner')).toBeTruthy();
   });
 
-  it('wires only the back control when no other handlers are given; the section switcher stays presentational', async () => {
+  it('wires only the back control when no other handlers are given', async () => {
     const onBack = jest.fn();
     await renderScreen(<TripOverviewScreen {...fixture} onBack={onBack} />);
     expect(screen.getAllByRole('button')).toHaveLength(1);
@@ -398,28 +402,17 @@ describe('Trip Overview (display-only)', () => {
     expect(screen.queryByTestId('plan-b-details')).toBeNull();
   });
 
-  it('opens Itinerary, Budget, Travellers and Documents from the section switcher', async () => {
-    const onOpenItinerary = jest.fn();
-    const onOpenBudget = jest.fn();
-    const onOpenDocuments = jest.fn();
+  it('opens Travellers from its row', async () => {
     const onOpenTravellers = jest.fn();
-    await renderScreen(
-      <TripOverviewScreen {...fixture} onBack={() => {}} onOpenItinerary={onOpenItinerary} onOpenBudget={onOpenBudget} onOpenDocuments={onOpenDocuments} onOpenTravellers={onOpenTravellers} />,
-    );
-    await fireEvent.press(screen.getByTestId('filter-itinerary'));
-    await fireEvent.press(screen.getByTestId('filter-budget'));
-    await fireEvent.press(screen.getByTestId('filter-documents'));
-    await fireEvent.press(screen.getByTestId('filter-overview'));
-    await fireEvent.press(screen.getByTestId('filter-travellers'));
+    await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onOpenTravellers={onOpenTravellers} />);
     await fireEvent.press(screen.getByTestId('essential-travellers'));
-    expect([onOpenItinerary, onOpenBudget, onOpenDocuments].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
-    expect(onOpenTravellers).toHaveBeenCalledTimes(2);
+    expect(onOpenTravellers).toHaveBeenCalledTimes(1);
   });
 
   it('opens documents from the Documents card', async () => {
     const onOpenDocuments = jest.fn();
     await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onOpenDocuments={onOpenDocuments} />);
-    expect(screen.getByText(`${fixture.essentials.documents.itemCount} Items`)).toBeTruthy();
+    expect(screen.getByText(`${fixture.essentials.documents.itemCount} documents`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('essential-documents'));
     expect(onOpenDocuments).toHaveBeenCalledTimes(1);
   });

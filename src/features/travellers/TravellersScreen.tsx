@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Avatar, Button, Card, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Avatar, Button, CardList, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
 import type { Traveller } from '@/data/travellers';
+import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
 export type TravellersScreenProps = {
@@ -47,59 +48,56 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
       <TitleBlock title="Travellers" subtitle={`${count} ${count === 1 ? 'person' : 'people'} on your ${destination} trip.`} />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="travellers-error">
+        <AnnouncedText variant="caption" tone="negative" testID="travellers-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
 
-      <View style={{ gap: spacing.grid }}>
+      <CardList>
         {travellers.map((t) => (
-          <Card key={t.id} surface="dark" testID={`traveller-${t.id}`}>
-            <View style={{ gap: spacing.grid }}>
-              <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-                <Avatar name={t.name} photoUrl={t.photoUrl} testID={`traveller-avatar-${t.id}`} />
-                <View className="flex-1">
-                  <AppText variant="cardHeading">
-                    {t.name}
-                    {t.isMe ? ' (you)' : ''}
-                  </AppText>
-                  <AppText variant="caption" tone="secondary">
-                    {t.isOwner ? 'Owner' : `Joined ${t.joinedLabel}`}
-                  </AppText>
-                </View>
+          <View key={t.id} style={{ gap: spacing.grid, paddingVertical: provisional.layout.group }} testID={`traveller-${t.id}`}>
+            <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+              <Avatar name={t.name} photoUrl={t.photoUrl} testID={`traveller-avatar-${t.id}`} />
+              <View className="flex-1">
+                <AppText variant="labelEmphasis">
+                  {t.name}
+                  {t.isMe ? ' (you)' : ''}
+                </AppText>
+                <AppText variant="caption" tone="secondary">
+                  {t.isOwner ? 'Owner' : `Joined ${t.joinedLabel}`}
+                </AppText>
               </View>
-              {iAmOwner && !t.isMe ? (
-                removingId === t.id ? (
-                  <View style={{ gap: spacing.grid }}>
-                    <AppText variant="label">
-                      Remove {t.name}? They lose access to this trip, and the invite link is turned off. What they added stays.
-                    </AppText>
-                    <Button label={`Remove ${t.name}`} onPress={() => onRemove(t)} loading={working} testID={`traveller-remove-confirm-${t.id}`} />
-                    <Button label="Cancel" variant="dark" onPress={() => setRemovingId(null)} disabled={working} testID={`traveller-remove-cancel-${t.id}`} />
-                  </View>
-                ) : (
-                  <AppText
-                    variant="label"
-                    tone="secondary"
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${t.name}`}
-                    onPress={
-                      working
-                        ? undefined
-                        : () => {
-                            closeLeave();
-                            setRemovingId(t.id);
-                          }
-                    }
-                    testID={`traveller-remove-${t.id}`}>
-                    Remove
-                  </AppText>
-                )
+              {iAmOwner && !t.isMe && removingId !== t.id ? (
+                <AppText
+                  variant="labelEmphasis"
+                  tone="negative"
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${t.name}`}
+                  onPress={
+                    working
+                      ? undefined
+                      : () => {
+                          closeLeave();
+                          setRemovingId(t.id);
+                        }
+                  }
+                  testID={`traveller-remove-${t.id}`}>
+                  Remove
+                </AppText>
               ) : null}
             </View>
-          </Card>
+            {iAmOwner && !t.isMe && removingId === t.id ? (
+              <View style={{ gap: spacing.grid }}>
+                <AppText variant="label">
+                  Remove {t.name}? They lose access to this trip, and the invite link is turned off. What they added stays.
+                </AppText>
+                <Button label={`Remove ${t.name}`} variant="danger" onPress={() => onRemove(t)} loading={working} testID={`traveller-remove-confirm-${t.id}`} />
+                <Button label="Cancel" variant="dark" onPress={() => setRemovingId(null)} disabled={working} testID={`traveller-remove-cancel-${t.id}`} />
+              </View>
+            ) : null}
+          </View>
         ))}
-      </View>
+      </CardList>
 
       <Button label="Invite traveller" onPress={onInvite} disabled={working} testID="travellers-invite" />
 
@@ -110,7 +108,7 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
       ) : !leaving ? (
         <Button
           label="Leave trip"
-          variant="dark"
+          variant="danger"
           onPress={() => {
             setRemovingId(null);
             setLeaving(true);
@@ -141,6 +139,7 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
               </AppText>
               <Button
                 label="Hand over and leave"
+                variant="danger"
                 onPress={() => onLeave(newOwner?.id)}
                 loading={working}
                 disabled={!newOwner}
@@ -150,7 +149,7 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
           ) : (
             <>
               <AppText variant="label">Leave this trip? You lose access to it. What you added stays.</AppText>
-              <Button label="Leave this trip" onPress={() => onLeave()} loading={working} testID="travellers-leave-confirm" />
+              <Button label="Leave this trip" variant="danger" onPress={() => onLeave()} loading={working} testID="travellers-leave-confirm" />
             </>
           )}
           <Button label="Stay on the trip" variant="dark" onPress={closeLeave} disabled={working} testID="travellers-leave-cancel" />

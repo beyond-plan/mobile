@@ -1,8 +1,10 @@
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, IconWell, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, EmptyState, PhotoSurface, PressableOpacity, Screen, TitleBlock } from '@/components/ui';
 import { BriefcaseBusiness } from '@/components/ui/icons';
 import type { TripsListItem } from '@/data/trips';
+import { Placeholders } from '@/features/common/RouteStatusScreens';
+import { destinationPhoto } from '@/lib/destinationPhotos';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -22,37 +24,42 @@ export type TripsScreenProps = {
 type Status = 'loading' | 'error' | 'empty' | 'list';
 
 /**
- * The Trips tab still has no approved visual reference (see docs/design/mobile/STATUS.md) — this
- * stays a simple screen built only from existing tokens/components, not a new design. Exactly one of
- * four states renders at a time (loading / error / empty / list) — `status` below is computed once so
- * the branches can't overlap, which is what a prior version got wrong (the error message and the
- * empty state briefly showed together). The empty state reuses Card + IconWell (the same "one bounded
- * area" language as Trip Overview's essentials) with `BriefcaseBusiness` — already the Trips tab's own
- * icon, so no new icon was added. The non-empty list below it (destination + date range in a Card) is
- * a minimal placeholder for "trips exist", since no approved trip-list design exists yet either —
- * flagged the same way as the rest of this screen.
+ * The Trips tab, redesigned 2026-12-05: a photo card per trip with "Create a trip" pinned at the
+ * bottom. Exactly one of four states renders at a time (loading / error / empty / list); `status` is
+ * computed once so the branches can't overlap.
  */
 export function TripsScreen({ trips, errorMessage, onCreateTrip, onRetry, onJoinTrip, onOpenTrip }: TripsScreenProps) {
   const status: Status = errorMessage ? 'error' : trips === null ? 'loading' : trips.length === 0 ? 'empty' : 'list';
   const joinAction = onJoinTrip ? (
-    <AppText variant="label" tone="secondary" onPress={onJoinTrip} accessibilityRole="button" className="text-center" testID="trips-join">
+    <AppText variant="labelEmphasis" tone="ivory" onPress={onJoinTrip} accessibilityRole="button" className="text-center" testID="trips-join">
       Join a trip with an invite link
     </AppText>
   ) : null;
+  const count = trips?.length ?? 0;
 
   return (
     <Screen
       testID="trips-screen"
-      header={<ScreenHeader />}
-      growContent={status === 'empty' || status === 'error'}>
-      <TitleBlock title="Trips" />
+      growContent={status === 'empty' || status === 'error'}
+      footer={
+        status === 'list' ? (
+          <View style={{ gap: spacing.grid / 2 }}>
+            <Button label="Create a trip" onPress={onCreateTrip} testID="trips-create" />
+            {joinAction}
+          </View>
+        ) : undefined
+      }>
+      <TitleBlock title="Trips" overline={status === 'list' ? `${count} ${count === 1 ? 'trip' : 'trips'}` : undefined} />
 
       {status === 'loading' ? (
-        <AppText variant="label" tone="secondary" testID="trips-loading">
-          Loading…
-        </AppText>
+        <View style={{ gap: spacing.grid }}>
+          <AppText variant="label" tone="secondary" testID="trips-loading">
+            Loading…
+          </AppText>
+          <Placeholders />
+        </View>
       ) : status === 'error' ? (
-        <View className="flex-1 items-center justify-center" style={{ gap: spacing.grid }} testID="trips-load-error">
+        <View className="flex-1 items-center justify-center" style={{ gap: provisional.layout.group }} testID="trips-load-error">
           <AnnouncedText variant="body" tone="secondary" className="text-center" testID="trips-error">
             {errorMessage}
           </AnnouncedText>
@@ -60,42 +67,37 @@ export function TripsScreen({ trips, errorMessage, onCreateTrip, onRetry, onJoin
         </View>
       ) : status === 'empty' ? (
         <View className="flex-1 justify-center" testID="trips-empty-state">
-          <Card>
-            <View className="items-center" style={{ gap: spacing.grid }}>
-              <IconWell icon={BriefcaseBusiness} surface="onDark" size={provisional.iconWellLarge} />
-              <AppText variant="cardHeading" className="text-center">
-                No trips yet
-              </AppText>
-              <AppText variant="label" tone="secondary" className="text-center">
-                Create your first trip to start organizing your plans.
-              </AppText>
-            </View>
-            <View style={{ marginTop: spacing.grid, gap: spacing.grid }}>
-              <Button label="Create your first trip" onPress={onCreateTrip} testID="trips-create" />
-              {joinAction}
-            </View>
-          </Card>
+          <EmptyState icon={BriefcaseBusiness} title="No trips yet" body="Create your first trip to start organizing your plans.">
+            <Button label="Create your first trip" onPress={onCreateTrip} testID="trips-create" />
+            {joinAction}
+          </EmptyState>
         </View>
       ) : (
-        <>
-          <Button label="Create a trip" onPress={onCreateTrip} testID="trips-create" />
-          {joinAction}
-          <View style={{ gap: spacing.grid }}>
-            {(trips ?? []).map((t) => (
-              <Card
-                key={t.id}
-                onPress={onOpenTrip ? () => onOpenTrip(t.id) : undefined}
-                accessibilityLabel={onOpenTrip ? `${t.destination}, ${t.dateRange}` : undefined}
-                testID={`trips-row-${t.id}`}>
-                <AppText variant="cardHeading">{t.destination}</AppText>
-                <AppText variant="label" tone="secondary">
-                  {t.dateRange}
-                </AppText>
-              </Card>
-            ))}
-          </View>
-        </>
+        <View style={{ gap: provisional.layout.group }}>
+          {(trips ?? []).map((t) => (
+            <TripCard key={t.id} trip={t} onPress={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
+          ))}
+        </View>
       )}
     </Screen>
+  );
+}
+
+function TripCard({ trip, onPress }: { trip: TripsListItem; onPress?: () => void }) {
+  const photo = destinationPhoto(trip.destination);
+  return (
+    <PressableOpacity
+      onPress={onPress}
+      accessibilityLabel={onPress ? `${trip.destination}, ${trip.dateRange}` : undefined}
+      testID={`trips-row-${trip.id}`}>
+      <PhotoSurface source={photo.source} imageLabel={photo.label} height={provisional.hero.listCard}>
+        <View className="flex-1 justify-end" style={{ padding: spacing.screenMargin }}>
+          <AppText variant="title" numberOfLines={1}>
+            {trip.destination}
+          </AppText>
+          <AppText variant="label">{trip.dateRange}</AppText>
+        </View>
+      </PhotoSurface>
+    </PressableOpacity>
   );
 }

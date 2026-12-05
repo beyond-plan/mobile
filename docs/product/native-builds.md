@@ -10,7 +10,7 @@ Builds use **EAS Build** (user decision 2026-12-04, replacing the earlier "no cl
 | `preview` | Standalone app for testing; Android APK | dev (`beyond-plan`) | Testers, installed directly from a link |
 | `production` | Store build (Android AAB, iOS); build numbers increase automatically | production (`prava-production`) | Google Play / App Store |
 
-All three use the same app id (`com.prava.travel`), so a phone holds only one of them at a time.
+All three use the same app id (`com.jenny.travel`), so a phone holds only one of them at a time.
 
 ## One-time setup (you)
 
@@ -45,7 +45,7 @@ A development build is needed now anyway: the document picker added a native mod
 
 1. One time: repo **Settings → Secrets and variables → Actions → Variables** → add `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` with the values from `.env.local` (publishable key only).
 2. **Actions → Android test build → Run workflow.**
-3. When it finishes, download `prava-test-apk` from the run page, unzip it, and open the APK on your phone (allow installing from that source). Uninstall any other Prava build first.
+3. When it finishes, download `jenny-test-apk` from the run page, unzip it, and open the APK on your phone (allow installing from that source). Uninstall any other Jenny build first.
 
 ## Costs and accounts
 
@@ -55,7 +55,7 @@ A development build is needed now anyway: the document picker added a native mod
 
 ## Decide before the first store upload
 
-- **App id `com.prava.travel`.** It can't be changed once an app is published under it. Confirm you're happy with it (ideally matching a domain you control).
+- **App id `com.jenny.travel`.** It can't be changed once an app is published under it. Confirm you're happy with it (ideally matching a domain you control).
 - **Icon and splash artwork** are still placeholders.
 - **Store listings, privacy policy URL and account-deletion URL:** see `docs/legal/README.md`.
 

@@ -1,4 +1,4 @@
-# Prava design system handoff
+# Jenny design system handoff
 
 Status: decisions transcribed from the Travel App Product Strategy conversation. This document is not a screen specification and does not approve any missing mockup.
 
@@ -49,3 +49,12 @@ Pressed, selected, disabled, focused, and empty states should be reusable and us
 ## Historical F5 implementation measurements (not the F6 screen spec)
 
 A prior F5 web-validation report records implementation checks for 24 px screen padding, 16 px card padding, 12 px card gap, 12/16 px button padding, 1 px borders, and 16/12/6 px radii, plus type sizes 24/16/14 px. These are explicitly test results for an earlier spike, and differ from the later design handoff's 20 dp margin, 8 dp grid, and 18 dp standard card radius. Do not silently treat the F5 spike measurements as approved screen measurements. Flag this discrepancy if it affects implementation and ask which values govern.
+
+## Redesign additions, 2026-12-05 (user decisions)
+
+| Token | Value | Use |
+|---|---|---|
+| Positive | `#8FBF9F` | Money left or owed to you |
+| Negative | `#E58B7B` | Money owed, over budget, errors, delete |
+
+Type steps for redesigned screens: display 34, amount 40, title 24, heading 18, body 16, label 14, caption and overline 12 (nothing smaller). Space between sections 32, within a section 12. Photos are greyscale with a fade to the background behind text.

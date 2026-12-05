@@ -108,7 +108,7 @@ export function SplitFields({
             ))}
           </Card>
           {error ? (
-            <AnnouncedText variant="caption" tone="white" testID="expense-form-split-error">
+            <AnnouncedText variant="caption" tone="negative" testID="expense-form-split-error">
               {error}
             </AnnouncedText>
           ) : null}

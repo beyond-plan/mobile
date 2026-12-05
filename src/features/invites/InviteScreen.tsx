@@ -1,8 +1,18 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
-import { ArrowLeft } from '@/components/ui/icons';
+import {
+  AnnouncedText,
+  AppText,
+  Button,
+  Card,
+  IconButton,
+  Screen,
+  ScreenHeader,
+  TitleBlock,
+  IconWell,
+} from '@/components/ui';
+import { ArrowLeft, UserRoundPlus } from '@/components/ui/icons';
 import { spacing } from '@/theme/tokens';
 
 export type InviteScreenProps = {
@@ -34,16 +44,17 @@ export function InviteScreen({ destination, link, expiresLabel, working, errorMe
       <TitleBlock title="Invite travellers" subtitle={`Share a link to let others join your ${destination} trip.`} />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="invite-error">
+        <AnnouncedText variant="caption" tone="negative" testID="invite-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
 
       {link ? (
         <>
-          <Card surface="dark" testID="invite-link-card">
+          <Card surface="dark" testID="invite-link-card" style={{ padding: spacing.screenMargin }}>
             <View style={{ gap: spacing.grid }}>
-              <AppText variant="label" tone="secondary">
+              <IconWell icon={UserRoundPlus} />
+              <AppText variant="overline" tone="secondary">
                 Invite link
               </AppText>
               <AppText variant="body" selectable testID="invite-link">
@@ -56,8 +67,8 @@ export function InviteScreen({ destination, link, expiresLabel, working, errorMe
           </Card>
           <Button label="Share invite link" onPress={onShare} disabled={working} testID="invite-share" />
           <AppText
-            variant="label"
-            tone={confirmingReset ? 'white' : 'secondary'}
+            variant="labelEmphasis"
+            tone="negative"
             accessibilityRole="button"
             onPress={
               working

@@ -12,7 +12,9 @@
     "white": "#FFFFFF",
     "darkText": "#111111",
     "secondaryText": "#A5A5A5",
-    "border": "#333333"
+    "border": "#333333",
+    "positive": "#8FBF9F",
+    "negative": "#E58B7B"
   },
   "typography": {
     "heading": { "family": "Manrope", "weights": [600, 700] },

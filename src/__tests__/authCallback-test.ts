@@ -9,7 +9,7 @@ describe('parseAuthCallbackUrl', () => {
   });
 
   it('extracts the code from a native custom-scheme redirect', () => {
-    expect(parseAuthCallbackUrl('prava://auth/callback?code=xyz789')).toEqual({
+    expect(parseAuthCallbackUrl('jenny://auth/callback?code=xyz789')).toEqual({
       kind: 'code',
       code: 'xyz789',
     });
@@ -17,24 +17,24 @@ describe('parseAuthCallbackUrl', () => {
 
   it('extracts an error description over a bare error code', () => {
     expect(
-      parseAuthCallbackUrl('prava://auth/callback?error=access_denied&error_description=Link+expired'),
+      parseAuthCallbackUrl('jenny://auth/callback?error=access_denied&error_description=Link+expired'),
     ).toEqual({ kind: 'error', message: 'Link expired' });
   });
 
   it('falls back to the bare error code when no description is present', () => {
-    expect(parseAuthCallbackUrl('prava://auth/callback?error=access_denied')).toEqual({
+    expect(parseAuthCallbackUrl('jenny://auth/callback?error=access_denied')).toEqual({
       kind: 'error',
       message: 'access_denied',
     });
   });
 
   it('ignores URLs that are not the auth/callback redirect', () => {
-    expect(parseAuthCallbackUrl('prava://some/other/path?code=abc123')).toEqual({ kind: 'none' });
+    expect(parseAuthCallbackUrl('jenny://some/other/path?code=abc123')).toEqual({ kind: 'none' });
     expect(parseAuthCallbackUrl('http://localhost:8081/')).toEqual({ kind: 'none' });
   });
 
   it('returns none for a callback URL with neither a code nor an error', () => {
-    expect(parseAuthCallbackUrl('prava://auth/callback')).toEqual({ kind: 'none' });
+    expect(parseAuthCallbackUrl('jenny://auth/callback')).toEqual({ kind: 'none' });
   });
 });
 
@@ -47,7 +47,7 @@ describe('createAuthCallbackHandler', () => {
     const exchangeCodeForSession = jest.fn().mockResolvedValue({ error: null });
     const handler = createAuthCallbackHandler(() => makeClient(exchangeCodeForSession));
 
-    await handler.handleUrl('prava://auth/callback?code=abc123');
+    await handler.handleUrl('jenny://auth/callback?code=abc123');
 
     expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
     expect(exchangeCodeForSession).toHaveBeenCalledWith('abc123');
@@ -57,7 +57,7 @@ describe('createAuthCallbackHandler', () => {
     const exchangeCodeForSession = jest.fn().mockResolvedValue({ error: { message: 'invalid grant' } });
     const handler = createAuthCallbackHandler(() => makeClient(exchangeCodeForSession));
 
-    await expect(handler.handleUrl('prava://auth/callback?code=abc123')).rejects.toThrow('invalid grant');
+    await expect(handler.handleUrl('jenny://auth/callback?code=abc123')).rejects.toThrow('invalid grant');
   });
 
   it('throws when the link itself carries an error', async () => {
@@ -65,7 +65,7 @@ describe('createAuthCallbackHandler', () => {
     const handler = createAuthCallbackHandler(() => makeClient(exchangeCodeForSession));
 
     await expect(
-      handler.handleUrl('prava://auth/callback?error=access_denied&error_description=Link+expired'),
+      handler.handleUrl('jenny://auth/callback?error=access_denied&error_description=Link+expired'),
     ).rejects.toThrow('Link expired');
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
   });
@@ -74,8 +74,8 @@ describe('createAuthCallbackHandler', () => {
     const exchangeCodeForSession = jest.fn().mockResolvedValue({ error: null });
     const handler = createAuthCallbackHandler(() => makeClient(exchangeCodeForSession));
 
-    await handler.handleUrl('prava://auth/callback?code=abc123');
-    await handler.handleUrl('prava://auth/callback?code=abc123');
+    await handler.handleUrl('jenny://auth/callback?code=abc123');
+    await handler.handleUrl('jenny://auth/callback?code=abc123');
     await handler.exchangeCode('abc123');
 
     expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
@@ -85,8 +85,8 @@ describe('createAuthCallbackHandler', () => {
     const exchangeCodeForSession = jest.fn().mockResolvedValue({ error: { message: 'invalid grant' } });
     const handler = createAuthCallbackHandler(() => makeClient(exchangeCodeForSession));
 
-    await expect(handler.handleUrl('prava://auth/callback?code=abc123')).rejects.toThrow();
-    await handler.handleUrl('prava://auth/callback?code=abc123');
+    await expect(handler.handleUrl('jenny://auth/callback?code=abc123')).rejects.toThrow();
+    await handler.handleUrl('jenny://auth/callback?code=abc123');
 
     expect(exchangeCodeForSession).toHaveBeenCalledTimes(1);
   });
@@ -95,8 +95,8 @@ describe('createAuthCallbackHandler', () => {
     const exchangeCodeForSession = jest.fn().mockResolvedValue({ error: null });
     const handler = createAuthCallbackHandler(() => makeClient(exchangeCodeForSession));
 
-    await handler.handleUrl('prava://auth/callback?code=abc123');
-    await handler.handleUrl('prava://auth/callback?code=def456');
+    await handler.handleUrl('jenny://auth/callback?code=abc123');
+    await handler.handleUrl('jenny://auth/callback?code=def456');
 
     expect(exchangeCodeForSession).toHaveBeenCalledTimes(2);
   });

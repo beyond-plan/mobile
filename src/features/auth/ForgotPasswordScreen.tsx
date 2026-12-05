@@ -1,4 +1,14 @@
-import { AnnouncedText, AppText, Button, Screen, TextField, TitleBlock } from '@/components/ui';
+import {
+  AnnouncedText,
+  AppText,
+  Button,
+  Screen,
+  TextField,
+  TitleBlock,
+  IconButton,
+  ScreenHeader,
+} from '@/components/ui';
+import { ArrowLeft } from '@/components/ui/icons';
 
 export type ForgotPasswordScreenProps = {
   email: string;
@@ -21,11 +31,13 @@ export function ForgotPasswordScreen({
   onBackToSignIn,
 }: ForgotPasswordScreenProps) {
   return (
-    <Screen testID="forgot-password-screen">
+    <Screen
+      testID="forgot-password-screen"
+      header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={submitting ? undefined : onBackToSignIn} testID="forgot-password-header-back" />} />}>
       <TitleBlock title="Reset your password" subtitle="We’ll email you a code to reset it." />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="forgot-password-error">
+        <AnnouncedText variant="caption" tone="negative" testID="forgot-password-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
@@ -51,7 +63,7 @@ export function ForgotPasswordScreen({
 
       <Button label="Send reset code" onPress={onSubmit} loading={submitting} testID="forgot-password-submit" />
 
-      <AppText variant="label" tone="secondary" onPress={submitting ? undefined : onBackToSignIn} accessibilityRole="button" testID="forgot-password-back">
+      <AppText variant="labelEmphasis" tone="ivory" onPress={submitting ? undefined : onBackToSignIn} accessibilityRole="button" testID="forgot-password-back">
         Back to sign in
       </AppText>
     </Screen>

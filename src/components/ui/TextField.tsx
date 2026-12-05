@@ -52,8 +52,8 @@ export function TextField({
   label,
   placeholder,
   icon,
-  labelVariant = 'label',
-  labelTone = 'secondary',
+  labelVariant = 'labelEmphasis',
+  labelTone = 'white',
   error,
   accessibilityLabel,
   testID,
@@ -66,7 +66,8 @@ export function TextField({
         {label}
       </AppText>
       <View
-        className={`min-h-touch flex-row items-center rounded-card border bg-card px-4 ${error ? 'border-white' : 'border-border'}`}>
+        className={`min-h-touch flex-row items-center rounded-card border bg-card px-4 ${error ? 'border-negative' : 'border-border'}`}
+        style={{ minHeight: provisional.control.height }}>
         {icon ? (
           <View style={{ marginRight: spacing.grid }}>
             <Icon icon={icon} tone="secondaryText" size={provisional.icon.smallSize} />
@@ -89,7 +90,7 @@ export function TextField({
       {error ? (
         <AnnouncedText
           variant="caption"
-          tone="white"
+          tone="negative"
           style={{ marginTop: provisional.textField.errorGap }}
           testID={testID ? `${testID}-error` : undefined}>
           {error}

@@ -11,8 +11,8 @@ describe('design tokens', () => {
     expect(tokensJson.radius).toEqual(handoff.radius);
   });
 
-  it('expose exactly eight colours', () => {
-    expect(Object.keys(colors)).toHaveLength(8);
+  it('expose exactly the eight base colours and the two meaning colours', () => {
+    expect(Object.keys(colors)).toHaveLength(10);
     expect(spacing).toEqual({ grid: 8, screenMargin: 20, touchTarget: 48 });
     expect(radius).toEqual({ card: 18 });
   });

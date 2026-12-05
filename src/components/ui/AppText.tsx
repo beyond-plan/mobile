@@ -16,6 +16,11 @@ import { PressableOpacity } from './PressableOpacity';
  */
 const variants = {
   screenTitle: { font: 'font-manrope-bold', size: provisional.type.screenTitle },
+  display: { font: 'font-manrope-bold', size: provisional.type.display },
+  title: { font: 'font-manrope-bold', size: provisional.type.title },
+  heading: { font: 'font-manrope-bold', size: provisional.type.heading },
+  amountHero: { font: 'font-manrope-bold', size: provisional.type.amountHero },
+  overline: { font: 'font-inter-semibold uppercase', size: provisional.type.overline },
   figureLarge: { font: 'font-manrope-bold', size: provisional.type.figureLarge },
   figure: { font: 'font-manrope-bold', size: provisional.type.figure },
   sectionHeading: { font: 'font-manrope-semibold', size: provisional.type.sectionHeading },
@@ -41,6 +46,8 @@ const tones = {
   secondary: 'text-secondary',
   dark: 'text-dark',
   ivory: 'text-ivory-primary',
+  positive: 'text-positive',
+  negative: 'text-negative',
 } as const;
 
 export type TextVariant = keyof typeof variants;
@@ -62,7 +69,8 @@ type Props = TextProps & {
 export function AppText({ variant = 'body', tone = 'white', className, style, ...rest }: Props) {
   const v = variants[variant];
   const textClassName = `${v.font} ${tones[tone]} ${className ?? ''}`;
-  const textStyle = [{ fontSize: v.size.fontSize, lineHeight: v.size.lineHeight }, style];
+  const tracking = variant === 'overline' ? { letterSpacing: provisional.layout.overlineTracking } : null;
+  const textStyle = [{ fontSize: v.size.fontSize, lineHeight: v.size.lineHeight }, tracking, style];
 
   if ('onPress' in rest) {
     const { onPress, accessibilityRole, accessibilityLabel, accessibilityState, testID, ...textProps } = rest;

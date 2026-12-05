@@ -1,30 +1,20 @@
-import type { LucideIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import {
   AppText,
   Card,
-  Divider,
+  FilterChips,
   Icon,
-  IconWell,
   InsightBanner,
+  PhotoSurface,
+  PressableOpacity,
   ProgressBar,
-  ProgressRing,
   Screen,
-  ScreenHeader,
   SectionHeader,
-  SegmentedFilter,
-  TitleBlock,
   type FilterOption,
 } from '@/components/ui';
-import {
-  CalendarDays,
-  ChartNoAxesColumnIncreasing,
-  ChevronRight,
-  Coins,
-  Sparkles,
-  Wallet,
-} from '@/components/ui/icons';
+import { ChartNoAxesColumnIncreasing, ChevronRight, Sparkles } from '@/components/ui/icons';
+import { destinationPhoto } from '@/lib/destinationPhotos';
 import { excludedTripsNote, formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -78,10 +68,10 @@ export type BudgetScreenProps = {
 };
 
 /**
- * Budget. Layout follows docs/design/mobile/references/04-budget/approved-budget.png.
- * Wired: the status filter, View All and trip rows (when their handlers are given). Presentational:
- * Budget Insight. Trip cards use an empty icon well (no
- * approved destination images).
+ * Budget, redesigned 2026-12-05 (user decision "elevated redesign"; replaces the approved
+ * reference). The total has the full width so large amounts never break, with Spent, Committed and
+ * Remaining listed under one bar; green means money left, coral means over budget. Each trip shows
+ * its photo and progress. Controls without a callback are presentational.
  */
 export function BudgetScreen({
   locale,
@@ -99,27 +89,27 @@ export function BudgetScreen({
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
   const shown = selectedFilter === 'all' ? trips : trips.filter((t) => t.status === selectedFilter);
   return (
-    <Screen
-      testID="budget-screen"
-      header={<ScreenHeader />}>
-      <TitleBlock title="Budget" subtitle="Your travel finances, across all trips" />
+    <Screen testID="budget-screen" sectionGap={provisional.layout.section}>
+      <View style={{ gap: provisional.layout.group }}>
+        <View style={{ paddingTop: provisional.layout.group }}>
+          <AppText variant="overline" tone="secondary">
+            Across all trips
+          </AppText>
+          <AppText variant="display" accessibilityRole="header">
+            Budget
+          </AppText>
+        </View>
+        <TotalBudgetCard totals={totals} fmt={fmt} />
+        {otherCurrencyTrips ? (
+          <AppText variant="caption" tone="secondary" testID="budget-excluded">
+            {excludedTripsNote(otherCurrencyTrips)}
+          </AppText>
+        ) : null}
+      </View>
 
-      <TotalBudgetCard totals={totals} fmt={fmt} />
-      {otherCurrencyTrips ? (
-        <AppText variant="caption" tone="secondary" testID="budget-excluded">
-          {excludedTripsNote(otherCurrencyTrips)}
-        </AppText>
-      ) : null}
-
-      <SegmentedFilter
-        options={filters}
-        value={selectedFilter}
-        onChange={onSelectFilter}
-        accessibilityLabel="Trip status filter"
-      />
-
-      <View style={{ gap: spacing.grid }}>
+      <View style={{ gap: provisional.layout.group }}>
         <SectionHeader title={`Your Trips (${shown.length})`} actionLabel="View All" onAction={onViewAllTrips} />
+        <FilterChips options={filters} value={selectedFilter} onChange={onSelectFilter} accessibilityLabel="Trip status filter" />
         {shown.map((t) => (
           <BudgetTripCard key={t.id} trip={t} fmt={(minor) => formatMoney(minor, t.currency ?? currency, locale)} onOpen={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
         ))}
@@ -131,13 +121,7 @@ export function BudgetScreen({
       </View>
 
       {insight ? (
-        <InsightBanner
-          testID="budget-insight"
-          icon={Sparkles}
-          title={insight.title}
-          body={insight.body}
-          trailing={<Icon icon={ChartNoAxesColumnIncreasing} tone="darkText" />}
-        />
+        <InsightBanner testID="budget-insight" icon={Sparkles} title={insight.title} body={insight.body} trailing={<Icon icon={ChartNoAxesColumnIncreasing} tone="darkText" />} />
       ) : null}
     </Screen>
   );
@@ -145,88 +129,84 @@ export function BudgetScreen({
 
 function TotalBudgetCard({ totals, fmt }: { totals: BudgetTotals; fmt: (minor: number) => string }) {
   const pct = percentFloor(totals.actualMinor, totals.allocatedMinor);
+  const over = totals.availableMinor < 0;
   return (
-    <Card surface="ivory" testID="total-budget-card">
-      <View style={{ gap: provisional.cardPadding }}>
-        <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-          <IconWell icon={Wallet} surface="onIvory" />
-          <Divider orientation="vertical" surface="onIvory" />
-          <View className="flex-1">
-            <AppText variant="label" tone="dark">
-              Total Travel Budget
-            </AppText>
-            <AppText variant="figureLarge" tone="dark">
-              {fmt(totals.allocatedMinor)}
-            </AppText>
-          </View>
-          <ProgressRing
-            value={totals.allocatedMinor > 0 ? totals.actualMinor / totals.allocatedMinor : 0}
-            label={`${pct}%`}
-            caption="Spent"
-            accessibilityLabel={`${pct} percent of total travel budget spent`}
-          />
+    <Card surface="dark" testID="total-budget-card" style={{ padding: spacing.screenMargin }}>
+      <View style={{ gap: provisional.layout.group }}>
+        <View>
+          <AppText variant="overline" tone="secondary">
+            Total travel budget
+          </AppText>
+          <AppText variant="amountHero" numberOfLines={1} adjustsFontSizeToFit>
+            {fmt(totals.allocatedMinor)}
+          </AppText>
         </View>
-        <Divider surface="onIvory" />
-        <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-          <Metric icon={Wallet} label="Spent" value={fmt(totals.actualMinor)} />
-          <Divider orientation="vertical" surface="onIvory" />
-          <Metric icon={CalendarDays} label="Committed" value={fmt(totals.committedMinor)} />
-          <Divider orientation="vertical" surface="onIvory" />
-          <Metric icon={Coins} label="Remaining" value={fmt(totals.availableMinor)} />
+        <ProgressBar
+          value={totals.allocatedMinor > 0 ? totals.actualMinor / totals.allocatedMinor : 0}
+          tone={over ? 'negative' : 'ivory'}
+          accessibilityLabel={`${pct} percent of total travel budget spent`}
+        />
+        <AppText variant="label" tone="secondary">
+          <AppText variant="labelEmphasis">{pct}%</AppText> used
+        </AppText>
+        <View style={{ gap: spacing.grid }}>
+          <Metric label="Spent" value={fmt(totals.actualMinor)} />
+          <Metric label="Committed" value={fmt(totals.committedMinor)} />
+          <Metric label={over ? 'Over budget' : 'Remaining'} value={fmt(Math.abs(totals.availableMinor))} tone={over ? 'negative' : 'positive'} />
         </View>
       </View>
     </Card>
   );
 }
 
-function Metric({ icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+function Metric({ label, value, tone = 'white' }: { label: string; value: string; tone?: 'white' | 'positive' | 'negative' }) {
   return (
-    <View className="flex-1 flex-row items-center" style={{ gap: spacing.grid / 2 }} accessible accessibilityLabel={`${label} ${value}`}>
-      <Icon icon={icon} tone="darkText" size={provisional.icon.smallSize} />
-      <View className="flex-1">
-        <AppText variant="caption" tone="dark">
-          {label}
-        </AppText>
-        <AppText variant="figureMetric" tone="dark">
-          {value}
-        </AppText>
-      </View>
+    <View className="flex-row items-center justify-between" style={{ gap: provisional.layout.group }} accessible accessibilityLabel={`${label} ${value}`}>
+      <AppText variant="label" tone="secondary">
+        {label}
+      </AppText>
+      <AppText variant="heading" tone={tone}>
+        {value}
+      </AppText>
     </View>
   );
 }
 
 function BudgetTripCard({ trip, fmt, onOpen }: { trip: BudgetTrip; fmt: (minor: number) => string; onOpen?: () => void }) {
   const pct = percentFloor(trip.actualMinor, trip.allocatedMinor);
+  const left = trip.allocatedMinor - trip.actualMinor;
+  const over = trip.allocatedMinor > 0 && left < 0;
+  const photo = destinationPhoto(trip.destination);
+  const standing = trip.allocatedMinor === 0 ? 'No budget set' : over ? `${fmt(-left)} over` : `${fmt(left)} left`;
   return (
-    <Card
-      surface="dark"
+    <PressableOpacity
       onPress={onOpen}
-      accessibilityLabel={onOpen ? `${trip.destination}: ${fmt(trip.actualMinor)} spent of ${fmt(trip.allocatedMinor)}` : undefined}
-      testID={`budget-trip-${trip.id}`}>
-      <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-        <IconWell surface="onDark" size={provisional.iconWellLarge} />
-        {/* Name/date column keeps its natural width (capped) so names never break mid-word;
-            the amounts column takes the rest and may wrap at the space before "/ total". */}
-        <View style={{ flexShrink: 0, maxWidth: '50%', gap: spacing.grid / 2 }}>
-          <AppText variant="cardHeading">{trip.destination}</AppText>
-          <View className="flex-row items-center" style={{ gap: spacing.grid / 2 }}>
-            <Icon icon={CalendarDays} size={provisional.icon.smallSize} />
-            <AppText variant="caption">{trip.dateRange}</AppText>
-          </View>
-          <ProgressBar
-            value={trip.allocatedMinor > 0 ? trip.actualMinor / trip.allocatedMinor : 0}
-            accessibilityLabel={`${trip.destination}: ${pct} percent of budget spent`}
-          />
-        </View>
-        <Divider orientation="vertical" surface="onDark" />
+      accessibilityLabel={`${trip.destination}: ${fmt(trip.actualMinor)} spent of ${fmt(trip.allocatedMinor)}, ${standing}`}
+      testID={`budget-trip-${trip.id}`}
+      className="min-h-touch rounded-card bg-card"
+      style={{ padding: provisional.cardPadding, gap: provisional.layout.group }}>
+      <View className="flex-row items-center" style={{ gap: provisional.layout.group }}>
+        <PhotoSurface source={photo.source} imageLabel={photo.general ? photo.label : `${trip.destination} thumbnail`} width={provisional.iconWellLarge} height={provisional.iconWellLarge} />
         <View className="flex-1">
-          <AppText variant="caption">
-            <AppText variant="labelEmphasis">{fmt(trip.actualMinor)}</AppText> / {fmt(trip.allocatedMinor)}
+          <AppText variant="heading">{trip.destination}</AppText>
+          <AppText variant="caption" tone="secondary">
+            {trip.dateRange}
           </AppText>
-          <AppText variant="figure">{pct}%</AppText>
         </View>
-        <Icon icon={ChevronRight} />
+        <AppText variant="heading" tone={over ? 'negative' : 'white'}>
+          {pct}%
+        </AppText>
+        {onOpen ? <Icon icon={ChevronRight} tone="secondaryText" size={20} /> : null}
       </View>
-    </Card>
+      <ProgressBar value={trip.allocatedMinor > 0 ? trip.actualMinor / trip.allocatedMinor : 0} tone={over ? 'negative' : 'ivory'} accessibilityLabel={`${trip.destination}: ${pct} percent of budget spent`} />
+      <View className="flex-row flex-wrap justify-between" style={{ columnGap: spacing.grid }}>
+        <AppText variant="caption" tone="secondary">
+          {fmt(trip.actualMinor)} of {fmt(trip.allocatedMinor)}
+        </AppText>
+        <AppText variant="caption" tone={over ? 'negative' : 'secondary'}>
+          {standing}
+        </AppText>
+      </View>
+    </PressableOpacity>
   );
 }

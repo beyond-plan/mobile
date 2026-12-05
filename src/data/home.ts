@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { spentByTrip } from '@/data/expenses';
+import { getPhotoUrl } from '@/data/profile';
 import type { HomeNextTrip, HomeScreenProps, HomeTrip } from '@/features/home/HomeScreen';
 import { formatDateRange, formatDurationLabel } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
@@ -12,6 +13,8 @@ type ProfileRow = Database['public']['Tables']['profiles']['Row'];
 
 export type HomeSourceData = {
   profile: ProfileRow;
+  /** A link to the profile photo, when there is one. */
+  photoUrl?: string | null;
   /** Every trip the signed-in user is a member of, any status. */
   trips: readonly TripRow[];
   /** Every expense on those trips; "spent" is their sum. */
@@ -48,6 +51,13 @@ function pickNextTrip(trips: readonly TripRow[], today: string): TripRow | null 
   return [...openTrips(trips, today)].sort(compareByStartDate)[0] ?? null;
 }
 
+/** How far off a trip that hasn't ended is. Both dates are plain YYYY-MM-DD calendar dates. */
+function countdownLabel(startDate: string, today: string): string {
+  const days = Math.round((Date.parse(startDate) - Date.parse(today)) / 86_400_000);
+  if (days <= 0) return 'Happening now';
+  return days === 1 ? 'Tomorrow' : `In ${days} days`;
+}
+
 /**
  * Pure — maps already-fetched rows to HomeScreen's props. `today` is YYYY-MM-DD (see
  * `localIsoDate`), passed in so status and next-trip logic are testable.
@@ -67,6 +77,7 @@ export function assembleHomeProps(
         destination: next.destination,
         dateRange: formatDateRange(next.start_date, next.end_date, locale),
         durationLabel: formatDurationLabel(next.start_date, next.end_date),
+        ...(next.start_date ? { countdownLabel: countdownLabel(next.start_date, today) } : {}),
       }
     : null;
 
@@ -88,6 +99,7 @@ export function assembleHomeProps(
   return {
     locale,
     greetingName: profile.display_name,
+    avatarUrl: data.photoUrl ?? null,
     upcomingTripCount: openTrips(trips, today).length,
     nextTrip,
     trips: [...trips].sort(compareByStartDate).map((t) => toHomeTrip(t, locale, today)),
@@ -106,5 +118,6 @@ export async function fetchHomeData(supabase: SupabaseClient<Database>, userId: 
   if (profileResult.error) throw profileResult.error;
   if (tripsResult.error) throw tripsResult.error;
   if (expensesResult.error) throw expensesResult.error;
-  return { profile: profileResult.data, trips: tripsResult.data ?? [], expenses: expensesResult.data ?? [] };
+  const photoUrl = await getPhotoUrl(supabase, profileResult.data.avatar_path);
+  return { profile: profileResult.data, photoUrl, trips: tripsResult.data ?? [], expenses: expensesResult.data ?? [] };
 }

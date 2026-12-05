@@ -125,7 +125,7 @@ describe('assembleHomeProps', () => {
     const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses }, LOCALE, TODAY);
 
     expect(result.greetingName).toBe('Sambit');
-    expect(result.nextTrip).toEqual({ id: 'sw', destination: 'Switzerland', dateRange: 'Jun 10 – Jun 20', durationLabel: '10 Days' });
+    expect(result.nextTrip).toEqual({ id: 'sw', destination: 'Switzerland', dateRange: 'Jun 10 – Jun 20', durationLabel: '10 Days', countdownLabel: 'In 40 days' });
     // Every trip that hasn't ended counts, whatever its status (decision 2026-12-03): Dubai is 'planning'.
     expect(result.upcomingTripCount).toBe(2);
     expect(result.trips).toHaveLength(2);
@@ -174,6 +174,7 @@ describe('assembleHomeProps', () => {
     const trips = [makeTrip({ id: 'now', status: 'planning', start_date: '2026-04-28', end_date: '2026-05-03' })];
     const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.nextTrip?.id).toBe('now');
+    expect(result.nextTrip?.countdownLabel).toBe('Happening now');
     expect(result.trips[0].status).toEqual({ label: 'Active', tone: 'muted' });
   });
 
@@ -203,7 +204,7 @@ describe('assembleHomeProps', () => {
   it('a next trip with only a start date shows it without a duration label', () => {
     const trips = [makeTrip({ id: 'one-date', status: 'upcoming', start_date: '2026-06-10', end_date: null })];
     const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
-    expect(result.nextTrip).toEqual({ id: 'one-date', destination: 'Switzerland', dateRange: 'From Jun 10', durationLabel: null });
+    expect(result.nextTrip).toEqual({ id: 'one-date', destination: 'Switzerland', dateRange: 'From Jun 10', durationLabel: null, countdownLabel: 'In 40 days' });
   });
 });
 

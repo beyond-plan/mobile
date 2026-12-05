@@ -1,7 +1,7 @@
 /**
  * PROVISIONAL VALUES — NOT APPROVED.
  *
- * The Prava handoff specifies colours, fonts/weights, the 20 dp margin, 8 dp grid, 18 dp card radius
+ * The Jenny handoff specifies colours, fonts/weights, the 20 dp margin, 8 dp grid, 18 dp card radius
  * and 48 dp touch target, but NOT text sizes, line heights, icon sizes, stroke widths or component
  * dimensions. The screenshots have unknown pixel density, so these values are deliberately NOT
  * derived from them. They are neutral placeholders (8 dp grid multiples where possible, otherwise a
@@ -17,6 +17,12 @@ export const provisional = {
   type: {
     // 32 dp Manrope needs a taller line box than 40 or its glyphs overflow (measured on web, F6).
     screenTitle: { fontSize: 32, lineHeight: 44 },
+    /* Redesign scale (2026-12-05). Nothing below 12. */
+    display: { fontSize: 34, lineHeight: 44 },
+    title: { fontSize: 24, lineHeight: 32 },
+    heading: { fontSize: 18, lineHeight: 24 },
+    overline: { fontSize: 12, lineHeight: 16 },
+    amountHero: { fontSize: 40, lineHeight: 52 },
     sectionHeading: { fontSize: 20, lineHeight: 28 },
     cardHeading: { fontSize: 18, lineHeight: 24 },
     /** Destination name on the Home Next Trip card (a card heading, shown large). */
@@ -40,15 +46,29 @@ export const provisional = {
     /** Compact size for the dense status filter row so labels fit at 393 dp. */
     filterLabel: { fontSize: 13, lineHeight: 18 },
   },
-  /** Prava text wordmark: "restrained" letter spacing still needs an approved value. */
-  wordmark: { fontSize: 20, lineHeight: 28, letterSpacing: 6 },
+  /** The logo: paw-pin height, space to the name, and the name's size. */
+  logo: {
+    row: { mark: 30, gap: 8, text: { fontSize: 22, lineHeight: 30, letterSpacing: -0.3 } },
+    stacked: { mark: 84, gap: 12, text: { fontSize: 40, lineHeight: 52, letterSpacing: -0.8 } },
+  },
   icon: { size: 24, smallSize: 16, strokeWidth: 1.75 },
+  /** Loading placeholder block heights. */
+  placeholder: { large: 152, small: 72 },
+  /** Height of buttons and form fields. */
+  control: { height: 52 },
+  /** Redesigned screens: space between sections, within a section, and letter spacing of overlines. */
+  layout: { stack: 20, section: 32, group: 12, overlineTracking: 1.4 },
+  /** Redesigned photo areas. */
+  hero: { signIn: 280, listCard: 168, home: 380, trip: 360, cardWidth: 168, cardHeight: 216 },
+  /** Round action buttons with a label underneath. */
+  actionCircle: 60,
+  tabIndicator: { width: 60, height: 32 },
   /** Card inner padding (8 dp grid). */
   cardPadding: 16,
   /** Vertical gap between stacked sections/cards (8 dp grid). */
   stackGap: 16,
   /** Profile photo circle: in cards, and on Edit profile. */
-  avatar: { size: 48, largeSize: 96 },
+  avatar: { size: 48, largeSize: 96, barSize: 40 },
   /** Square icon well edge length. */
   iconWell: 48,
   /** Larger icon well / destination thumbnail (Budget trip cards, Home trip rows). */
@@ -85,7 +105,7 @@ export const provisional = {
    */
   unavailableOpacity: 0.6,
   divider: { thickness: 1 },
-  timeline: { nodeSize: 16, lineWidth: 2 },
+  timeline: { nodeSize: 10, lineWidth: 2 },
   /** Sign-in/create-account/password-reset forms (no approved reference exists yet). */
   textField: { labelGap: 4, errorGap: 4 },
 } as const;

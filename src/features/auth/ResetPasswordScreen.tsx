@@ -33,7 +33,7 @@ export function ResetPasswordScreen({
       <TitleBlock title="Enter your code" subtitle={`We emailed a code to ${email}.`} />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="reset-password-error">
+        <AnnouncedText variant="caption" tone="negative" testID="reset-password-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}

@@ -3,7 +3,7 @@
 Reference: `../references/01-home/approved-home.png` (768 × 1536 px original PNG). Preserve its composition as the visual source.
 
 ## Visible hierarchy
-1. Prava wordmark header and notification control.
+1. Jenny wordmark header and notification control.
 2. Personalized welcome and upcoming-trip count.
 3. Large Next Trip feature for Switzerland, with destination image, date range, duration and forward affordance.
 4. Four shortcut tiles: Plan a Trip, Itinerary, Expenses, Documents.
@@ -29,3 +29,7 @@ These replace the screenshot where they differ; header, welcome, Next Trip card,
 ## Revision 2026-12-05: unbuilt controls left out
 
 User decision: the notification control is not shown until the feature exists. This differs from the approved reference screenshot.
+
+## Redesign, 2026-12-05 (approved)
+
+User decision "elevated redesign"; replaces the approved screenshot. Wordmark at the left; overline with the upcoming count and a large greeting; a 380 dp photo of the next trip with a countdown pill; four round actions (Plan a Trip, Itinerary, Expenses, Documents); a sideways row of trip photo cards; the budget across trips with a progress bar.

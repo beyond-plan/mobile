@@ -11,7 +11,7 @@ Fill each in once, in `POLICY_DETAILS` at the top of `src/content/privacyPolicy.
 | Blank | What to put |
 |---|---|
 | `[EFFECTIVE DATE]` | The date the policy takes effect |
-| `[OPERATOR NAME]` | The person or company that runs Prava |
+| `[OPERATOR NAME]` | The person or company that runs Jenny |
 | `[COUNTRY]` | Where the operator is based |
 | `[CONTACT EMAIL]` | Address for privacy requests (also used for account deletion today) |
 | `[EMAIL PROVIDER]` | Whoever sends account emails, once chosen (currently Supabase's built-in sender, which isn't meant for production) |

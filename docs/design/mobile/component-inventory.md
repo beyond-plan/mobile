@@ -4,7 +4,7 @@ Reusable components should follow the visual patterns in supplied reference scre
 
 | Component | Used on | Contract |
 |---|---|---|
-| Prava screen header | Home, Budget, Trip Overview | Brand wordmark is text treatment visible in reference, notification action where shown; never invent a logo file |
+| Jenny screen header | Home, Budget, Trip Overview | Brand wordmark is text treatment visible in reference, notification action where shown; never invent a logo file |
 | Screen title block | Home, Itinerary, Budget | Heading plus optional descriptive subtitle |
 | Phase 1 bottom navigation | All Phase 1 main screens | Four tabs: Home, Trips, Budget, Profile; active ivory pill; Explore deferred |
 | Primary ivory summary card | Home, Itinerary, Budget | Ivory surface, dark text/icons, grouped financial or insight information |
@@ -43,3 +43,9 @@ Reusable components should follow the visual patterns in supplied reference scre
 | Sign-out button | Profile (placeholder) | Existing dark `Button`, label "Sign out"; the only Profile content until Profile has an approved design. Approved via chat 2026-12-03 |
 
 Phase 1 destinations, data and click behavior beyond explicit reference labels require product confirmation. See individual specs and `interaction-navigation.md`.
+
+## Redesign components, 2026-12-05
+
+`PhotoSurface` (photo with a fade), `ActionCircle` (round quick action), `ListRow` (grouped list row with optional progress), `FilterChips` (scrolling filters). `TabBar` is now a flat bar with a top rule and an ivory pill behind the active icon. `ShortcutTile` and `SegmentedFilter` remain only where pages are not yet redesigned.
+
+Also added for the remaining pages: `CardList` (grouped rows) and `EmptyState`. `ScreenHeader` no longer shows the wordmark, `TitleBlock` takes an overline, `Button` defaults to a pill and has a `danger` variant, and `Timeline` is restyled.

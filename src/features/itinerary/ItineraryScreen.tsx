@@ -6,11 +6,10 @@ import {
   Button,
   Card,
   DaySelector,
-  Divider,
+  EmptyState,
   IconButton,
-  IconWell,
   InsightBanner,
-  ProgressRing,
+  ProgressBar,
   Screen,
   ScreenHeader,
   Timeline,
@@ -20,6 +19,7 @@ import {
 import {
   ArrowLeft,
   BedDouble,
+  CalendarDays,
   Coffee,
   MapPin,
   Mountain,
@@ -27,14 +27,10 @@ import {
   Sparkles,
   TrainFront,
   Utensils,
-  Wallet,
 } from '@/components/ui/icons';
 import { formatMoney } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
-
-/** Grows to share spare width but never shrinks below its content (no mid-word breaks). */
-const contentColumn = { flexGrow: 1, flexShrink: 0, flexBasis: 'auto' } as const;
 
 /**
  * Activity kinds with an approved Lucide mapping (docs/design/mobile/icon-mapping.md). `flight` and
@@ -122,34 +118,17 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, on
         <ScreenHeader
           left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="itinerary-back" />}
         />
-      }>
+      }
+      footer={onAddActivity ? <Button label="Add activity" onPress={() => onAddActivity(day?.isoDate)} testID="itinerary-add-activity" /> : undefined}>
       <TitleBlock title="Itinerary" subtitle="Your day-by-day travel plan" />
-
-      {day?.budget ? <DayBudgetCard locale={locale} {...day.budget} /> : null}
 
       {days.length > 0 ? <DaySelector days={days} selectedKey={day.key} onSelect={setDayKey} /> : null}
 
-      {entries.length > 0 ? (
-        <Timeline entries={entries} />
-      ) : (
-        // Empty state is undesigned: plain secondary text only.
-        <AppText variant="label" tone="secondary" testID="itinerary-empty">
-          No activities planned yet.
-        </AppText>
-      )}
+      {day?.budget ? <DayBudgetCard locale={locale} {...day.budget} /> : null}
 
-      {onAddActivity ? (
-        <Button label="Add activity" variant="dark" onPress={() => onAddActivity(day?.isoDate)} testID="itinerary-add-activity" />
-      ) : null}
+      {entries.length > 0 ? <Timeline entries={entries} /> : <EmptyState icon={CalendarDays} title="No activities planned yet." testID="itinerary-empty" />}
 
-      {planB ? (
-        <InsightBanner
-          testID="plan-b-banner"
-          icon={Sparkles}
-          title={planB.title}
-          body={planB.body}
-        />
-      ) : null}
+      {planB ? <InsightBanner testID="plan-b-banner" icon={Sparkles} title={planB.title} body={planB.body} /> : null}
     </Screen>
   );
 }
@@ -157,37 +136,41 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, on
 function DayBudgetCard({ locale, dayBudgetMinor, remainingMinor, spentPercent, currency }: DayBudgetSummary & { locale: string }) {
   const budget = formatMoney(dayBudgetMinor, currency, locale);
   const remaining = formatMoney(remainingMinor, currency, locale);
+  const over = remainingMinor < 0;
   return (
-    <Card surface="ivory" testID="day-budget-card">
-      <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-        <IconWell icon={Wallet} surface="onIvory" />
-        <Divider orientation="vertical" surface="onIvory" />
-        {/* Columns size to their content so figures never break mid-number. */}
-        <View style={contentColumn}>
-          <AppText variant="label" tone="dark">
-            Day Budget
-          </AppText>
-          <AppText variant="figureCompact" tone="dark">
-            {budget}
-          </AppText>
+    <Card surface="dark" testID="day-budget-card" style={{ padding: spacing.screenMargin }}>
+      <View style={{ gap: provisional.layout.group }}>
+        <View className="flex-row flex-wrap justify-between" style={{ gap: provisional.layout.group }}>
+          <Figure label="Day Budget" value={budget} />
+          <Figure label={over ? 'Over budget' : 'Remaining'} value={over ? formatMoney(-remainingMinor, currency, locale) : remaining} tone={over ? 'negative' : 'positive'} />
         </View>
-        <Divider orientation="vertical" surface="onIvory" />
-        <View style={contentColumn}>
-          <AppText variant="label" tone="dark">
-            Remaining
-          </AppText>
-          <AppText variant="figureCompact" tone="dark">
-            {remaining}
-          </AppText>
-        </View>
-        <ProgressRing
-          size={provisional.ring.compactSize}
+        <ProgressBar
           value={spentPercent / 100}
-          label={`${spentPercent}%`}
-          caption="Spent"
+          tone={over ? 'negative' : 'ivory'}
           accessibilityLabel={`Day budget ${budget}, ${remaining} remaining, ${spentPercent} percent spent`}
         />
+        <View className="flex-row" style={{ gap: spacing.grid / 2 }}>
+          <AppText variant="caption" tone="secondary">
+            {spentPercent}%
+          </AppText>
+          <AppText variant="caption" tone="secondary">
+            Spent
+          </AppText>
+        </View>
       </View>
     </Card>
+  );
+}
+
+function Figure({ label, value, tone = 'white' }: { label: string; value: string; tone?: 'white' | 'positive' | 'negative' }) {
+  return (
+    <View>
+      <AppText variant="overline" tone="secondary">
+        {label}
+      </AppText>
+      <AppText variant="title" tone={tone}>
+        {value}
+      </AppText>
+    </View>
   );
 }

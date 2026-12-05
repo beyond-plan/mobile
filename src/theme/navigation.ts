@@ -4,7 +4,7 @@ import { colors, fonts } from './tokens';
 
 /**
  * Navigation theme built only from approved tokens (dark-only). Replaces React Navigation's default
- * DarkTheme colours, which are not Prava tokens. Font weights map to the loaded families.
+ * DarkTheme colours, which are not Jenny tokens. Font weights map to the loaded families.
  */
 export const navigationTheme: Theme = {
   ...DarkTheme,

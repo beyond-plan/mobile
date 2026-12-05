@@ -1,24 +1,20 @@
-import type { LucideIcon } from 'lucide-react-native';
-import { Image, View, type ImageSourcePropType } from 'react-native';
+import { View, type ImageSourcePropType } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  ActionCircle,
   AppText,
   Card,
   Divider,
   Icon,
   IconButton,
-  IconWell,
   InsightBanner,
+  ListRow,
   MissingImageArea,
-  PressableOpacity,
-  ProgressBar,
+  PhotoSurface,
   Screen,
-  ScreenHeader,
   SectionHeader,
-  SegmentedFilter,
   StatusPill,
-  TitleBlock,
-  type FilterOption,
 } from '@/components/ui';
 import {
   ArrowLeft,
@@ -26,7 +22,6 @@ import {
   BookText,
   Calendar,
   CalendarDays,
-  ChevronRight,
   ClipboardCheck,
   CloudSun,
   Ellipsis,
@@ -40,18 +35,6 @@ import {
 import { formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
-
-type TripSectionKey = 'overview' | 'itinerary' | 'budget' | 'travellers' | 'documents';
-
-/** In-trip selector (Overview/Itinerary/Budget/Travellers/Documents): distinct from global bottom
- * navigation. Overview is this screen; the others open their own screens (back returns here). */
-const TRIP_SECTIONS: readonly FilterOption<TripSectionKey>[] = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'itinerary', label: 'Itinerary' },
-  { key: 'budget', label: 'Budget' },
-  { key: 'travellers', label: 'Travellers' },
-  { key: 'documents', label: 'Documents' },
-];
 
 /** Status pill treatment chosen by the data source (status rules are defined in F7). */
 export type TripOverviewStatus = { label: string; tone: 'emphasis' | 'muted' };
@@ -89,15 +72,15 @@ export type TripOverviewScreenProps = {
   onBack: () => void;
   /** Add Flight / Add Stay / Add Activity quick actions; Stay is the `hotel` activity kind. */
   onAddActivity?: (kind: 'flight' | 'hotel' | 'activity') => void;
-  /** The Itinerary essentials card. */
+  /** The Itinerary row. */
   onOpenItinerary?: () => void;
-  /** The Budget essentials card. */
+  /** The Budget row. */
   onOpenBudget?: () => void;
-  /** The checklist card. */
+  /** The checklist row. */
   onOpenChecklist?: () => void;
-  /** The Documents card. */
+  /** The Documents row. */
   onOpenDocuments?: () => void;
-  /** The Travellers card and section entry. */
+  /** The Travellers row. */
   onOpenTravellers?: () => void;
   /** Invite Traveller quick action. */
   onInvite?: () => void;
@@ -105,14 +88,13 @@ export type TripOverviewScreenProps = {
   onEditTrip?: () => void;
 };
 
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
 /**
- * Trip Overview. Layout follows docs/design/mobile/references/02-trip-overview/approved-trip-overview.png.
- * Each callback wires its control (Add Flight/Stay/Activity, Invite Traveller, and the Itinerary,
- * Budget, checklist, Travellers and Documents cards, and the in-trip selector); without one a control stays
- * presentational. The "…" button opens Edit trip for the owner.
- * Controls for unbuilt features are left out (user decision 2026-12-05). Weather has no source yet, so live trips show none.
- * The sample Switzerland hero uses a prototype-only crop from
- * the approved screenshot; other trips without an image continue to show the missing-image surface.
+ * Trip Overview, redesigned 2026-12-05 (user decision "elevated redesign"; replaces the approved
+ * reference): the destination photo runs to the top of the screen, then four round actions and one
+ * list of everything in the trip. The five-tab strip is gone; the list does its job. The "…" button
+ * opens Edit trip and is only there for the owner. Weather has no source yet, so live trips show none.
  */
 export function TripOverviewScreen({
   locale,
@@ -136,129 +118,24 @@ export function TripOverviewScreen({
   onInvite,
   onEditTrip,
 }: TripOverviewScreenProps) {
-  const fmt = (minor: number) => formatMoney(minor, essentials.budget.currency, locale);
+  const insets = useSafeAreaInsets();
+  const { actualMinor, allocatedMinor, currency } = essentials.budget;
+  const fmt = (minor: number) => formatMoney(minor, currency, locale);
+  const over = allocatedMinor > 0 && actualMinor > allocatedMinor;
+  const done = checklist ? percentFloor(checklist.completed, checklist.total) : 0;
 
-  return (
-    <Screen
-      testID="trip-overview-screen"
-      header={
-        <ScreenHeader
-          left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="trip-overview-back" />}
-          right={
-            onEditTrip ? (
-              <IconButton icon={Ellipsis} accessibilityLabel="Edit trip" onPress={onEditTrip} testID="more-actions" />
-            ) : undefined
-          }
-        />
-      }>
-      <TitleBlock title="Trip Overview" subtitle={`Everything for your ${destination} trip`} />
-
-      <TripHero destination={destination} heroImageSource={heroImageSource} heroImageLabel={heroImageLabel} dateRange={dateRange} durationLabel={durationLabel} status={status} />
-
-      <SegmentedFilter
-        options={TRIP_SECTIONS}
-        value="overview"
-        onChange={
-          onOpenItinerary || onOpenBudget || onOpenTravellers || onOpenDocuments
-            ? (key) => ({ overview: undefined, itinerary: onOpenItinerary, budget: onOpenBudget, travellers: onOpenTravellers, documents: onOpenDocuments })[key]?.()
-            : undefined
-        }
-        accessibilityLabel="Trip sections"
-      />
-
-      <View className="flex-row" style={{ gap: provisional.shortcutTile.gap }}>
-        <QuickActionTile icon={Plane} label="Add Flight" testID="quick-action-flight" onPress={onAddActivity && (() => onAddActivity('flight'))} />
-        <QuickActionTile icon={BedDouble} label="Add Stay" testID="quick-action-stay" onPress={onAddActivity && (() => onAddActivity('hotel'))} />
-        <QuickActionTile icon={MapPin} label="Add Activity" testID="quick-action-activity" onPress={onAddActivity && (() => onAddActivity('activity'))} />
-        <QuickActionTile icon={UserRoundPlus} label="Invite Traveller" testID="quick-action-invite" onPress={onInvite} />
+  const heading = (
+    <View className="flex-1 justify-between" style={{ padding: spacing.screenMargin, paddingTop: insets.top + spacing.grid }}>
+      <View className="flex-row justify-between">
+        <IconButton icon={ArrowLeft} variant="floating" accessibilityLabel="Back" onPress={onBack} testID="trip-overview-back" />
+        {onEditTrip ? <IconButton icon={Ellipsis} variant="floating" accessibilityLabel="Edit trip" onPress={onEditTrip} testID="more-actions" /> : null}
       </View>
-
       <View style={{ gap: spacing.grid }}>
-        <SectionHeader title="Trip Essentials" />
-        <View className="flex-row" style={{ gap: spacing.grid }}>
-          <EssentialCard
-            icon={Calendar}
-            title="Itinerary"
-            value={`${essentials.itinerary.activityCount} Activities`}
-            testID="essential-itinerary"
-            onPress={onOpenItinerary}
-          />
-          <EssentialCard
-            icon={Layers2}
-            title="Budget"
-            value={`${fmt(essentials.budget.actualMinor)} / ${fmt(essentials.budget.allocatedMinor)}`}
-            testID="essential-budget"
-            onPress={onOpenBudget}
-          />
-        </View>
-        <View className="flex-row" style={{ gap: spacing.grid }}>
-          <EssentialCard
-            icon={UsersRound}
-            title="Travellers"
-            value={`${essentials.travellers.memberCount} Members`}
-            testID="essential-travellers"
-            onPress={onOpenTravellers}
-          />
-          <EssentialCard
-            icon={BookText}
-            title="Documents"
-            value={`${essentials.documents.itemCount} Items`}
-            testID="essential-documents"
-            onPress={onOpenDocuments}
-          />
-        </View>
-      </View>
-
-      {checklist ? <ChecklistWeatherCard checklist={checklist} weather={weather} onOpen={onOpenChecklist} /> : null}
-
-      {planB ? (
-        <InsightBanner
-          testID="plan-b-banner"
-          icon={Sparkles}
-          title={planB.title}
-          body={planB.body}
-        />
-      ) : null}
-    </Screen>
-  );
-}
-
-function TripHero({
-  destination,
-  heroImageSource,
-  heroImageLabel,
-  dateRange,
-  durationLabel,
-  status,
-}: {
-  destination: string;
-  heroImageSource?: ImageSourcePropType;
-  heroImageLabel?: string;
-  dateRange: string;
-  durationLabel: string | null;
-  status: TripOverviewStatus;
-}) {
-  return (
-    <View testID="trip-overview-hero" className="overflow-hidden rounded-card" style={{ height: provisional.tripOverviewHeroHeight }}>
-      {heroImageSource ? (
-        <Image
-          source={heroImageSource}
-          resizeMode="cover"
-          accessibilityLabel={heroImageLabel ?? `${destination} destination photo`}
-          testID="trip-overview-hero-photo"
-          className="absolute inset-0"
-          style={{ width: '100%', height: '100%' }}
-        />
-      ) : (
-        <MissingImageArea
-          description={`${destination} destination photo`}
-          testID="trip-overview-hero-photo-missing"
-          className="absolute inset-0"
-        />
-      )}
-      <View className="flex-1 justify-end" style={{ padding: provisional.cardPadding, gap: spacing.grid }}>
-        <AppText variant="heroHeading">{destination}</AppText>
-        <View className="flex-row items-center justify-between" style={{ gap: spacing.grid }}>
+        <StatusPill label={status.label} tone={status.tone} />
+        <AppText variant="display" accessibilityRole="header">
+          {destination}
+        </AppText>
+        <View className="flex-row items-center justify-between" style={{ gap: provisional.layout.group }}>
           <View className="flex-1 flex-row items-center" style={{ gap: spacing.grid }}>
             <Icon icon={CalendarDays} size={provisional.icon.smallSize} />
             <AppText variant="label">
@@ -266,132 +143,83 @@ function TripHero({
               {durationLabel ? ` · ${durationLabel}` : ''}
             </AppText>
           </View>
-          <StatusPill label={status.label} tone={status.tone} />
+          {weather ? (
+            <View className="flex-row items-center" style={{ gap: spacing.grid }} accessible accessibilityLabel={`${weather.tempC} degrees in ${weather.location}`}>
+              <Icon icon={CloudSun} size={20} />
+              <View>
+                <AppText variant="labelEmphasis">{weather.tempC}°C</AppText>
+                <AppText variant="caption">{weather.location}</AppText>
+              </View>
+            </View>
+          ) : null}
         </View>
       </View>
     </View>
   );
-}
 
-function QuickActionTile({
-  icon,
-  label,
-  testID,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  testID?: string;
-  /** Without one the tile is presentational (PressableOpacity renders a plain View). */
-  onPress?: () => void;
-}) {
   return (
-    <PressableOpacity
-      onPress={onPress}
-      accessibilityLabel={label}
-      testID={testID}
-      className="min-h-touch flex-1 items-center justify-center rounded-card bg-ivory-primary"
-      style={{
-        paddingHorizontal: provisional.tripOverviewQuickAction.paddingHorizontal,
-        paddingVertical: provisional.tripOverviewQuickAction.paddingVertical,
-        gap: spacing.grid / 2,
-      }}>
-      <Icon icon={icon} tone="darkText" size={provisional.tripOverviewQuickAction.iconSize} />
-      <AppText variant="tripOverviewActionLabel" tone="dark" numberOfLines={1} className="text-center">
-        {label}
-      </AppText>
-    </PressableOpacity>
-  );
-}
-
-function EssentialCard({
-  icon,
-  title,
-  value,
-  testID,
-  onPress,
-}: {
-  icon: LucideIcon;
-  title: string;
-  value: string;
-  testID?: string;
-  onPress?: () => void;
-}) {
-  return (
-    <Card
-      surface="dark"
-      onPress={onPress}
-      accessibilityLabel={onPress ? `${title}: ${value}` : undefined}
-      className="flex-1"
-      style={{ padding: provisional.tripEssentials.padding, minHeight: 64 }}
-      testID={testID}>
-      <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-        <IconWell icon={icon} surface="onDark" size={provisional.tripEssentials.iconWellSize} iconSize={provisional.tripEssentials.iconSize} />
-        <View className="flex-1" style={{ minWidth: 0 }}>
-          <AppText variant="tripEssentialTitle" numberOfLines={1}>{title}</AppText>
-          <AppText variant="tripEssentialValue" numberOfLines={2}>{value}</AppText>
+    <Screen testID="trip-overview-screen" edgeToEdge sectionGap={provisional.layout.section}>
+      {heroImageSource ? (
+        <PhotoSurface
+          testID="trip-overview-hero"
+          source={heroImageSource}
+          imageLabel={heroImageLabel ?? `${destination} destination photo`}
+          imageTestID="trip-overview-hero-photo"
+          height={provisional.hero.trip}
+          rounded={false}
+          blendIntoBackground>
+          {heading}
+        </PhotoSurface>
+      ) : (
+        <View testID="trip-overview-hero" style={{ height: provisional.hero.trip }}>
+          <MissingImageArea description={`${destination} destination photo`} testID="trip-overview-hero-photo-missing" className="absolute inset-0" />
+          {heading}
         </View>
-        <Icon icon={ChevronRight} size={provisional.tripEssentials.iconSize} />
-      </View>
-    </Card>
-  );
-}
+      )}
 
-function ChecklistWeatherCard({
-  checklist,
-  weather,
-  onOpen,
-}: {
-  checklist: TripChecklist;
-  weather: TripWeather | null;
-  onOpen?: () => void;
-}) {
-  const pct = percentFloor(checklist.completed, checklist.total);
-  return (
-    <Card
-      surface="dark"
-      onPress={onOpen}
-      accessibilityLabel={onOpen ? `Trip checklist: ${checklist.completed} of ${checklist.total} completed` : undefined}
-      testID="trip-checklist-card">
-      <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-        <IconWell icon={ClipboardCheck} surface="onDark" />
-        <View className="flex-1" style={{ gap: spacing.grid / 2 }}>
-          <AppText variant="cardHeading">Trip Checklist</AppText>
-          {checklist.total > 0 ? (
-            <>
-              <AppText variant="caption">
-                {checklist.completed} of {checklist.total} completed
-              </AppText>
-              <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-                <View className="flex-1">
-                  <ProgressBar
-                    value={checklist.completed / checklist.total}
-                    accessibilityLabel={`Trip checklist: ${checklist.completed} of ${checklist.total} completed, ${pct} percent`}
-                  />
-                </View>
-                <AppText variant="label">{pct}%</AppText>
-              </View>
-            </>
-          ) : (
-            <AppText variant="caption" tone="secondary" testID="trip-checklist-empty">
-              Nothing on the checklist yet.
-            </AppText>
-          )}
+      <View className="px-screen" style={{ gap: provisional.layout.section }}>
+        <View className="flex-row" style={{ gap: spacing.grid }}>
+          <ActionCircle icon={Plane} label="Add Flight" testID="quick-action-flight" onPress={onAddActivity && (() => onAddActivity('flight'))} />
+          <ActionCircle icon={BedDouble} label="Add Stay" testID="quick-action-stay" onPress={onAddActivity && (() => onAddActivity('hotel'))} />
+          <ActionCircle icon={MapPin} label="Add Activity" testID="quick-action-activity" onPress={onAddActivity && (() => onAddActivity('activity'))} />
+          <ActionCircle icon={UserRoundPlus} label="Invite" spokenLabel="Invite Traveller" testID="quick-action-invite" onPress={onInvite} />
         </View>
-        {weather ? (
-          <>
-            <Divider orientation="vertical" surface="onDark" />
-            <View className="items-center" style={{ gap: spacing.grid / 2 }} testID="trip-weather">
-              <Icon icon={CloudSun} />
-              <AppText variant="figureCompact">{weather.tempC}°C</AppText>
-              <AppText variant="caption" tone="secondary">
-                {weather.location}
-              </AppText>
-            </View>
-            <Icon icon={ChevronRight} />
-          </>
-        ) : null}
+
+        <View style={{ gap: provisional.layout.group }}>
+          <SectionHeader title="Trip Essentials" />
+          <Card surface="dark" style={{ paddingVertical: spacing.grid / 2 }}>
+            <ListRow icon={Calendar} title="Itinerary" detail={plural(essentials.itinerary.activityCount, 'activity', 'activities')} testID="essential-itinerary" onPress={onOpenItinerary} />
+            <Divider />
+            <ListRow
+              icon={Layers2}
+              title="Budget"
+              detail={`${fmt(actualMinor)} / ${fmt(allocatedMinor)}`}
+              progress={allocatedMinor > 0 ? { value: actualMinor / allocatedMinor, label: `${percentFloor(actualMinor, allocatedMinor)}%`, over } : undefined}
+              testID="essential-budget"
+              onPress={onOpenBudget}
+            />
+            {checklist ? (
+              <>
+                <Divider />
+                <ListRow
+                  icon={ClipboardCheck}
+                  title="Checklist"
+                  detail={checklist.total === 0 ? 'Nothing on the checklist yet.' : `${checklist.completed} of ${checklist.total} completed`}
+                  progress={checklist.total > 0 ? { value: checklist.completed / checklist.total, label: `${done}%` } : undefined}
+                  testID="trip-checklist-card"
+                  onPress={onOpenChecklist}
+                />
+              </>
+            ) : null}
+            <Divider />
+            <ListRow icon={UsersRound} title="Travellers" detail={plural(essentials.travellers.memberCount, 'traveller')} testID="essential-travellers" onPress={onOpenTravellers} />
+            <Divider />
+            <ListRow icon={BookText} title="Documents" detail={plural(essentials.documents.itemCount, 'document')} testID="essential-documents" onPress={onOpenDocuments} />
+          </Card>
+        </View>
+
+        {planB ? <InsightBanner testID="plan-b-banner" icon={Sparkles} title={planB.title} body={planB.body} /> : null}
       </View>
-    </Card>
+    </Screen>
   );
 }

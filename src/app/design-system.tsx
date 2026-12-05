@@ -76,6 +76,8 @@ const SWATCH_CLASS: Record<ColorToken, string> = {
   darkText: 'bg-dark',
   secondaryText: 'bg-secondary',
   border: 'bg-border',
+  positive: 'bg-positive',
+  negative: 'bg-negative',
 };
 
 function Section({ name, children }: { name: string; children: ReactNode }) {

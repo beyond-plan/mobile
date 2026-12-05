@@ -1,4 +1,18 @@
+import { View } from 'react-native';
+
+import { provisional } from '@/theme/provisional';
 import { AnnouncedText, AppText, Button, Screen, TitleBlock } from '@/components/ui';
+
+/** Quiet blocks where the content is about to appear. */
+export function Placeholders() {
+  return (
+    <View aria-hidden style={{ gap: provisional.layout.group }}>
+      {[provisional.placeholder.large, provisional.placeholder.small, provisional.placeholder.small].map((height, i) => (
+        <View key={i} className="rounded-card bg-card" style={{ height }} />
+      ))}
+    </View>
+  );
+}
 
 /**
  * Loading/error screens for routes that fetch live data. Undesigned states, so plain text and the
@@ -11,6 +25,7 @@ export function LoadingScreen({ title, testID }: { title: string; testID: string
       <AppText variant="label" tone="secondary">
         Loading…
       </AppText>
+      <Placeholders />
     </Screen>
   );
 }

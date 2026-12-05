@@ -1,4 +1,4 @@
-// Builds the public Prava website (GitHub Pages): a home page, the privacy policy and the
+// Builds the public Jenny website (GitHub Pages): a home page, the privacy policy and the
 // account-deletion page the app stores require. The text comes from the same files the app uses
 // (src/content/*.ts), so the site and the app can't drift apart.
 //
@@ -39,7 +39,7 @@ const details = policy.POLICY_DETAILS;
 const escapeHtml = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-// Prava's dark-only palette (src/theme/tokens.json).
+// Jenny's dark-only palette (src/theme/tokens.json).
 const STYLE = `
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -61,13 +61,13 @@ function page(title, body) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)} · Prava</title>
+<title>${escapeHtml(title)} · Jenny</title>
 <style>${STYLE}</style>
 </head>
 <body>
 <main>
 ${draft ? '<p class="draft">Draft preview. Not yet in effect.</p>\n' : ''}${body}
-<nav><a href="./">Prava</a><a href="privacy.html">Privacy policy</a><a href="delete-account.html">Delete your account</a></nav>
+<nav><a href="./">Jenny</a><a href="privacy.html">Privacy policy</a><a href="delete-account.html">Delete your account</a></nav>
 </main>
 </body>
 </html>
@@ -78,8 +78,8 @@ const paragraphs = (items) => items.map((p) => `<p>${escapeHtml(p)}</p>`).join('
 
 const pages = {
   'index.html': page(
-    'Prava',
-    `<h1>Prava</h1>
+    'Jenny',
+    `<h1>Jenny</h1>
 <p class="subtitle">A travel planning app for trips, itineraries, budgets and documents, shared with the people you travel with.</p>
 <div class="card"><p><a href="privacy.html">Privacy policy</a>: what we collect and why.</p>
 <p><a href="delete-account.html">Delete your account</a>: how to delete your account and data.</p></div>`,
@@ -92,12 +92,12 @@ ${policy.PRIVACY_POLICY.map((s) => `<h2>${escapeHtml(s.heading)}</h2>\n${paragra
   ),
   'delete-account.html': page(
     'Delete your account',
-    `<h1>Delete your Prava account</h1>
-<p class="subtitle">Prava is run by ${escapeHtml(details.operatorName)}.</p>
+    `<h1>Delete your Jenny account</h1>
+<p class="subtitle">Jenny is run by ${escapeHtml(details.operatorName)}.</p>
 <h2>In the app</h2>
-<p>Open Prava, go to <strong>Profile → Delete account</strong>, type DELETE and confirm. It takes effect straight away.</p>
+<p>Open Jenny, go to <strong>Profile → Delete account</strong>, type DELETE and confirm. It takes effect straight away.</p>
 <h2>Without the app</h2>
-<p>Email ${escapeHtml(details.contactEmail)} from the email address you use for Prava, with the subject “Delete my account”. We will delete your account within ${escapeHtml(details.deletionPeriod)}.</p>
+<p>Email ${escapeHtml(details.contactEmail)} from the email address you use for Jenny, with the subject “Delete my account”. We will delete your account within ${escapeHtml(details.deletionPeriod)}.</p>
 <h2>What gets deleted</h2>
 <ul>${deletion.ACCOUNT_DELETION_EFFECTS.map((e) => `<li>${escapeHtml(e)}</li>`).join('')}</ul>
 <p>See the <a href="privacy.html">privacy policy</a> for details.</p>`,

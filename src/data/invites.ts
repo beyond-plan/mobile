@@ -44,7 +44,7 @@ export async function createInviteLink(supabase: SupabaseClient<Database>, tripI
   throw created.error;
 }
 
-/** Finds the invite token in a pasted link ("prava://invite/<token>", a web link) or a bare token. */
+/** Finds the invite token in a pasted link ("jenny://invite/<token>", a web link) or a bare token. */
 export function parseInviteToken(text: string): string | null {
   const match = UUID.exec(text);
   return match ? match[0].toLowerCase() : null;
@@ -52,7 +52,7 @@ export function parseInviteToken(text: string): string | null {
 
 /** The message shared with the link; the "paste" line covers chat apps that don't make app links tappable. */
 export function inviteMessage(destination: string, link: string): string {
-  return `Join my ${destination} trip on Prava: ${link}\n\nIf the link doesn't open, copy it and paste it in Prava under Trips → Join a trip.`;
+  return `Join my ${destination} trip on Jenny: ${link}\n\nIf the link doesn't open, copy it and paste it in Jenny under Trips → Join a trip.`;
 }
 
 export class InviteJoinError extends Error {}

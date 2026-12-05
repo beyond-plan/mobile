@@ -2,6 +2,8 @@
 
 All photos are free to use under the [Unsplash License](https://unsplash.com/license) (free for commercial and non-commercial use, no permission or attribution required — attribution is given below anyway as good practice). Every entry below was individually checked against its live Unsplash page to confirm it carries the free Unsplash License, not the paid Unsplash+ license.
 
+**2026-12-05 (user decision "keep black and white"):** every app-use copy is now greyscale (re-saved as JPEG, quality 82, same dimensions). The `-original` files are unchanged and still in colour.
+
 ## Switzerland — Grimsel Pass
 
 - **Source page:** https://unsplash.com/photos/calm-water-beside-mountain-33FqZ-C_US4

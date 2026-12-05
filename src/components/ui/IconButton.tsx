@@ -8,6 +8,8 @@ import { Icon } from './Icon';
 import { PressableOpacity } from './PressableOpacity';
 
 const variants = {
+  /** Round dark button that stays readable over a photo. */
+  floating: { container: 'rounded-full bg-background', tone: 'white' },
   /** Bare icon on the dark background (back, bell, more). */
   plain: { container: '', tone: 'white' },
   /** Ivory circle with dark icon (Next Trip forward affordance on Home). */

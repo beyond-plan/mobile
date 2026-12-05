@@ -1,4 +1,4 @@
-# Prava implementation status
+# Jenny implementation status
 
 Last updated: 2026-11-28
 
@@ -35,3 +35,11 @@ Last updated: 2026-11-28
 Keep milestone approval gates intact. Do not start a later phase, claim unverified Android rendering, or treat anything in `docs/product/` as approved scope without explicit authorization — those documents record recommendations and draft status pending your decisions, not sign-off.
 
 **Update 2026-12-05 (user decision):** controls for unbuilt features (notifications bell, "…" where it did nothing, Plan B arrow) are no longer shown. This replaces the "Coming soon" notes above.
+
+## 2026-12-05: whole-app redesign
+
+Home, Trip Overview, Budget and the tab bar were redesigned and approved; the same style was then applied to every other page. Not yet checked on a phone or signed in: no build has been made since the redesign.
+
+## 2026-12-05: renamed to Jenny
+
+Name, app id (`com.jenny.travel`), link scheme (`jenny://`) and logo (paw pin) changed. `jenny://auth/callback` was added to the development sign-in settings on 2026-12-05 (user-approved; `config push`, only that list changed; the old `prava://` entry is kept for the earlier test build). Production still needs it, at release. No build has been made since the rename.

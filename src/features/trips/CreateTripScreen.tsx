@@ -138,7 +138,7 @@ export function CreateTripScreen({
       <TitleBlock title={title} subtitle={subtitle} />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="create-trip-error">
+        <AnnouncedText variant="caption" tone="negative" testID="create-trip-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
@@ -156,8 +156,8 @@ export function CreateTripScreen({
             testID="create-trip-destination-search"
           />
           <AppText
-            variant="label"
-            tone="secondary"
+            variant="labelEmphasis"
+            tone="ivory"
             onPress={submitting ? undefined : onChangeDestination}
             accessibilityRole="button"
             style={{ marginTop: provisional.textField.errorGap }}
@@ -303,7 +303,7 @@ export function CreateTripScreen({
           </View>
         ) : null}
         {fieldErrors?.budgetAmount ? (
-          <AnnouncedText variant="caption" tone="white" style={{ marginTop: provisional.textField.errorGap }} testID="create-trip-budget-error">
+          <AnnouncedText variant="caption" tone="negative" style={{ marginTop: provisional.textField.errorGap }} testID="create-trip-budget-error">
             {fieldErrors.budgetAmount}
           </AnnouncedText>
         ) : null}
@@ -334,7 +334,7 @@ export function CreateTripScreen({
       ) : null}
 
       {onDeleteTrip ? (
-        <Button label="Delete trip" variant="dark" onPress={onDeleteTrip} disabled={submitting} testID="edit-trip-delete" />
+        <Button label="Delete trip" variant="danger" onPress={onDeleteTrip} disabled={submitting} testID="edit-trip-delete" />
       ) : null}
     </Screen>
   );

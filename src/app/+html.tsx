@@ -37,7 +37,7 @@ export default function Root({ children }: { children: ReactNode }) {
   );
 }
 
-// Prava is dark-theme only: approved background token.
+// Jenny is dark-theme only: approved background token.
 const background = `
 body {
   background-color: ${colors.background};

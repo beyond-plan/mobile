@@ -40,15 +40,15 @@ export function TimeInput({ label, value, open, onToggle, error, testID }: Props
         accessibilityState={{ expanded: open }}
         accessibilityHint={error}
         testID={testID}
-        className={`min-h-touch flex-row items-center rounded-card border bg-card px-4 ${error || open ? 'border-white' : 'border-border'}`}
-        style={{ gap: spacing.grid }}>
+        className={`min-h-touch flex-row items-center rounded-card border bg-card px-4 ${error ? 'border-negative' : open ? 'border-white' : 'border-border'}`}
+        style={{ gap: spacing.grid, minHeight: provisional.control.height }}>
         <Icon icon={Clock} tone="secondaryText" size={provisional.icon.smallSize} />
         <AppText variant="control" tone={shown ? 'white' : 'secondary'} className="flex-1">
           {shown || 'Select time'}
         </AppText>
       </PressableOpacity>
       {error ? (
-        <AnnouncedText variant="caption" tone="white" style={{ marginTop: provisional.textField.errorGap }} testID={`${testID}-error`}>
+        <AnnouncedText variant="caption" tone="negative" style={{ marginTop: provisional.textField.errorGap }} testID={`${testID}-error`}>
           {error}
         </AnnouncedText>
       ) : null}

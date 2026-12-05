@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
-import { ArrowLeft } from '@/components/ui/icons';
+import { AnnouncedText, AppText, Button, Card, CardList, EmptyState, IconButton, IconWell, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { ArrowLeft, BookText } from '@/components/ui/icons';
+import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
 export type DocumentRow = {
@@ -68,10 +69,10 @@ export function DocumentsScreen({
     <Screen
       testID="documents-screen"
       header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={uploading ? undefined : onBack} testID="documents-back" />} />}>
-      <TitleBlock title="Trip documents" subtitle={`Tickets, visas and bookings for your ${destination} trip.`} />
+      <TitleBlock title="Trip documents" overline={destination} subtitle="Tickets, visas and bookings in one place." />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="documents-error">
+        <AnnouncedText variant="caption" tone="negative" testID="documents-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
@@ -84,8 +85,6 @@ export function DocumentsScreen({
             </AppText>
             <TextField
               label="Name"
-              labelVariant="labelEmphasis"
-              labelTone="white"
               value={pending.title}
               onChangeText={onPendingTitleChange}
               autoCapitalize="sentences"
@@ -94,78 +93,68 @@ export function DocumentsScreen({
               testID="documents-pending-title"
             />
             <Button label="Upload" onPress={onUpload} loading={uploading} testID="documents-upload" />
-            <AppText
-              variant="label"
-              tone="secondary"
-              onPress={uploading ? undefined : onCancelUpload}
-              accessibilityRole="button"
-              testID="documents-upload-cancel">
-              Cancel
-            </AppText>
+            <Button label="Cancel" variant="dark" onPress={onCancelUpload} disabled={uploading} testID="documents-upload-cancel" />
           </View>
         </Card>
       ) : (
         <View style={{ gap: spacing.grid }}>
-          <Button label="Upload a document" variant="dark" onPress={onPick} loading={picking} testID="documents-pick" />
-          <AppText variant="caption" tone="secondary">
+          <Button label="Upload a document" onPress={onPick} loading={picking} testID="documents-pick" />
+          <AppText variant="caption" tone="secondary" className="text-center">
             PDF or photo, up to 10 MB.
           </AppText>
         </View>
       )}
 
       {documents.length === 0 ? (
-        // Empty state is undesigned: plain secondary text only.
-        <AppText variant="label" tone="secondary" testID="documents-empty">
-          No documents yet.
-        </AppText>
+        <EmptyState icon={BookText} title="No documents yet." testID="documents-empty" />
       ) : (
-        <View style={{ gap: spacing.grid }}>
+        <CardList>
           {documents.map((doc) => {
             const busy = busyIds.has(doc.id);
             const confirming = confirmingDeleteId === doc.id;
             return (
-              <Card
+              <PressableOpacity
                 key={doc.id}
-                surface="dark"
                 onPress={busy ? undefined : () => onOpen(doc.id)}
                 accessibilityLabel={`Open ${doc.title}, ${doc.details}`}
-                testID={`documents-item-${doc.id}`}>
-                <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-                  <View className="flex-1">
-                    <AppText variant="body" numberOfLines={2}>
-                      {doc.title}
-                    </AppText>
-                    <AppText variant="caption" tone="secondary">
-                      {doc.details}
-                    </AppText>
-                  </View>
-                  {doc.canDelete ? (
-                    <AppText
-                      variant="label"
-                      tone={confirming ? 'white' : 'secondary'}
-                      accessibilityRole="button"
-                      accessibilityLabel={confirming ? `Confirm deleting ${doc.title}` : `Delete ${doc.title}`}
-                      onPress={
-                        busy
-                          ? undefined
-                          : () => {
-                              if (confirming) {
-                                setConfirmingDeleteId(null);
-                                onDelete(doc.id);
-                              } else {
-                                setConfirmingDeleteId(doc.id);
-                              }
-                            }
-                      }
-                      testID={`documents-delete-${doc.id}`}>
-                      {confirming ? 'Tap to delete' : 'Delete'}
-                    </AppText>
-                  ) : null}
+                testID={`documents-item-${doc.id}`}
+                className="min-h-touch flex-row items-center"
+                style={{ gap: provisional.layout.group, paddingVertical: provisional.layout.group }}>
+                <IconWell icon={BookText} size={44} iconSize={20} />
+                <View className="flex-1">
+                  <AppText variant="labelEmphasis" numberOfLines={2}>
+                    {doc.title}
+                  </AppText>
+                  <AppText variant="caption" tone="secondary">
+                    {doc.details}
+                  </AppText>
                 </View>
-              </Card>
+                {doc.canDelete ? (
+                  <AppText
+                    variant="labelEmphasis"
+                    tone={confirming ? 'negative' : 'secondary'}
+                    accessibilityRole="button"
+                    accessibilityLabel={confirming ? `Confirm deleting ${doc.title}` : `Delete ${doc.title}`}
+                    onPress={
+                      busy
+                        ? undefined
+                        : () => {
+                            if (confirming) {
+                              setConfirmingDeleteId(null);
+                              onDelete(doc.id);
+                            } else {
+                              setConfirmingDeleteId(doc.id);
+                            }
+                          }
+                    }
+                    testID={`documents-delete-${doc.id}`}>
+                    {confirming ? 'Tap to delete' : 'Delete'}
+                  </AppText>
+                ) : null}
+              </PressableOpacity>
             );
           })}
-        </View>
+        </CardList>
       )}
     </Screen>
   );

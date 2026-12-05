@@ -9,24 +9,26 @@
 | 1 | **(iOS release only) Sign-in rule 4.8:** offering Google sign-in means also offering an equivalent login service that limits data to name and email and lets users hide their email (in practice, Sign in with Apple), or removing Google sign-in on iOS. Email and password alone may not satisfy it | Apple | Not blocking the Android launch. Apple sign-in is currently deferred. [App Review Guidelines 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services) |
 | 2 | **Closed test:** personal developer accounts created after 13 November 2023 need at least 12 testers opted in for 14 days in a row before applying for production access | Google | Plan about three weeks. [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465) |
 | 3 | **Privacy policy and account-deletion web pages** must be live | Both | Blanks unfilled; see `docs/legal/README.md` |
-| 4 | **Artwork:** icon and splash are placeholders; no screenshots or feature graphic | Both | See "Artwork" below |
+| 4 | **Artwork:** icon and splash done (paw pin, 2026-12-05); no screenshots or feature graphic | Both | See "Artwork" below |
 | 5 | **Reviewer login:** a working demo account with a sample trip in production | Both | Create it shortly before submitting |
 
 **Fixed 2026-12-04** (user-approved): the placeholder line on Profile is gone; tablet support is off (`supportsTablet: false`); `preview` and `production` builds remove the external-storage and "display over other apps" permissions (resolved config checked: only Internet and Vibrate remain). **Still to check on a phone:** document upload in a `preview` build.
 
 ## Listing copy
 
-Check that the name "Prava" is available in both stores.
+Name under the icon: `Jenny`. Listing title: `Jenny: Travel Planner`.
+
+**Name check, 2026-12-05 (web search only, not a legal check):** no travel-planning app called "Jenny" turned up. Other apps use the name (a mental health companion, `com.jenny.app`; "Jenny : Ai Companion"; a fashion app; Jenny Homes), "Jenni" is an AI writing tool, and "Jeeny" is a ride-hailing app listed under Travel. `com.jenny.travel` had no Google Play page. Trademark registers have **not** been searched; do that before publishing.
 
 ### Google Play
 
-- **App name** (30): `Prava: Trip Planner`
+- **App name** (30): `Jenny: Travel Planner`
 - **Short description** (80): `Plan trips together: itinerary, budget, checklist and documents in one place.`
 - **Category:** Travel & Local
 
 ### Apple App Store
 
-- **Name** (30): `Prava: Trip Planner`
+- **Name** (30): `Jenny: Travel Planner`
 - **Subtitle** (30): `Itinerary, budget & documents`
 - **Promotional text** (170): `Keep your whole trip in one place: day-by-day plans, spending against your budget, a shared checklist and your travel documents.`
 - **Keywords** (100): `travel,trip,planner,itinerary,budget,expenses,checklist,documents,vacation,holiday,group`
@@ -35,7 +37,7 @@ Check that the name "Prava" is available in both stores.
 ### Full description (both, 4000)
 
 ```
-Prava keeps your whole trip in one place.
+Jenny keeps your whole trip in one place.
 
 PLAN THE DAYS
 Build a day-by-day itinerary with flights, stays, meals, trains and activities, each with its time. Keep a Plan B note for when things change.
@@ -65,7 +67,7 @@ Note on the product itself: 20 suggested destinations have their own photo; othe
 
 **Overview answers:** collects data: yes. Shares data with third parties: no (Supabase is a service provider; trip members see data only because the user invited them; Google sign-in is started by the user). Encrypted in transit: yes. Users can request deletion: yes (in the app, and at the account-deletion web page).
 
-| Data type (Play's names) | What it is in Prava | Collected | Required or optional | Purposes |
+| Data type (Play's names) | What it is in Jenny | Collected | Required or optional | Purposes |
 |---|---|---|---|---|
 | Personal info: Name | Display name, or Google name | Yes | Required | App functionality, Account management |
 | Personal info: Email address | Sign-in | Yes | Required | App functionality, Account management |
@@ -82,7 +84,7 @@ Not collected: location, contacts, messages, audio, calendar, health, web histor
 
 All items below are **linked to the user**, **not used for tracking**, purpose **App Functionality**.
 
-| Apple category | Data type | What it is in Prava |
+| Apple category | Data type | What it is in Jenny |
 |---|---|---|
 | Contact Info | Name | Display name |
 | Contact Info | Email Address | Sign-in |
@@ -112,8 +114,8 @@ Users may upload passport or visa copies (the privacy policy says so). Neither f
 
 | Item | Size / note |
 |---|---|
-| App icon | 1024 × 1024 (also used to make Play's 512 × 512) |
-| Splash image | Replaces the placeholder |
+| App icon | **Done** 2026-12-05 (paw pin, `assets/images/icon.png`; also used to make Play's 512 × 512) |
+| Splash image | **Done** 2026-12-05 (paw pin) |
 | Play feature graphic | 1024 × 500 |
 | Phone screenshots | Play: at least 2. Apple: the largest iPhone size it currently requires (check App Store Connect) |
 | Support URL and contact email | Apple requires a support URL |

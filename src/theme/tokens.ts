@@ -1,4 +1,4 @@
-// Approved Prava design tokens (typed). Values live in tokens.json, which mirrors
+// Approved Jenny design tokens (typed). Values live in tokens.json, which mirrors
 // docs/design/mobile/design-tokens.json. Do not add colours here without explicit approval.
 import raw from './tokens.json';
 
@@ -11,6 +11,9 @@ export const colors = {
   darkText: raw.colors.darkText,
   secondaryText: raw.colors.secondaryText,
   border: raw.colors.border,
+  /** Meaning only (user decision 2026-12-05): money gained or owed to you / money owed, over budget, errors, delete. */
+  positive: raw.colors.positive,
+  negative: raw.colors.negative,
 } as const;
 
 export type ColorToken = keyof typeof colors;

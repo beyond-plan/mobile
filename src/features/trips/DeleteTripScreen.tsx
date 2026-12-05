@@ -42,12 +42,12 @@ export function DeleteTripScreen({ destination, otherTravellerCount, deleting, e
       </View>
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="delete-trip-error">
+        <AnnouncedText variant="caption" tone="negative" testID="delete-trip-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
 
-      <Button label="Delete trip" onPress={onDelete} loading={deleting} testID="delete-trip-confirm" />
+      <Button label="Delete trip" variant="danger" onPress={onDelete} loading={deleting} testID="delete-trip-confirm" />
       <Button label="Cancel" variant="dark" onPress={onBack} disabled={deleting} testID="delete-trip-cancel" />
     </Screen>
   );

@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Avatar, Button, Card, Divider, Icon, PressableOpacity, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Avatar, Button, Card, Divider, Icon, PressableOpacity, Screen, TitleBlock } from '@/components/ui';
 import { ChevronRight } from '@/components/ui/icons';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -23,8 +23,8 @@ export type ProfileScreenProps = {
 };
 
 /**
- * Profile. No approved design exists; the layout was chosen by the user (2026-12-05): a card with
- * photo or initials, name, email and Edit; a card of links; then Sign out.
+ * Profile, redesigned 2026-12-05: a centred photo or initials, name, email and Edit profile; a card of
+ * links; then Sign out.
  */
 export function ProfileScreen({
   profile,
@@ -43,37 +43,31 @@ export function ProfileScreen({
   ].filter((link) => link !== null);
 
   return (
-    <Screen
-      testID="profile-screen"
-      header={<ScreenHeader />}>
+    <Screen testID="profile-screen" sectionGap={provisional.layout.section}>
       <TitleBlock title="Profile" />
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="profile-sign-out-error">
+        <AnnouncedText variant="caption" tone="negative" testID="profile-sign-out-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
 
       {profile ? (
-        <Card surface="dark" testID="profile-card">
-          <View className="flex-row items-center" style={{ gap: provisional.cardPadding * 0.75 }}>
-            <Avatar name={profile.name} photoUrl={profile.photoUrl} testID="profile-avatar" />
-            <View className="flex-1">
-              <AppText variant="cardHeading">{profile.name}</AppText>
-              <AppText variant="caption" tone="secondary">
-                {profile.email}
-              </AppText>
-            </View>
-            {onEditProfile ? (
-              <AppText variant="labelEmphasis" tone="ivory" onPress={onEditProfile} accessibilityLabel="Edit profile" testID="profile-edit">
-                Edit
-              </AppText>
-            ) : null}
+        <View className="items-center" style={{ gap: spacing.grid }} testID="profile-card">
+          <Avatar name={profile.name} photoUrl={profile.photoUrl} size={provisional.avatar.largeSize} testID="profile-avatar" />
+          <View className="items-center">
+            <AppText variant="title" className="text-center">
+              {profile.name}
+            </AppText>
+            <AppText variant="label" tone="secondary" className="text-center">
+              {profile.email}
+            </AppText>
           </View>
-        </Card>
+          {onEditProfile ? <Button label="Edit profile" variant="dark" onPress={onEditProfile} testID="profile-edit" /> : null}
+        </View>
       ) : profileError ? (
         <View style={{ gap: spacing.grid }}>
-          <AnnouncedText variant="caption" tone="white" testID="profile-load-error">
+          <AnnouncedText variant="caption" tone="negative" testID="profile-load-error">
             {profileError}
           </AnnouncedText>
           {onRetryProfile ? <Button label="Try again" variant="dark" onPress={onRetryProfile} testID="profile-retry" /> : null}
@@ -81,7 +75,7 @@ export function ProfileScreen({
       ) : null}
 
       {links.length > 0 ? (
-        <Card surface="dark" style={{ paddingVertical: spacing.grid / 2 }}>
+        <Card surface="dark" style={{ paddingVertical: spacing.grid }}>
           {links.map((link, index) => (
             <View key={link.testID}>
               {index > 0 ? <Divider /> : null}
@@ -91,7 +85,9 @@ export function ProfileScreen({
                 accessibilityLabel={link.label}
                 testID={link.testID}
                 className="min-h-touch flex-row items-center justify-between">
-                <AppText variant="label">{link.label}</AppText>
+                <AppText variant="body" tone={link.testID === 'profile-delete-account' ? 'negative' : 'white'}>
+                  {link.label}
+                </AppText>
                 <Icon icon={ChevronRight} tone="secondaryText" size={provisional.icon.smallSize} />
               </PressableOpacity>
             </View>

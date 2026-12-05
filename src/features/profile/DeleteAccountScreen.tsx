@@ -37,7 +37,7 @@ export function DeleteAccountScreen({ confirmation, onConfirmationChange, canDel
       </View>
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="delete-account-error">
+        <AnnouncedText variant="caption" tone="negative" testID="delete-account-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
@@ -54,7 +54,7 @@ export function DeleteAccountScreen({ confirmation, onConfirmationChange, canDel
         testID="delete-account-confirmation"
       />
 
-      <Button label="Delete my account" variant="dark" onPress={onDelete} loading={deleting} disabled={!canDelete} testID="delete-account-submit" />
+      <Button label="Delete my account" variant="danger" onPress={onDelete} loading={deleting} disabled={!canDelete} testID="delete-account-submit" />
     </Screen>
   );
 }

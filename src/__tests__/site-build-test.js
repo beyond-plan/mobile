@@ -19,7 +19,7 @@ const run = (...args) => spawnSync(process.execPath, [script, ...args], { encodi
 
 let outDir;
 beforeEach(() => {
-  outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prava-site-'));
+  outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'jenny-site-'));
 });
 afterEach(() => {
   fs.rmSync(outDir, { recursive: true, force: true });

@@ -34,7 +34,7 @@ module.exports = defineConfig([
     },
   },
   {
-    // Prava: only the eight approved colours, sourced from src/theme/tokens.json.
+    // Jenny: only the eight approved colours, sourced from src/theme/tokens.json.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/theme/**', 'src/app/nativewind-spike.tsx', 'src/__tests__/nativewind-spike-test.tsx'],
     rules: {

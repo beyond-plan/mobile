@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, Icon, IconButton, PressableOpacity, ProgressBar, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
-import { ArrowLeft, Circle, CircleCheck } from '@/components/ui/icons';
+import { AnnouncedText, AppText, Button, Card, CardList, EmptyState, Icon, IconButton, PressableOpacity, ProgressBar, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { ArrowLeft, Circle, CircleCheck, ClipboardCheck } from '@/components/ui/icons';
 import type { ChecklistItem } from '@/data/checklist';
 import { percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
@@ -50,31 +50,31 @@ export function ChecklistScreen({
     <Screen
       testID="checklist-screen"
       header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="checklist-back" />} />}>
-      <TitleBlock title="Trip checklist" subtitle={`Your ${destination} trip.`} />
+      <TitleBlock title="Trip checklist" overline={destination} />
 
       {items.length > 0 ? (
-        <View style={{ gap: spacing.grid }}>
-          <AppText variant="caption" testID="checklist-progress">
-            {doneCount} of {items.length} done
-          </AppText>
-          <ProgressBar
-            value={doneCount / items.length}
-            accessibilityLabel={`Checklist: ${doneCount} of ${items.length} done, ${percentFloor(doneCount, items.length)} percent`}
-          />
-        </View>
+        <Card surface="dark" style={{ padding: spacing.screenMargin }}>
+          <View style={{ gap: provisional.layout.group }}>
+            <AppText variant="heading" testID="checklist-progress">
+              {doneCount} of {items.length} done
+            </AppText>
+            <ProgressBar
+              value={doneCount / items.length}
+              accessibilityLabel={`Checklist: ${doneCount} of ${items.length} done, ${percentFloor(doneCount, items.length)} percent`}
+            />
+          </View>
+        </Card>
       ) : null}
 
       {errorMessage ? (
-        <AnnouncedText variant="caption" tone="white" testID="checklist-error">
+        <AnnouncedText variant="caption" tone="negative" testID="checklist-error">
           {errorMessage}
         </AnnouncedText>
       ) : null}
 
-      <View style={{ gap: spacing.grid }}>
+      <View style={{ gap: provisional.layout.group }}>
         <TextField
           label="Add an item"
-          labelVariant="labelEmphasis"
-          labelTone="white"
           placeholder="e.g. Book travel insurance"
           value={newLabel}
           onChangeText={onNewLabelChange}
@@ -89,56 +89,51 @@ export function ChecklistScreen({
       </View>
 
       {items.length === 0 ? (
-        // Empty state is undesigned: plain secondary text only.
-        <AppText variant="label" tone="secondary" testID="checklist-empty">
-          Nothing on the checklist yet.
-        </AppText>
+        <EmptyState icon={ClipboardCheck} title="Nothing on the checklist yet." testID="checklist-empty" />
       ) : (
-        <View style={{ gap: spacing.grid }}>
+        <CardList>
           {items.map((item) => {
             const busy = busyIds.has(item.id);
             const confirming = confirmingRemoveId === item.id;
             return (
-              <Card key={item.id} surface="dark" testID={`checklist-item-${item.id}`}>
-                <View className="flex-row items-center" style={{ gap: spacing.grid }}>
-                  <PressableOpacity
-                    onPress={busy ? undefined : () => onToggle(item.id)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: item.done, disabled: busy }}
-                    accessibilityLabel={item.label}
-                    testID={`checklist-toggle-${item.id}`}
-                    className="min-h-touch flex-1 flex-row items-center"
-                    style={{ gap: spacing.grid }}>
-                    <Icon icon={item.done ? CircleCheck : Circle} tone={item.done ? 'ivoryPrimary' : 'secondaryText'} size={provisional.icon.size} />
-                    <AppText variant="body" tone={item.done ? 'secondary' : 'white'} className="flex-1">
-                      {item.label}
-                    </AppText>
-                  </PressableOpacity>
-                  <AppText
-                    variant="label"
-                    tone={confirming ? 'white' : 'secondary'}
-                    accessibilityRole="button"
-                    accessibilityLabel={confirming ? `Confirm removing ${item.label}` : `Remove ${item.label}`}
-                    onPress={
-                      busy
-                        ? undefined
-                        : () => {
-                            if (confirming) {
-                              setConfirmingRemoveId(null);
-                              onRemove(item.id);
-                            } else {
-                              setConfirmingRemoveId(item.id);
-                            }
-                          }
-                    }
-                    testID={`checklist-remove-${item.id}`}>
-                    {confirming ? 'Tap to remove' : 'Remove'}
+              <View key={item.id} className="flex-row items-center" style={{ gap: provisional.layout.group, paddingVertical: spacing.grid / 2 }} testID={`checklist-item-${item.id}`}>
+                <PressableOpacity
+                  onPress={busy ? undefined : () => onToggle(item.id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: item.done, disabled: busy }}
+                  accessibilityLabel={item.label}
+                  testID={`checklist-toggle-${item.id}`}
+                  className="min-h-touch flex-1 flex-row items-center"
+                  style={{ gap: provisional.layout.group }}>
+                  <Icon icon={item.done ? CircleCheck : Circle} tone={item.done ? 'ivoryPrimary' : 'secondaryText'} size={provisional.icon.size} />
+                  <AppText variant="body" tone={item.done ? 'secondary' : 'white'} className={`flex-1 ${item.done ? 'line-through' : ''}`}>
+                    {item.label}
                   </AppText>
-                </View>
-              </Card>
+                </PressableOpacity>
+                <AppText
+                  variant="labelEmphasis"
+                  tone={confirming ? 'negative' : 'secondary'}
+                  accessibilityRole="button"
+                  accessibilityLabel={confirming ? `Confirm removing ${item.label}` : `Remove ${item.label}`}
+                  onPress={
+                    busy
+                      ? undefined
+                      : () => {
+                          if (confirming) {
+                            setConfirmingRemoveId(null);
+                            onRemove(item.id);
+                          } else {
+                            setConfirmingRemoveId(item.id);
+                          }
+                        }
+                  }
+                  testID={`checklist-remove-${item.id}`}>
+                  {confirming ? 'Tap to remove' : 'Remove'}
+                </AppText>
+              </View>
             );
           })}
-        </View>
+        </CardList>
       )}
     </Screen>
   );

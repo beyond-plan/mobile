@@ -187,8 +187,11 @@ describe('shared UI components', () => {
     expect(opacityOf()).toBeUndefined();
   });
 
-  it('Wordmark renders PRAVA as text', async () => {
-    await render(<Wordmark />);
-    expect(screen.getByText('PRAVA')).toBeTruthy();
+  it('Wordmark shows the name and is announced as one heading, in both layouts', async () => {
+    const result = await render(<Wordmark />);
+    expect(screen.getByText('Jenny')).toBeTruthy();
+    expect(screen.getByLabelText('Jenny')).toBeTruthy();
+    await result.rerender(<Wordmark layout="stacked" />);
+    expect(screen.getByText('Jenny')).toBeTruthy();
   });
 });

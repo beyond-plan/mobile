@@ -1,21 +1,25 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Wordmark } from './Wordmark';
+import { provisional } from '@/theme/provisional';
 
 type Props = {
-  /** Usually an IconButton (back). Empty slots keep the wordmark centred. */
+  /** Usually the back button. */
   left?: ReactNode;
-  /** Usually an IconButton (notifications, more actions). */
+  /** Usually a more-actions button. */
   right?: ReactNode;
 };
 
-/** Header with centred Prava wordmark and optional side actions (Home, Itinerary, Budget). */
+/**
+ * Top row for pages you navigate into: back on the left, an optional action on the right. The
+ * wordmark was removed from here in the redesign (2026-12-05); it shows on Home and sign-in only.
+ */
 export function ScreenHeader({ left, right }: Props) {
+  // Pulls the 48 dp buttons out so their icons line up with the page margin.
+  const bleed = provisional.layout.group;
   return (
-    <View className="min-h-touch flex-row items-center justify-between">
+    <View className="min-h-touch flex-row items-center justify-between" style={{ marginHorizontal: -bleed }}>
       <View className="min-w-touch items-start">{left}</View>
-      <Wordmark />
       <View className="min-w-touch items-end">{right}</View>
     </View>
   );

@@ -116,6 +116,7 @@ const screens: [string, () => ReactElement][] = [
   ['Edit trip', () => <CreateTripScreen {...createTrip({ title: 'Edit trip', submitLabel: 'Save changes', destinationQuery: 'Dubai', destinationConfirmed: true, currencyLockedMessage: 'Locked.', onDeleteTrip: fn() })} />],
   ['Delete trip', () => <DeleteTripScreen destination="Dubai" otherTravellerCount={2} deleting={false} errorMessage="Couldn't delete." onDelete={fn()} onBack={fn()} />],
   ['Create trip', () => <CreateTripScreen {...createTrip()} />],
+  ['Edit trip: with Plan B', () => <CreateTripScreen {...createTrip({ destinationQuery: 'Dubai', destinationConfirmed: true, planB: { value: '', onChange: fn() }, onDeleteTrip: fn() })} />],
   ['Create trip: suggestions', () => <CreateTripScreen {...createTrip({ destinationQuery: 's' })} />],
   ['Create trip: destination chosen', () => <CreateTripScreen {...createTrip({ destinationQuery: 'Dubai', destinationConfirmed: true })} />],
   ['Trip overview', () => <TripOverviewScreen {...tripOverviewFixtures[SAMPLE_NEXT_TRIP_ID]} onBack={fn()} onAddActivity={fn()} onOpenItinerary={fn()} onOpenBudget={fn()} onOpenChecklist={fn()} onOpenDocuments={fn()} onInvite={fn()} onEditTrip={fn()} onOpenTravellers={fn()} />],

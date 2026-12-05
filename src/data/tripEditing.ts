@@ -46,7 +46,7 @@ function toAmountText(minor: number, currency: string): string {
 export async function fetchTripEditData(supabase: Client, tripId: string): Promise<TripEditSource> {
   const { data, error } = await supabase
     .from('trips')
-    .select('id, owner_id, destination, start_date, end_date, currency, budget_allocated_minor, trip_members(user_id), expenses(id), repayments(id)')
+    .select('id, owner_id, destination, start_date, end_date, currency, budget_allocated_minor, plan_b_body, trip_members(user_id), expenses(id), repayments(id)')
     .eq('id', tripId)
     .single();
   if (error) throw error;
@@ -60,6 +60,7 @@ export async function fetchTripEditData(supabase: Client, tripId: string): Promi
       endDate: data.end_date ?? '',
       budgetAmount: toAmountText(data.budget_allocated_minor, data.currency),
       currency: data.currency,
+      planB: data.plan_b_body ?? '',
     },
     hasExpenses: (data.expenses ?? []).length + (data.repayments ?? []).length > 0,
     otherTravellerCount: (data.trip_members ?? []).filter((m) => m.user_id !== data.owner_id).length,
@@ -111,6 +112,7 @@ export async function updateTrip(supabase: Client, tripId: string, input: Create
       end_date: input.endDate,
       currency: input.currency,
       budget_allocated_minor: budgetMinor,
+      ...(input.planB === undefined ? {} : { plan_b_body: input.planB.trim() || null }),
     })
     .eq('id', tripId)
     .select('id');

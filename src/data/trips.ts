@@ -39,13 +39,19 @@ export type CreateTripInput = {
   budgetAmount: string;
   /** ISO 4217 code from src/data/currencies.ts's curated list. */
   currency: string;
+  /** The backup plan shown in the Plan B banner. Only Edit trip has this field; blank removes it. */
+  planB?: string;
 };
+
+/** Matches the database rule (supabase/migrations/20261207000000_trip_plan_b_length.sql). */
+export const MAX_PLAN_B_LENGTH = 500;
 
 export type CreateTripFieldErrors = {
   destination?: string;
   startDate?: string;
   endDate?: string;
   budgetAmount?: string;
+  planB?: string;
 };
 
 /** Pure, no network. Field-level errors only for what's actually wrong; valid fields are omitted. */
@@ -78,6 +84,9 @@ export function validateCreateTripInput(input: CreateTripInput): CreateTripField
     const amount = Number(input.budgetAmount);
     if (!Number.isFinite(amount) || amount < 0) errors.budgetAmount = 'Enter a valid amount.';
   }
+
+  // Counted by character, as the database does, so an emoji counts once.
+  if (Array.from(input.planB?.trim() ?? '').length > MAX_PLAN_B_LENGTH) errors.planB = `Use ${MAX_PLAN_B_LENGTH} characters or fewer.`;
 
   return Object.keys(errors).length > 0 ? errors : null;
 }

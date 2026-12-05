@@ -41,7 +41,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
     paragraphs: [
       'Your account: your email address, the display name you choose, a profile photo if you add one, and your password. Passwords are stored only in a scrambled (hashed) form by our sign-in provider; we can never see them.',
       'If you sign in with Google: your name, email address and profile picture link from your Google account. We ask Google for nothing else; we don\'t get access to your Gmail, contacts or files.',
-      'What you add to trips: destinations, dates, budgets and currency, itinerary activities, expenses (amounts, descriptions and dates, and who paid and shares them), repayments you record, checklist items, and documents you upload (for example tickets, bookings, passport or visa copies), along with who added each item and when.',
+      'What you add to trips: destinations, dates, budgets and currency, backup-plan notes, itinerary activities, expenses (amounts, descriptions and dates, and who paid and shares them), repayments you record, checklist items, and documents you upload (for example tickets, bookings, passport or visa copies), along with who added each item and when.',
       'Trip membership and invites: which trips you belong to, and the invite links created for them.',
       'Technical records: our hosting provider keeps standard server logs, which include IP addresses and the time of sign-ins and requests, to keep the service running and secure.',
     ],

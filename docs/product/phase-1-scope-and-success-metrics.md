@@ -53,6 +53,7 @@ Anything that is neither an explicit prior decision nor an observable fact about
 
 - Only the owner can edit or delete a trip. Trip Overview's "…" button opens **Edit trip** for the owner; other travellers don't see it (user decision 2026-12-05).
 - Editable: destination (suggestion or typed, 2026-12-05), dates, budget, currency.
+- **Plan B notes** (user decisions 2026-12-05): an optional text on Edit trip, up to 500 characters (also a database rule), shown to everyone on the trip in the Plan B banner on Trip Overview and Itinerary. Empty means no banner. Nothing is suggested automatically.
 - New dates that would leave activities outside the trip are **refused** with a message naming the dates; nothing is deleted. Empty days left outside the new dates are removed.
 - The currency is **locked once the trip has expenses** (amounts are never converted).
 - Delete is two taps: "Delete trip" on Edit trip, then a confirm screen listing what is removed. It removes the trip and its files for everyone on it.

@@ -22,6 +22,7 @@ type Props = Pick<
   | 'returnKeyType'
   | 'onSubmitEditing'
   | 'editable'
+  | 'multiline'
 > & {
   label: string;
   placeholder?: string;
@@ -56,6 +57,7 @@ export function TextField({
   error,
   accessibilityLabel,
   testID,
+  multiline,
   ...rest
 }: Props) {
   return (
@@ -72,6 +74,9 @@ export function TextField({
         ) : null}
         <TextInput
           {...rest}
+          multiline={multiline}
+          // A taller box that fills from the top, for longer notes.
+          style={multiline ? { minHeight: spacing.grid * 12, paddingVertical: spacing.grid, textAlignVertical: 'top' } : undefined}
           placeholder={placeholder}
           placeholderTextColor={tokens.colors.secondaryText}
           accessibilityLabel={accessibilityLabel ?? label}

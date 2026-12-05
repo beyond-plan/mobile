@@ -57,6 +57,8 @@ export type CreateTripScreenProps = {
   currencyLockedMessage?: string;
   /** Shows "Delete trip" under the form. */
   onDeleteTrip?: () => void;
+  /** Shows the "Plan B" notes field. */
+  planB?: { value: string; onChange: (value: string) => void };
 };
 
 /**
@@ -96,6 +98,7 @@ export function CreateTripScreen({
   submitLabel = 'Create trip',
   currencyLockedMessage,
   onDeleteTrip,
+  planB,
 }: CreateTripScreenProps) {
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [currencyQuery, setCurrencyQuery] = useState('');
@@ -308,6 +311,27 @@ export function CreateTripScreen({
           {currencyLockedMessage ?? 'You can update this anytime.'}
         </AppText>
       </View>
+
+      {planB ? (
+        <View>
+          <TextField
+            label="Plan B (optional)"
+            labelVariant="labelEmphasis"
+            labelTone="white"
+            placeholder="e.g. If it rains, visit the museum"
+            value={planB.value}
+            onChangeText={planB.onChange}
+            multiline
+            autoCapitalize="sentences"
+            editable={!submitting}
+            error={fieldErrors?.planB}
+            testID="edit-trip-plan-b"
+          />
+          <AppText variant="caption" tone="secondary" style={{ marginTop: spacing.grid }}>
+            Everyone on the trip sees this. Leave it empty to hide it.
+          </AppText>
+        </View>
+      ) : null}
 
       {onDeleteTrip ? (
         <Button label="Delete trip" variant="dark" onPress={onDeleteTrip} disabled={submitting} testID="edit-trip-delete" />

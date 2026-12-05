@@ -38,7 +38,7 @@ Check that the name "Prava" is available in both stores.
 Prava keeps your whole trip in one place.
 
 PLAN THE DAYS
-Build a day-by-day itinerary with flights, stays, meals, trains and activities, each with its time.
+Build a day-by-day itinerary with flights, stays, meals, trains and activities, each with its time. Keep a Plan B note for when things change.
 
 STAY ON BUDGET
 Set a budget for each trip, add what you spend, and see how much is left. See your totals across trips too. Split shared costs equally, see who owes whom, and mark when someone has paid back.

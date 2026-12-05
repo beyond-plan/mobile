@@ -62,6 +62,7 @@ function EditTripForm({ source, onBack }: { source: TripEditSource; onBack: () =
       subtitle="Changes apply to everyone on this trip."
       submitLabel="Save changes"
       currencyLockedMessage={source.hasExpenses ? CURRENCY_LOCKED_MESSAGE : undefined}
+      planB={{ value: input.planB ?? '', onChange: (planB) => set({ planB }) }}
       onDeleteTrip={() => router.push({ pathname: '/trips/[tripId]/delete', params: { tripId: source.id } })}
       destinationQuery={input.destination}
       onDestinationQueryChange={(destination) => set({ destination })}

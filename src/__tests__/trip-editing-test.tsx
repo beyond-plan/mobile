@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { tripOverviewFixtures } from '@/__fixtures__/trip-overview';
 import { SAMPLE_NEXT_TRIP_ID } from '@/__fixtures__/home';
-import type { CreateTripInput } from '@/data/trips';
+import { validateCreateTripInput, type CreateTripInput } from '@/data/trips';
 import { deleteTrip, fetchTripEditData, TripUpdateBlockedError, updateTrip } from '@/data/tripEditing';
 import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
 import { CreateTripScreen, type CreateTripScreenProps } from '@/features/trips/CreateTripScreen';
@@ -48,8 +48,43 @@ describe('fetchTripEditData', () => {
     });
     await expect(fetchTripEditData(client, 't1')).resolves.toEqual({
       id: 't1', ownerId: OWNER, hasExpenses: true, otherTravellerCount: 1,
-      input: { destination: 'Dubai', startDate: '', endDate: '', budgetAmount: '1500.5', currency: 'INR' },
+      input: { destination: 'Dubai', startDate: '', endDate: '', budgetAmount: '1500.5', currency: 'INR', planB: '' },
     });
+  });
+});
+
+describe('Plan B notes', () => {
+  const saved = async (planB: string) => {
+    const { client, calls } = fakeSupabase({ 'trips.select': [current()], 'trips.update': [{ data: [{ id: 't1' }] }] });
+    await updateTrip(client, 't1', input({ planB }), 'en-IN');
+    return (calls[1].values as { plan_b_body: string | null }).plan_b_body;
+  };
+
+  it('saves the text trimmed, and removes it when blank', async () => {
+    await expect(saved('  Museum if it rains \n')).resolves.toBe('Museum if it rains');
+    await expect(saved('   ')).resolves.toBeNull();
+  });
+
+  it('allows 500 characters, counting an emoji once', () => {
+    expect(validateCreateTripInput(input({ planB: '🌧'.repeat(500) }))).toBeNull();
+    expect(validateCreateTripInput(input({ planB: 'x'.repeat(501) }))).toEqual({ planB: 'Use 500 characters or fewer.' });
+  });
+
+  it('shows the field only where it is asked for', async () => {
+    const onChange = jest.fn();
+    const noop = () => {};
+    const props: CreateTripScreenProps = {
+      destinationQuery: 'Dubai', onDestinationQueryChange: noop, destinationConfirmed: true, onSelectDestination: noop,
+      onChangeDestination: noop, startDate: '', onStartDateChange: noop, endDate: '', onEndDateChange: noop,
+      budgetAmount: '', onBudgetAmountChange: noop, currency: 'INR', onCurrencyChange: noop, fieldErrors: null,
+      errorMessage: null, submitting: false, onSubmit: noop, onBack: noop,
+    };
+    const view = await renderScreen(<CreateTripScreen {...props} />);
+    expect(screen.queryByTestId('edit-trip-plan-b')).toBeNull();
+    await view.unmount();
+    await renderScreen(<CreateTripScreen {...props} planB={{ value: '', onChange }} />);
+    await fireEvent.changeText(screen.getByLabelText('Plan B (optional)'), 'Museum');
+    expect(onChange).toHaveBeenCalledWith('Museum');
   });
 });
 

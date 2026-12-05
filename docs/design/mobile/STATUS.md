@@ -33,3 +33,5 @@ Last updated: 2026-11-28
 - Linking any trip row/card elsewhere (Home, Budget) to the new Trip Overview route.
 
 Keep milestone approval gates intact. Do not start a later phase, claim unverified Android rendering, or treat anything in `docs/product/` as approved scope without explicit authorization — those documents record recommendations and draft status pending your decisions, not sign-off.
+
+**Update 2026-12-05 (user decision):** controls for unbuilt features (notifications bell, "…" where it did nothing, Plan B arrow) are no longer shown. This replaces the "Coming soon" notes above.

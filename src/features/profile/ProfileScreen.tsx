@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Avatar, Button, Card, Divider, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
-import { Bell, ChevronRight } from '@/components/ui/icons';
+import { AnnouncedText, AppText, Avatar, Button, Card, Divider, Icon, PressableOpacity, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { ChevronRight } from '@/components/ui/icons';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -45,7 +45,7 @@ export function ProfileScreen({
   return (
     <Screen
       testID="profile-screen"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}>
+      header={<ScreenHeader />}>
       <TitleBlock title="Profile" />
 
       {errorMessage ? (

@@ -17,7 +17,6 @@ import {
 } from '@/components/ui';
 import {
   ArrowRight,
-  Bell,
   CalendarDays,
   BookText,
   Plane,
@@ -76,7 +75,7 @@ export type HomeScreenProps = {
  * Home. Header, Next Trip card and content follow docs/design/mobile/references/01-home/approved-home.png;
  * the shortcuts, trip list and budget card follow the 2026-12-05 revision in screens/01-home.md.
  * Each callback wires the matching control; a control without one renders presentational (no
- * role/action). "Coming soon": notifications.
+ * role/action).
  * Empty states (no next trip, no trips, no budget) are undesigned: the section is omitted.
  */
 export function HomeScreen({
@@ -96,7 +95,7 @@ export function HomeScreen({
   return (
     <Screen
       testID="home-screen"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}>
+      header={<ScreenHeader />}>
       <TitleBlock
         title={`Hi ${greetingName},`}
         subtitle={

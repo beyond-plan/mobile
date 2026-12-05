@@ -51,7 +51,7 @@ Anything that is neither an explicit prior decision nor an observable fact about
 
 ### Edit and delete trip (user decisions 2026-12-04)
 
-- Only the owner can edit or delete a trip. Trip Overview's "…" button opens **Edit trip** for the owner; other travellers still see it as "Coming soon".
+- Only the owner can edit or delete a trip. Trip Overview's "…" button opens **Edit trip** for the owner; other travellers don't see it (user decision 2026-12-05).
 - Editable: destination (suggestion or typed, 2026-12-05), dates, budget, currency.
 - New dates that would leave activities outside the trip are **refused** with a message naming the dates; nothing is deleted. Empty days left outside the new dates are removed.
 - The currency is **locked once the trip has expenses** (amounts are never converted).

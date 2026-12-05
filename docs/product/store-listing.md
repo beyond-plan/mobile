@@ -106,9 +106,7 @@ Users may upload passport or visa copies (the privacy policy says so). Neither f
 
 ## App review notes (draft)
 
-> Sign in with the demo account below. It has a sample trip with an itinerary, expenses, a checklist and a document. Account deletion: Profile → Delete account. Invitations: open a trip, then Invite Traveller, to create a link. Controls labelled "Coming soon" are not yet available.
-
-Apple may treat visible "Coming soon" controls as unfinished or temporary content (guideline 2.1). Consider hiding them in the iOS submission build.
+> Sign in with the demo account below. It has a sample trip with an itinerary, expenses, a checklist and a document. Account deletion: Profile → Delete account. Invitations: open a trip, then Invite Traveller, to create a link.
 
 ## Artwork (needed from you)
 

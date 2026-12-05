@@ -6,7 +6,6 @@ import {
   Card,
   Divider,
   Icon,
-  IconButton,
   IconWell,
   InsightBanner,
   ProgressBar,
@@ -19,7 +18,6 @@ import {
   type FilterOption,
 } from '@/components/ui';
 import {
-  Bell,
   CalendarDays,
   ChartNoAxesColumnIncreasing,
   ChevronRight,
@@ -81,8 +79,8 @@ export type BudgetScreenProps = {
 
 /**
  * Budget. Layout follows docs/design/mobile/references/04-budget/approved-budget.png.
- * Wired: the status filter, View All and trip rows (when their handlers are given). Coming soon:
- * notifications. Presentational: Budget Insight. Trip cards use an empty icon well (no
+ * Wired: the status filter, View All and trip rows (when their handlers are given). Presentational:
+ * Budget Insight. Trip cards use an empty icon well (no
  * approved destination images).
  */
 export function BudgetScreen({
@@ -103,7 +101,7 @@ export function BudgetScreen({
   return (
     <Screen
       testID="budget-screen"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}>
+      header={<ScreenHeader />}>
       <TitleBlock title="Budget" subtitle="Your travel finances, across all trips" />
 
       <TotalBudgetCard totals={totals} fmt={fmt} />

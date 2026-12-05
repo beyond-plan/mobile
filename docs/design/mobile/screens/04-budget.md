@@ -13,3 +13,7 @@ Reference: `../references/04-budget/approved-budget.png` (887 × 1774 px origina
 
 ## Interaction limits
 Filter and View All behavior should connect to existing approved product routes if defined. No status-specific empty states, sorting, or insight action is approved in this handoff. Screenshot data is illustrative, not production truth.
+
+## Revision 2026-12-05: unbuilt controls left out
+
+User decision: the notifications control is not shown until the feature exists. This differs from the approved reference screenshot.

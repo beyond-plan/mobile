@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, IconButton, IconWell, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
-import { Bell, BriefcaseBusiness } from '@/components/ui/icons';
+import { AnnouncedText, AppText, Button, Card, IconWell, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { BriefcaseBusiness } from '@/components/ui/icons';
 import type { TripsListItem } from '@/data/trips';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -43,7 +43,7 @@ export function TripsScreen({ trips, errorMessage, onCreateTrip, onRetry, onJoin
   return (
     <Screen
       testID="trips-screen"
-      header={<ScreenHeader right={<IconButton icon={Bell} accessibilityLabel="Notifications" unavailable testID="notifications" />} />}
+      header={<ScreenHeader />}
       growContent={status === 'empty' || status === 'error'}>
       <TitleBlock title="Trips" />
 

@@ -5,8 +5,6 @@ import {
   AppText,
   Card,
   Divider,
-  COMING_SOON,
-  comingSoonLabel,
   Icon,
   IconButton,
   IconWell,
@@ -24,7 +22,6 @@ import {
 } from '@/components/ui';
 import {
   ArrowLeft,
-  ArrowRight,
   BedDouble,
   BookText,
   Calendar,
@@ -113,7 +110,7 @@ export type TripOverviewScreenProps = {
  * Each callback wires its control (Add Flight/Stay/Activity, Invite Traveller, and the Itinerary,
  * Budget, checklist, Travellers and Documents cards, and the in-trip selector); without one a control stays
  * presentational. The "…" button opens Edit trip for the owner.
- * "Coming soon": "…" for other travellers and the Plan B arrow (user decisions 2026-12-03/04). Weather has no source yet, so live trips show none.
+ * Controls for unbuilt features are left out (user decision 2026-12-05). Weather has no source yet, so live trips show none.
  * The sample Switzerland hero uses a prototype-only crop from
  * the approved screenshot; other trips without an image continue to show the missing-image surface.
  */
@@ -150,9 +147,7 @@ export function TripOverviewScreen({
           right={
             onEditTrip ? (
               <IconButton icon={Ellipsis} accessibilityLabel="Edit trip" onPress={onEditTrip} testID="more-actions" />
-            ) : (
-              <IconButton icon={Ellipsis} accessibilityLabel="More actions" unavailable testID="more-actions" />
-            )
+            ) : undefined
           }
         />
       }>
@@ -222,7 +217,6 @@ export function TripOverviewScreen({
           icon={Sparkles}
           title={planB.title}
           body={planB.body}
-          trailing={<IconButton icon={ArrowRight} variant="dark" accessibilityLabel="Plan B details" unavailable testID="plan-b-details" />}
         />
       ) : null}
     </Screen>
@@ -279,59 +273,33 @@ function TripHero({
   );
 }
 
-/** Shown on controls whose feature isn't built yet (user decision 2026-12-03: dim + "Coming soon"). */
-
 function QuickActionTile({
   icon,
   label,
   testID,
   onPress,
-  unavailable = false,
 }: {
   icon: LucideIcon;
   label: string;
   testID?: string;
   /** Without one the tile is presentational (PressableOpacity renders a plain View). */
   onPress?: () => void;
-  unavailable?: boolean;
 }) {
-  const content = (
-    <>
+  return (
+    <PressableOpacity
+      onPress={onPress}
+      accessibilityLabel={label}
+      testID={testID}
+      className="min-h-touch flex-1 items-center justify-center rounded-card bg-ivory-primary"
+      style={{
+        paddingHorizontal: provisional.tripOverviewQuickAction.paddingHorizontal,
+        paddingVertical: provisional.tripOverviewQuickAction.paddingVertical,
+        gap: spacing.grid / 2,
+      }}>
       <Icon icon={icon} tone="darkText" size={provisional.tripOverviewQuickAction.iconSize} />
       <AppText variant="tripOverviewActionLabel" tone="dark" numberOfLines={1} className="text-center">
         {label}
       </AppText>
-      {unavailable ? (
-        <AppText variant="caption" tone="dark" numberOfLines={1} className="text-center" testID={testID ? `${testID}-coming-soon` : undefined}>
-          {COMING_SOON}
-        </AppText>
-      ) : null}
-    </>
-  );
-  const className = 'min-h-touch flex-1 items-center justify-center rounded-card bg-ivory-primary';
-  const layout = {
-    paddingHorizontal: provisional.tripOverviewQuickAction.paddingHorizontal,
-    paddingVertical: provisional.tripOverviewQuickAction.paddingVertical,
-    gap: spacing.grid / 2,
-  };
-
-  if (unavailable) {
-    return (
-      <View
-        accessible
-        accessibilityLabel={comingSoonLabel(label)}
-        accessibilityState={{ disabled: true }}
-        testID={testID}
-        className={className}
-        style={[layout, { opacity: provisional.unavailableOpacity }]}>
-        {content}
-      </View>
-    );
-  }
-
-  return (
-    <PressableOpacity onPress={onPress} accessibilityLabel={label} testID={testID} className={className} style={layout}>
-      {content}
     </PressableOpacity>
   );
 }

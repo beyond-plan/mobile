@@ -87,9 +87,9 @@ describe('Home (display-only)', () => {
     expect(onOpenBudget).toHaveBeenCalledTimes(1);
   });
 
-  it('marks notifications as coming soon', async () => {
+  it('shows no notifications control until notifications exist', async () => {
     await renderScreen(<HomeScreen {...homeFixture} />);
-    expect(screen.getByTestId('notifications').props.accessibilityLabel).toBe('Notifications, coming soon');
+    expect(screen.queryByTestId('notifications')).toBeNull();
   });
 
   it('opens the next trip’s documents from the Documents shortcut', async () => {
@@ -389,13 +389,13 @@ describe('Trip Overview (display-only)', () => {
     expect(onInvite).toHaveBeenCalledTimes(1);
   });
 
-  // Unbuilt features must look unavailable, not active (user decisions 2026-12-03 and 2026-12-04).
-  it('marks More actions as coming soon for non-owners, and nothing that is built', async () => {
+  // Controls for unbuilt features are left out (user decision 2026-12-05).
+  it('shows nothing marked Coming soon, and no "…" for someone who isn’t the owner', async () => {
     await renderScreen(<TripOverviewScreen {...fixture} onBack={() => {}} onInvite={() => {}} />);
     expect(screen.queryByText('Coming soon')).toBeNull();
     expect(screen.queryByTestId('quick-action-invite-coming-soon')).toBeNull();
-    expect(screen.getByTestId('more-actions').props.accessibilityLabel).toBe('More actions, coming soon');
-    expect(screen.getByTestId('more-actions').props.accessibilityState).toEqual({ disabled: true });
+    expect(screen.queryByTestId('more-actions')).toBeNull();
+    expect(screen.queryByTestId('plan-b-details')).toBeNull();
   });
 
   it('opens Itinerary, Budget, Travellers and Documents from the section switcher', async () => {

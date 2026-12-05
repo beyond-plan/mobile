@@ -13,3 +13,7 @@ Reference: `../references/03-itinerary/approved-itinerary.png` (887 × 1774 px o
 
 ## Interaction limits
 The date selector appears selectable and activity rows appear actionable, but exact navigation/edit behavior is not defined. Do not infer gestures, reordering, or modal content. Plan B's destination/action is unspecified beyond the visible sentence.
+
+## Revision 2026-12-05: unbuilt controls left out
+
+User decision: the "…" button and the Plan B arrow are not shown until the feature exists. This differs from the approved reference screenshot.

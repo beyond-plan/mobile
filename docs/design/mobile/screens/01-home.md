@@ -25,3 +25,7 @@ These replace the screenshot where they differ; header, welcome, Next Trip card,
 - Screenshot values and destinations are visual examples, not authoritative product data.
 - Keep bottom navigation to four Phase 1 tabs even if other screen references show five.
 - Use a scrolling content region and preserve safe-area spacing on shorter viewports. Exact per-element dp values are not supplied beyond shared tokens.
+
+## Revision 2026-12-05: unbuilt controls left out
+
+User decision: the notification control is not shown until the feature exists. This differs from the approved reference screenshot.

@@ -19,10 +19,8 @@ import {
 } from '@/components/ui';
 import {
   ArrowLeft,
-  ArrowRight,
   BedDouble,
   Coffee,
-  Ellipsis,
   MapPin,
   Mountain,
   Plane,
@@ -102,7 +100,6 @@ export type ItineraryScreenProps = {
 /**
  * Itinerary. Layout follows docs/design/mobile/references/03-itinerary/approved-itinerary.png.
  * Wired: back arrow, day selector, and (for real trips) Add activity and the activity rows.
- * "Coming soon": more actions, Plan B arrow.
  * Days without activities show no budget card and a plain-text empty state (undesigned).
  */
 export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, onAddActivity, onOpenActivity }: ItineraryScreenProps) {
@@ -124,7 +121,6 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, on
       header={
         <ScreenHeader
           left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="itinerary-back" />}
-          right={<IconButton icon={Ellipsis} accessibilityLabel="More actions" unavailable testID="more-actions" />}
         />
       }>
       <TitleBlock title="Itinerary" subtitle="Your day-by-day travel plan" />
@@ -152,7 +148,6 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, on
           icon={Sparkles}
           title={planB.title}
           body={planB.body}
-          trailing={<IconButton icon={ArrowRight} variant="dark" accessibilityLabel="Plan B details" unavailable testID="plan-b-details" />}
         />
       ) : null}
     </Screen>

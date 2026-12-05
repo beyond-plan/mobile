@@ -21,3 +21,7 @@ Reference: `../references/02-trip-overview/approved-trip-overview.png` (887 × 1
 - Screenshot sample values are not production data. Exact sizes remain provisional unless separately measured/approved.
 
 Display-only Trip Overview is implemented (`src/features/trip-overview/TripOverviewScreen.tsx`), gated as its own explicitly-approved milestone per the repository's approval gates. See `STATUS.md` for what is and is not wired, and for icon/content gaps raised during implementation.
+
+## Revision 2026-12-05: unbuilt controls left out
+
+User decision: the "…" button (for travellers who aren't the owner; the owner's opens Edit trip) and the Plan B arrow are not shown until the feature exists. This differs from the approved reference screenshot.

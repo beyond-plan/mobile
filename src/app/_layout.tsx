@@ -75,6 +75,7 @@ function RootLayoutNav() {
         <Stack.Screen name="invite/[token]" options={{ headerShown: false }} />
         <Stack.Screen name="privacy" options={{ headerShown: false }} />
         <Stack.Screen name="delete-account" options={{ headerShown: false }} />
+        <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

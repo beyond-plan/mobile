@@ -27,6 +27,7 @@ import { ActivityFormScreen, type ActivityFormScreenProps } from '@/features/iti
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
 import { PrivacyPolicyScreen } from '@/features/legal/PrivacyPolicyScreen';
 import { DeleteAccountScreen } from '@/features/profile/DeleteAccountScreen';
+import { EditProfileScreen } from '@/features/profile/EditProfileScreen';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { TravellersScreen } from '@/features/travellers/TravellersScreen';
 import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen';
@@ -110,7 +111,7 @@ const screens: [string, () => ReactElement][] = [
   ['Trips: empty', () => <TripsScreen trips={[]} errorMessage={null} onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
   ['Trips: error', () => <TripsScreen trips={null} errorMessage="Couldn't load." onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
   ['Date picker', () => <><DateInput label="Date" value="2026-06-10" open onToggle={fn()} error="Select a date." testID="d" /><CalendarMonth value="2026-06-10" min="2026-06-08" max="2026-07-20" onSelect={fn()} testID="c" /></>],
-  ['Travellers', () => <TravellersScreen destination="Dubai" travellers={[{ id: 'a', name: 'Asha', isOwner: true, isMe: true, joinedLabel: 'Jun 1, 2026' }, { id: 'b', name: 'Ben', isOwner: false, isMe: false, joinedLabel: 'Jun 2, 2026' }]} working={false} errorMessage="Couldn't remove Ben." onInvite={fn()} onRemove={fn()} onLeave={fn()} onBack={fn()} />],
+  ['Travellers', () => <TravellersScreen destination="Dubai" travellers={[{ id: 'a', name: 'Asha', photoUrl: 'https://example.invalid/a.jpg', isOwner: true, isMe: true, joinedLabel: 'Jun 1, 2026' }, { id: 'b', name: 'Ben', photoUrl: null, isOwner: false, isMe: false, joinedLabel: 'Jun 2, 2026' }]} working={false} errorMessage="Couldn't remove Ben." onInvite={fn()} onRemove={fn()} onLeave={fn()} onBack={fn()} />],
   ['Edit trip', () => <CreateTripScreen {...createTrip({ title: 'Edit trip', submitLabel: 'Save changes', destinationQuery: 'Dubai', destinationConfirmed: true, currencyLockedMessage: 'Locked.', onDeleteTrip: fn() })} />],
   ['Delete trip', () => <DeleteTripScreen destination="Dubai" otherTravellerCount={2} deleting={false} errorMessage="Couldn't delete." onDelete={fn()} onBack={fn()} />],
   ['Create trip', () => <CreateTripScreen {...createTrip()} />],
@@ -135,6 +136,9 @@ const screens: [string, () => ReactElement][] = [
   ['Join trip: paste a link', () => <JoinTripScreen fromLink={false} pastedLink="" onPastedLinkChange={fn()} signedIn joining={false} errorMessage={null} onJoin={fn()} onSignIn={fn()} onBack={fn()} />],
   ['Join trip: signed out', () => <JoinTripScreen fromLink pastedLink="" onPastedLinkChange={fn()} signedIn={false} joining={false} errorMessage={null} onJoin={fn()} onSignIn={fn()} onBack={fn()} />],
   ['Profile', () => <ProfileScreen onSignOut={fn()} signingOut={false} errorMessage={null} onOpenPrivacy={fn()} onDeleteAccount={fn()} />],
+  ['Profile with card', () => <ProfileScreen profile={{ name: 'Asha Rao', email: 'asha@example.invalid', photoUrl: null }} onEditProfile={fn()} onSignOut={fn()} signingOut={false} errorMessage={null} onOpenPrivacy={fn()} onDeleteAccount={fn()} />],
+  ['Profile: not loaded', () => <ProfileScreen profileError="Couldn't load your profile." onRetryProfile={fn()} onSignOut={fn()} signingOut={false} errorMessage={null} />],
+  ['Edit profile', () => <EditProfileScreen name="Asha" onNameChange={fn()} nameError="Enter your name." email="asha@example.invalid" photoUrl="https://example.invalid/a.jpg" onChoosePhoto={fn()} onRemovePhoto={fn()} preparingPhoto={false} saving={false} errorMessage="Couldn't save." onSave={fn()} onBack={fn()} />],
   ['Delete account', () => <DeleteAccountScreen confirmation="DELETE" onConfirmationChange={fn()} canDelete deleting={false} errorMessage={null} onDelete={fn()} onBack={fn()} />],
   ['Privacy policy', () => <PrivacyPolicyScreen onBack={fn()} />],
   ['Loading', () => <LoadingScreen title="Trip" testID="loading" />],

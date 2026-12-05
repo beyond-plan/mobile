@@ -34,6 +34,7 @@ describe('deleteMyAccount', () => {
       'trips.select',
       'documents.select',
       'storage:trip-documents.remove',
+      'storage:profile-photos.list',
       'rpc.delete_my_account',
       'auth.signOut',
     ]);
@@ -41,7 +42,7 @@ describe('deleteMyAccount', () => {
     expect(calls[1].filters).toEqual([['in', 'trip_id', ['solo']]]);
     expect(calls[2].values).toEqual(['solo/1-a-passport.pdf', 'solo/2-b-visa.jpg']);
     // The account no longer exists on the server, so only this device's session is cleared.
-    expect(calls[4].values).toEqual({ scope: 'local' });
+    expect(calls[5].values).toEqual({ scope: 'local' });
   });
 
   it('skips file removal when no trip will be deleted', async () => {
@@ -50,7 +51,17 @@ describe('deleteMyAccount', () => {
       'rpc.delete_my_account': [{}],
     });
     await deleteMyAccount(client, ME);
-    expect(calls.map((c) => `${c.table}.${c.op}`)).toEqual(['trips.select', 'rpc.delete_my_account', 'auth.signOut']);
+    expect(calls.map((c) => `${c.table}.${c.op}`)).toEqual(['trips.select', 'storage:profile-photos.list', 'rpc.delete_my_account', 'auth.signOut']);
+  });
+
+  it('deletes every file in my photo folder before the account', async () => {
+    const { client, calls } = fakeSupabase({
+      'trips.select': [{ data: [] }],
+      'storage.list': [{ data: [{ name: '1.jpg' }, { name: '2.jpg' }] }],
+    });
+    await deleteMyAccount(client, ME);
+    expect(calls[2]).toMatchObject({ table: 'storage:profile-photos', op: 'remove', values: [`${ME}/1.jpg`, `${ME}/2.jpg`] });
+    expect(calls[3].op).toBe('delete_my_account');
   });
 
   it('stops before deleting the account if removing files fails', async () => {

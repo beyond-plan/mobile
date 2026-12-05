@@ -47,6 +47,8 @@ export const provisional = {
   cardPadding: 16,
   /** Vertical gap between stacked sections/cards (8 dp grid). */
   stackGap: 16,
+  /** Profile photo circle: in cards, and on Edit profile. */
+  avatar: { size: 48, largeSize: 96 },
   /** Square icon well edge length. */
   iconWell: 48,
   /** Larger icon well / destination thumbnail (Budget trip cards, Home trip rows). */

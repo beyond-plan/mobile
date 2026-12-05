@@ -39,7 +39,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'What we collect',
     paragraphs: [
-      'Your account: your email address, the display name you choose, and your password. Passwords are stored only in a scrambled (hashed) form by our sign-in provider; we can never see them.',
+      'Your account: your email address, the display name you choose, a profile photo if you add one, and your password. Passwords are stored only in a scrambled (hashed) form by our sign-in provider; we can never see them.',
       'If you sign in with Google: your name, email address and profile picture link from your Google account. We ask Google for nothing else; we don\'t get access to your Gmail, contacts or files.',
       'What you add to trips: destinations, dates, budgets and currency, itinerary activities, expenses (amounts, descriptions and dates), checklist items, and documents you upload (for example tickets, bookings, passport or visa copies), along with who added each item and when.',
       'Trip membership and invites: which trips you belong to, and the invite links created for them.',
@@ -62,7 +62,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
     heading: 'Who can see your trip data',
     paragraphs: [
       'Everyone who is a member of a trip can see that trip\'s details, itinerary, expenses, checklist and documents. People join a trip only through an invite link that a member shares, so only share links with people you trust. An invite link works for 7 days, or until a member resets it or the trip\'s owner removes someone.',
-      'Members of a trip can see each other\'s display name. They cannot see your email address or your other trips.',
+      'Members of a trip can see each other\'s display name and profile photo. They cannot see your email address or your other trips.',
       'The owner of a trip can remove other members, and you can leave a trip. The expenses and documents you added stay with the trip.',
     ],
   },
@@ -78,14 +78,14 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'How we protect it',
     paragraphs: [
-      'Data travels encrypted (HTTPS). Access rules in our database let you reach only your own account and the trips you belong to. Uploaded documents are stored privately and opened only through links that expire after one minute.',
+      'Data travels encrypted (HTTPS). Access rules in our database let you reach only your own account and the trips you belong to. Uploaded documents are stored privately and opened only through links that expire after one minute. Profile photos are stored privately too, opened through links that expire after an hour, and shrunk in the app before upload, which removes details such as where the picture was taken.',
     ],
   },
   {
     heading: 'How long we keep it',
     paragraphs: [
       `We keep your data while your account exists. You can delete your account at any time in the app, under Profile → Delete account. It takes effect straight away. If you can't use the app, email ${D.contactEmail} and we will delete it within ${D.deletionPeriod}.`,
-      'When you delete your account, trips you created that nobody else has joined are deleted, including their documents. Trips you created that others have joined are handed to the member who joined first. On shared trips, the expenses and documents you added stay with the trip, without your name attached, and the trip\'s owner can remove them.',
+      'You can change or remove your profile photo at any time under Profile → Edit. When you delete your account, your photo is deleted, trips you created that nobody else has joined are deleted, including their documents. Trips you created that others have joined are handed to the member who joined first. On shared trips, the expenses and documents you added stay with the trip, without your name attached, and the trip\'s owner can remove them.',
     ],
   },
   {

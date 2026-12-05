@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Avatar, Button, Card, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
 import type { Traveller } from '@/data/travellers';
 import { spacing } from '@/theme/tokens';
@@ -56,14 +56,17 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
         {travellers.map((t) => (
           <Card key={t.id} surface="dark" testID={`traveller-${t.id}`}>
             <View style={{ gap: spacing.grid }}>
-              <View>
-                <AppText variant="cardHeading">
-                  {t.name}
-                  {t.isMe ? ' (you)' : ''}
-                </AppText>
-                <AppText variant="caption" tone="secondary">
-                  {t.isOwner ? 'Owner' : `Joined ${t.joinedLabel}`}
-                </AppText>
+              <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+                <Avatar name={t.name} photoUrl={t.photoUrl} testID={`traveller-avatar-${t.id}`} />
+                <View className="flex-1">
+                  <AppText variant="cardHeading">
+                    {t.name}
+                    {t.isMe ? ' (you)' : ''}
+                  </AppText>
+                  <AppText variant="caption" tone="secondary">
+                    {t.isOwner ? 'Owner' : `Joined ${t.joinedLabel}`}
+                  </AppText>
+                </View>
               </View>
               {iAmOwner && !t.isMe ? (
                 removingId === t.id ? (

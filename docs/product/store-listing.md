@@ -72,7 +72,7 @@ Note on the product itself: trips are limited to 20 destinations and 5 currencie
 | Personal info: User IDs | Account ID | Yes | Required | App functionality, Account management |
 | Personal info: Other info | Google profile picture link (Google sign-in only) | Yes | Optional | Account management |
 | Financial info: Other financial info | Trip budgets and expenses the user types | Yes | Optional | App functionality |
-| Photos and videos: Photos | Photos uploaded as documents | Yes | Optional | App functionality |
+| Photos and videos: Photos | Profile photo, and photos uploaded as documents | Yes | Optional | App functionality |
 | Files and docs | PDFs uploaded as documents | Yes | Optional | App functionality |
 | App activity: Other user-generated content | Trips, itinerary, checklist | Yes | Optional | App functionality |
 
@@ -88,7 +88,7 @@ All items below are **linked to the user**, **not used for tracking**, purpose *
 | Contact Info | Email Address | Sign-in |
 | Identifiers | User ID | Account ID |
 | Financial Info | Other Financial Info | Budgets and expenses |
-| User Content | Photos or Videos | Photos uploaded as documents |
+| User Content | Photos or Videos | Profile photo, and photos uploaded as documents |
 | User Content | Other User Content | Trips, itinerary, checklist, uploaded PDFs |
 | Other Data | Other Data Types | Google profile picture link |
 

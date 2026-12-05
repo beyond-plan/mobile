@@ -1,7 +1,7 @@
 /**
  * Test-only stand-in for the Supabase client. Every awaited query records {table, op, values, filters}
  * and resolves to the next queued response for "table.op" (op: select | insert | update | delete).
- * Storage calls are recorded with table "storage:<bucket>" and op upload | remove | signedUrl, queued
+ * Storage calls are recorded with table "storage:<bucket>" and op upload | remove | list | signedUrl, queued
  * under "storage.<op>". Database function calls are recorded as table "rpc", op <name>, queued under
  * "rpc.<name>"; sign-out as table "auth", op "signOut". Unqueued calls resolve to { data: null, error: null }.
  */
@@ -40,6 +40,7 @@ export function fakeSupabase(queue: Record<string, FakeResponse[]>) {
     from: (bucket: string) => ({
       upload: (path: string, _body: unknown, options: unknown) => storageCall(bucket, 'upload', { path, options }),
       remove: (paths: string[]) => storageCall(bucket, 'remove', paths),
+      list: (folder: string) => storageCall(bucket, 'list', folder),
       createSignedUrl: (path: string, expiresIn: number) => storageCall(bucket, 'signedUrl', { path, expiresIn }),
     }),
   };

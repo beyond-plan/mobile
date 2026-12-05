@@ -84,7 +84,9 @@ begin
   insert into storage.objects (bucket_id, name, owner, owner_id) values
     ('trip-documents', trip_a || '/a.pdf', a, a::text),
     ('trip-documents', trip_a || '/b.pdf', b, b::text),
-    ('trip-documents', trip_c || '/c.pdf', c, c::text);
+    ('trip-documents', trip_c || '/c.pdf', c, c::text),
+    ('profile-photos', a || '/a.jpg', a, a::text);
+  update public.profiles set avatar_path = a || '/a.jpg' where id = a;
   insert into public.trip_invites (trip_id, token, created_by, expires_at) values
     (trip_a, tok_a, a, now() + interval '7 days'),
     (trip_c, tok_c, c, now() + interval '7 days'),
@@ -210,6 +212,22 @@ begin
     ('A', 'removes a traveller',             'select count(*) from (select public.remove_trip_traveller(@trip_a, @b)) s', 'n=1'),
     ('B', 'leaves the trip',                 'select count(*) from (select public.leave_trip(@trip_a)) s', 'n=1'),
     ('A', 'hands over and leaves',           'select count(*) from (select public.leave_trip(@trip_a, @b)) s', 'n=1'),
+
+    -- Profile photos (A has one; B shares a trip with A, C doesn't) and names
+    ('A', 'reads own photo',                 'select count(*) from storage.objects where bucket_id = ''profile-photos'' and name = ''#a/a.jpg''', 'n=1'),
+    ('B', 'reads fellow traveller''s photo', 'select count(*) from storage.objects where bucket_id = ''profile-photos'' and name = ''#a/a.jpg''', 'n=1'),
+    ('C', 'reads a stranger''s photo',       'select count(*) from storage.objects where bucket_id = ''profile-photos''', 'n=0'),
+    ('anon', 'reads photos',                 'select count(*) from storage.objects where bucket_id = ''profile-photos''', 'blocked'),
+    ('B', 'gets photo path with travellers', 'select count(*) from public.list_trip_travellers(@trip_a) where avatar_path = ''#a/a.jpg''', 'n=1'),
+    ('B', 'uploads into A''s photo folder',  'insert into storage.objects (bucket_id, name, owner, owner_id) values (''profile-photos'', ''#a/evil.jpg'', @b, ''#b'')', 'blocked'),
+    ('B', 'deletes A''s photo',              'delete from storage.objects where bucket_id = ''profile-photos'' and name = ''#a/a.jpg''', 'blocked'),
+    ('B', 'changes A''s photo path',         'update public.profiles set avatar_path = null where id = @a', 'blocked'),
+    ('A', 'points photo at B''s folder',     'update public.profiles set avatar_path = ''#b/x.jpg'' where id = @a', 'refused'),
+    ('A', 'saves a blank name',              'update public.profiles set display_name = ''   '' where id = @a', 'refused'),
+    ('A', 'saves a 101-letter name',         'update public.profiles set display_name = repeat(''x'', 101) where id = @a', 'refused'),
+    ('A', 'uploads own photo',               'insert into storage.objects (bucket_id, name, owner, owner_id) values (''profile-photos'', ''#a/new.jpg'', @a, ''#a'')', 'allowed'),
+    ('A', 'sets own photo path',             'update public.profiles set avatar_path = ''#a/new.jpg'' where id = @a', 'allowed'),
+    ('A', 'deletes own photo',               'delete from storage.objects where bucket_id = ''profile-photos'' and name = ''#a/a.jpg''', 'allowed'),
 
     -- Owner A overreaching
     ('A', 'gives the trip to C',             'update public.trips set owner_id = @c where id = @trip_a', 'blocked'),

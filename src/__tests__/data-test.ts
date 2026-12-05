@@ -121,7 +121,7 @@ describe('assembleHomeProps', () => {
       { trip_id: 'sw', amount_minor: 3_250_000 },
       { trip_id: 'db', amount_minor: 2_000_000 },
     ];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses }, LOCALE, TODAY);
 
     expect(result.greetingName).toBe('Sambit');
     expect(result.nextTrip).toEqual({ id: 'sw', destination: 'Switzerland', dateRange: 'Jun 10 – Jun 20', durationLabel: '10 Days' });
@@ -140,19 +140,19 @@ describe('assembleHomeProps', () => {
       { trip_id: 'sw', amount_minor: 13_250_000 },
       { trip_id: 'us', amount_minor: 100_000 },
     ];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses }, LOCALE, TODAY);
     expect(result.globalBudget).toEqual({ actualMinor: 13_250_000, allocatedMinor: 24_000_000, currency: 'INR' });
   });
 
   it('has no next trip when every trip is completed', () => {
     const trips = [makeTrip({ status: 'completed' })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.nextTrip).toBeNull();
   });
 
   it('makes a newly created Planning trip the next trip', () => {
     const trips = [makeTrip({ id: 'new', status: 'planning' })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.nextTrip?.id).toBe('new');
     expect(result.upcomingTripCount).toBe(1);
     expect(result.trips[0].status).toEqual({ label: 'Planning', tone: 'muted' });
@@ -163,7 +163,7 @@ describe('assembleHomeProps', () => {
       makeTrip({ id: 'past', status: 'planning', start_date: '2026-03-01', end_date: '2026-03-05' }),
       makeTrip({ id: 'future', status: 'planning' }),
     ];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.nextTrip?.id).toBe('future');
     expect(result.upcomingTripCount).toBe(1);
     expect(result.trips.find((t) => t.id === 'past')?.status).toEqual({ label: 'Completed', tone: 'muted' });
@@ -171,14 +171,14 @@ describe('assembleHomeProps', () => {
 
   it('keeps an ongoing trip as the next trip and shows it as Active', () => {
     const trips = [makeTrip({ id: 'now', status: 'planning', start_date: '2026-04-28', end_date: '2026-05-03' })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.nextTrip?.id).toBe('now');
     expect(result.trips[0].status).toEqual({ label: 'Active', tone: 'muted' });
   });
 
   it('lists trips earliest first', () => {
     const trips = [makeTrip({ id: 'later', start_date: '2026-09-01', end_date: '2026-09-05' }), makeTrip({ id: 'sooner' })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.trips.map((t) => t.id)).toEqual(['sooner', 'later']);
   });
 
@@ -188,20 +188,20 @@ describe('assembleHomeProps', () => {
       makeTrip({ id: 'no-dates', destination: 'Dubai', status: 'upcoming', start_date: null, end_date: null }),
       makeTrip({ id: 'dated', destination: 'Switzerland', status: 'upcoming', start_date: '2026-06-10', end_date: '2026-06-20' }),
     ];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.nextTrip?.id).toBe('dated');
   });
 
   it('a dateless next trip has a placeholder date range and no duration label', () => {
     const trips = [makeTrip({ id: 'no-dates', status: 'upcoming', start_date: null, end_date: null })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.nextTrip).toEqual({ id: 'no-dates', destination: 'Switzerland', dateRange: 'Dates not set', durationLabel: null });
     expect(result.trips[0].dateRange).toBe('Dates not set');
   });
 
   it('a next trip with only a start date shows it without a duration label', () => {
     const trips = [makeTrip({ id: 'one-date', status: 'upcoming', start_date: '2026-06-10', end_date: null })];
-    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
+    const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses: [] }, LOCALE, TODAY);
     expect(result.nextTrip).toEqual({ id: 'one-date', destination: 'Switzerland', dateRange: 'From Jun 10', durationLabel: null });
   });
 });

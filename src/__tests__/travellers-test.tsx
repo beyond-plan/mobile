@@ -50,7 +50,7 @@ describe('travellers data', () => {
 
 describe('TravellersScreen', () => {
   const person = (id: string, name: string, o: Partial<Traveller> = {}): Traveller => ({
-    id, name, isOwner: false, isMe: false, joinedLabel: 'Jun 10, 2026', ...o,
+    id, name, photoUrl: null, isOwner: false, isMe: false, joinedLabel: 'Jun 10, 2026', ...o,
   });
   const props = (travellers: Traveller[], o: Partial<TravellersScreenProps> = {}): TravellersScreenProps => ({
     destination: 'Dubai', travellers, working: false, errorMessage: null, onInvite: jest.fn(), onRemove: jest.fn(),

@@ -1,11 +1,17 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
+import { fetchProfile } from '@/data/profile';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
+import { getSupabaseClient } from '@/lib/supabase/client';
+import { useFocusLoad } from '@/lib/useFocusLoad';
 
 export default function ProfileRoute() {
-  const { signOut } = useAuth();
+  const { session, signOut } = useAuth();
+  const userId = session?.user.id ?? null;
+  const load = useCallback(() => fetchProfile(getSupabaseClient(), userId!), [userId]);
+  const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your profile.");
   const [signingOut, setSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -25,6 +31,14 @@ export default function ProfileRoute() {
 
   return (
     <ProfileScreen
+      profile={
+        state.status === 'ready'
+          ? { name: state.data.displayName, email: session?.user.email ?? '', photoUrl: state.data.photoUrl }
+          : undefined
+      }
+      profileError={state.status === 'error' ? state.message : null}
+      onRetryProfile={retry}
+      onEditProfile={() => router.push('/edit-profile')}
       onSignOut={handleSignOut}
       signingOut={signingOut}
       errorMessage={errorMessage}

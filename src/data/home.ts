@@ -81,6 +81,7 @@ export function assembleHomeProps(
       actualMinor: sameCurrency.reduce((sum, t) => sum + (spent.get(t.id) ?? 0), 0),
       allocatedMinor: sameCurrency.reduce((sum, t) => sum + t.budget_allocated_minor, 0),
       currency,
+      ...(sameCurrency.length < trips.length ? { otherCurrencyTrips: trips.length - sameCurrency.length } : {}),
     };
   }
 

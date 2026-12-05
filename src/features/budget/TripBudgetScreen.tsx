@@ -11,6 +11,8 @@ export type TripBudgetExpense = {
   /** Display date, e.g. "Jun 10". */
   dateLabel: string;
   amountMinor: number;
+  /** How many share it; 0 or omitted when not split. */
+  splitCount?: number;
   /** Opens for its author (to edit) and for the trip's owner (to delete); others only see it. */
   canOpen: boolean;
 };
@@ -26,6 +28,8 @@ export type TripBudgetScreenProps = {
   onBack: () => void;
   onAddExpense: () => void;
   onOpenExpense: (expenseId: string) => void;
+  /** Who owes whom. Omit when there's nobody to split with. */
+  onOpenBalances?: () => void;
   /** Budget editing; omit to hide "Edit budget" (only the trip owner may change it). */
   budgetEdit?: {
     editing: boolean;
@@ -53,6 +57,7 @@ export function TripBudgetScreen({
   onBack,
   onAddExpense,
   onOpenExpense,
+  onOpenBalances,
   budgetEdit,
 }: TripBudgetScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
@@ -122,6 +127,8 @@ export function TripBudgetScreen({
         )
       ) : null}
 
+      {onOpenBalances ? <Button label="Balances: who owes whom" variant="dark" onPress={onOpenBalances} testID="trip-budget-balances" /> : null}
+
       <View style={{ gap: spacing.grid }}>
         <SectionHeader title="Expenses" />
         {expenses.length === 0 ? (
@@ -144,6 +151,7 @@ export function TripBudgetScreen({
                   </AppText>
                   <AppText variant="caption" tone="secondary">
                     {e.dateLabel}
+                    {e.splitCount ? ` · Split between ${e.splitCount}` : ''}
                   </AppText>
                 </View>
                 <AppText variant="labelEmphasis">{fmt(e.amountMinor)}</AppText>

@@ -28,6 +28,7 @@ function toBudgetTrip(row: TripRow, locale: string, spentMinor: number, today: s
     dateRange: formatDateRange(row.start_date, row.end_date, locale),
     actualMinor: spentMinor,
     allocatedMinor: row.budget_allocated_minor,
+    currency: row.currency,
     status: effectiveTripStatus(row, today),
   };
 }
@@ -60,6 +61,7 @@ export function assembleBudgetProps(data: BudgetSourceData, locale: string, toda
     availableMinor: 0,
   };
   totals.availableMinor = totals.allocatedMinor - totals.actualMinor - totals.committedMinor;
+  const otherCurrencyTrips = trips.length - sameCurrency.length;
 
   const filters: FilterOption<BudgetFilterKey>[] = [
     { key: 'all', label: 'All Trips' },
@@ -72,6 +74,7 @@ export function assembleBudgetProps(data: BudgetSourceData, locale: string, toda
     locale,
     currency,
     totals,
+    ...(otherCurrencyTrips > 0 ? { otherCurrencyTrips } : {}),
     filters,
     selectedFilter: 'all', // the starting choice; the route keeps the user's selection
     trips: trips.map((t) => toBudgetTrip(t, locale, spent.get(t.id) ?? 0, today)),

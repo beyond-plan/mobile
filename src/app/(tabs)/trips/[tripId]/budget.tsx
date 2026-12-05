@@ -34,7 +34,8 @@ export default function TripBudgetRoute() {
     return <ErrorScreen title="Trip budget" message={state.message} actionLabel="Try again" onAction={retry} testID="trip-budget-error" />;
   }
 
-  const { trip, expenses } = state.data;
+  const { trip, expenses, travellerCount } = state.data;
+  const canSplit = travellerCount > 1 || expenses.some((e) => e.split_between);
 
   async function onSaveBudget() {
     if (saving) return;
@@ -66,11 +67,13 @@ export default function TripBudgetRoute() {
         description: e.description,
         dateLabel: formatShortDate(e.spent_on, LOCALE),
         amountMinor: e.amount_minor,
+        splitCount: e.split_between?.length ?? 0,
         canOpen: e.created_by === userId || trip.ownerId === userId,
       }))}
       onBack={onBack}
       onAddExpense={() => router.push({ pathname: '/trips/[tripId]/expense/new', params: { tripId } })}
       onOpenExpense={(expenseId) => router.push({ pathname: '/trips/[tripId]/expense/[expenseId]', params: { tripId, expenseId } })}
+      onOpenBalances={canSplit ? () => router.push({ pathname: '/trips/[tripId]/balances', params: { tripId } }) : undefined}
       budgetEdit={
         trip.ownerId === userId
           ? {

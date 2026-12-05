@@ -27,7 +27,7 @@ import {
   Sparkles,
   Wallet,
 } from '@/components/ui/icons';
-import { formatMoney, percentFloor } from '@/lib/money';
+import { excludedTripsNote, formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 import type { TripStatus } from '@/types/database';
@@ -52,6 +52,8 @@ export type BudgetTrip = {
   dateRange: string;
   actualMinor: number;
   allocatedMinor: number;
+  /** This trip's own currency, if it isn't the screen's. */
+  currency?: string;
   /** Date-driven status, used by the filter. Without one a trip only shows under "All Trips". */
   status?: TripStatus;
 };
@@ -60,6 +62,8 @@ export type BudgetScreenProps = {
   locale: string;
   currency: string;
   totals: BudgetTotals;
+  /** Trips left out of the totals because they use another currency. */
+  otherCurrencyTrips?: number;
   /** Filter options with display labels (counts come from the data source). */
   filters: readonly FilterOption<BudgetFilterKey>[];
   /** Option shown as selected. */
@@ -85,6 +89,7 @@ export function BudgetScreen({
   locale,
   currency,
   totals,
+  otherCurrencyTrips,
   filters,
   selectedFilter,
   trips,
@@ -102,6 +107,11 @@ export function BudgetScreen({
       <TitleBlock title="Budget" subtitle="Your travel finances, across all trips" />
 
       <TotalBudgetCard totals={totals} fmt={fmt} />
+      {otherCurrencyTrips ? (
+        <AppText variant="caption" tone="secondary" testID="budget-excluded">
+          {excludedTripsNote(otherCurrencyTrips)}
+        </AppText>
+      ) : null}
 
       <SegmentedFilter
         options={filters}
@@ -113,7 +123,7 @@ export function BudgetScreen({
       <View style={{ gap: spacing.grid }}>
         <SectionHeader title={`Your Trips (${shown.length})`} actionLabel="View All" onAction={onViewAllTrips} />
         {shown.map((t) => (
-          <BudgetTripCard key={t.id} trip={t} fmt={fmt} onOpen={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
+          <BudgetTripCard key={t.id} trip={t} fmt={(minor) => formatMoney(minor, t.currency ?? currency, locale)} onOpen={onOpenTrip ? () => onOpenTrip(t.id) : undefined} />
         ))}
         {shown.length === 0 && selectedFilter !== 'all' ? (
           <AppText variant="label" tone="secondary" testID="budget-filter-empty">

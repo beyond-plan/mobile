@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { namePeople, type Person } from '@/data/people';
+import type { ExpenseSplit } from '@/data/splits';
 import { isValidCalendarDate } from '@/data/trips';
 import { formatAmountInput, parseAmountToMinor } from '@/lib/money';
 import type { Database } from '@/types/database';
@@ -26,13 +28,14 @@ export function spentByDate(expenses: readonly { spent_on: string; amount_minor:
 
 export type TripBudgetSource = {
   trip: { id: string; ownerId: string; destination: string; currency: string; budgetAllocatedMinor: number };
+  travellerCount: number;
   /** Newest first. */
   expenses: readonly ExpenseRow[];
 };
 
 export async function fetchTripBudgetData(supabase: SupabaseClient<Database>, tripId: string): Promise<TripBudgetSource> {
   const [tripResult, expensesResult] = await Promise.all([
-    supabase.from('trips').select('id, owner_id, destination, currency, budget_allocated_minor').eq('id', tripId).single(),
+    supabase.from('trips').select('id, owner_id, destination, currency, budget_allocated_minor, trip_members(user_id)').eq('id', tripId).single(),
     supabase
       .from('expenses')
       .select('*')
@@ -45,6 +48,7 @@ export async function fetchTripBudgetData(supabase: SupabaseClient<Database>, tr
   const t = tripResult.data;
   return {
     trip: { id: t.id, ownerId: t.owner_id, destination: t.destination, currency: t.currency, budgetAllocatedMinor: t.budget_allocated_minor },
+    travellerCount: (t.trip_members ?? []).length,
     expenses: expensesResult.data ?? [],
   };
 }
@@ -64,8 +68,8 @@ export function validateBudgetAmount(text: string, currency: string): string | n
 // ─── Expense form ───────────────────────────────────────────────────────────────
 
 /** Form values as typed. */
-export type ExpenseInput = { amount: string; description: string; spentOn: string };
-export type ExpenseFieldErrors = { amount?: string; description?: string; spentOn?: string };
+export type ExpenseInput = { amount: string; description: string; spentOn: string; split?: ExpenseSplit | null };
+export type ExpenseFieldErrors = { amount?: string; description?: string; spentOn?: string; split?: string };
 
 export function validateExpenseInput(input: ExpenseInput, currency: string): ExpenseFieldErrors | null {
   const errors: ExpenseFieldErrors = {};
@@ -75,6 +79,7 @@ export function validateExpenseInput(input: ExpenseInput, currency: string): Exp
   if (!input.description.trim()) errors.description = 'Enter what it was for.';
   if (!input.spentOn.trim()) errors.spentOn = 'Select a date.';
   else if (!isValidCalendarDate(input.spentOn.trim())) errors.spentOn = 'Enter a valid date (YYYY-MM-DD).';
+  if (input.split && input.split.between.length === 0) errors.split = 'Pick at least one person to share it.';
   return Object.keys(errors).length > 0 ? errors : null;
 }
 
@@ -83,11 +88,17 @@ function toExpenseValues(input: ExpenseInput, currency: string) {
     amount_minor: parseAmountToMinor(input.amount, currency)!, // validated before any write
     description: input.description.trim(),
     spent_on: input.spentOn.trim(),
+    // Left out entirely when the form had nothing to say about splitting.
+    ...(input.split === undefined ? {} : { paid_by: input.split?.paidBy ?? null, split_between: input.split ? [...input.split.between] : null }),
   };
 }
 
 export type ExpenseFormSource = {
   trip: { id: string; ownerId: string; destination: string; currency: string };
+  /** The trip's travellers, plus anyone named on this expense who has since left. */
+  people: readonly Person[];
+  /** The trip's travellers now: who a new split starts with. */
+  travellerIds: readonly string[];
   /** Present when editing. `createdBy` is null once its author's account is deleted. */
   existing: { id: string; createdBy: string | null; input: ExpenseInput } | null;
 };
@@ -96,23 +107,33 @@ export async function fetchExpenseFormData(
   supabase: SupabaseClient<Database>,
   tripId: string,
   expenseId: string | null,
+  userId: string,
 ): Promise<ExpenseFormSource> {
-  const tripResult = await supabase.from('trips').select('id, owner_id, destination, currency').eq('id', tripId).single();
+  const [tripResult, members] = await Promise.all([
+    supabase.from('trips').select('id, owner_id, destination, currency').eq('id', tripId).single(),
+    supabase.rpc('list_trip_travellers', { p_trip_id: tripId }),
+  ]);
   if (tripResult.error) throw tripResult.error;
+  if (members.error) throw members.error;
+  const travellers = members.data ?? [];
+  const travellerIds = travellers.map((m) => m.user_id);
   const t = tripResult.data;
   const trip = { id: t.id, ownerId: t.owner_id, destination: t.destination, currency: t.currency };
-  if (!expenseId) return { trip, existing: null };
+  if (!expenseId) return { trip, people: namePeople([], travellers, userId), travellerIds, existing: null };
 
   const expenseResult = await supabase.from('expenses').select('*').eq('id', expenseId).single();
   if (expenseResult.error) throw expenseResult.error;
   const e = expenseResult.data;
   if (e.trip_id !== tripId) throw new Error('Expense does not belong to this trip.');
+  const split = e.paid_by && e.split_between ? { paidBy: e.paid_by, between: e.split_between } : null;
   return {
     trip,
+    people: namePeople(split ? [split.paidBy, ...split.between] : [], travellers, userId),
+    travellerIds,
     existing: {
       id: e.id,
       createdBy: e.created_by,
-      input: { amount: formatAmountInput(e.amount_minor, trip.currency), description: e.description, spentOn: e.spent_on },
+      input: { amount: formatAmountInput(e.amount_minor, trip.currency), description: e.description, spentOn: e.spent_on, split },
     },
   };
 }

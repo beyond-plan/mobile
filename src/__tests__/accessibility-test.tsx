@@ -14,6 +14,7 @@ import { tripOverviewFixtures } from '@/__fixtures__/trip-overview';
 import { ForgotPasswordScreen } from '@/features/auth/ForgotPasswordScreen';
 import { ResetPasswordScreen } from '@/features/auth/ResetPasswordScreen';
 import { SignInScreen, type SignInScreenProps } from '@/features/auth/SignInScreen';
+import { BalancesScreen } from '@/features/balances/BalancesScreen';
 import { BudgetScreen } from '@/features/budget/BudgetScreen';
 import { ExpenseFormScreen, type ExpenseFormScreenProps } from '@/features/budget/ExpenseFormScreen';
 import { TripBudgetScreen, type TripBudgetScreenProps } from '@/features/budget/TripBudgetScreen';
@@ -127,6 +128,40 @@ const screens: [string, () => ReactElement][] = [
   ['Trip budget: editing the budget', () => <TripBudgetScreen {...tripBudget({ budgetEdit: { ...tripBudget().budgetEdit!, editing: true } })} />],
   ['Expense: add', () => <ExpenseFormScreen {...expenseForm()} />],
   ['Expense: edit', () => <ExpenseFormScreen {...expenseForm({ mode: 'edit', amount: '100', description: 'Taxi', onDelete: fn() })} />],
+  [
+    'Expense: split',
+    () => (
+      <ExpenseFormScreen
+        {...expenseForm({
+          split: {
+            people: [{ id: 'a', name: 'Asha (you)' }, { id: 'b', name: 'Ben' }],
+            value: { paidBy: 'a', between: ['a', 'b'] },
+            shareLabels: new Map([['a', '₹50'], ['b', '₹50']]),
+            onToggleSplit: fn(),
+            onPaidByChange: fn(),
+            onToggleMember: fn(),
+          },
+        })}
+      />
+    ),
+  ],
+  [
+    'Balances',
+    () => (
+      <BalancesScreen
+        destination="Paris"
+        started
+        people={[{ id: 'a', name: 'Asha (you)', summary: 'You owe ₹50' }]}
+        payments={[{ key: 'a-b', text: 'You pay Ben ₹50', canMark: true }]}
+        repayments={[{ id: 'r1', text: 'You paid Ben ₹10', dateLabel: '5 Dec 2026', canUndo: true }]}
+        working={false}
+        errorMessage={null}
+        onMarkPaid={fn()}
+        onUndo={fn()}
+        onBack={fn()}
+      />
+    ),
+  ],
   ['Expense: view', () => <ExpenseFormScreen {...expenseForm({ mode: 'view', amount: '100', description: 'Taxi', onDelete: fn() })} />],
   ['Checklist', () => <ChecklistScreen destination="Switzerland" items={[{ id: 'c1', label: 'Passport', done: true, position: 0 }, { id: 'c2', label: 'Insurance', done: false, position: 1 }]} busyIds={new Set()} newLabel="" onNewLabelChange={fn()} newLabelError={null} adding={false} onAdd={fn()} onToggle={fn()} onRemove={fn()} errorMessage={null} onBack={fn()} />],
   ['Documents', () => <DocumentsScreen {...documents()} />],

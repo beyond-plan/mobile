@@ -11,12 +11,17 @@ import {
   type ExpenseFormSource,
   type ExpenseInput,
 } from '@/data/expenses';
+import { shares } from '@/data/splits';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { useAuth } from '@/lib/supabase/AuthProvider';
+import { formatMoney, parseAmountToMinor } from '@/lib/money';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { localIsoDate } from '@/lib/tripStatus';
 
 import { ExpenseFormScreen } from './ExpenseFormScreen';
+
+// No central device-locale wiring exists yet; 'en-IN' matches every route.
+const LOCALE = 'en-IN';
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; source: ExpenseFormSource };
 
@@ -29,7 +34,8 @@ export function ExpenseFormContainer({ tripId, expenseId }: { tripId: string; ex
 
   useEffect(() => {
     let cancelled = false;
-    fetchExpenseFormData(getSupabaseClient(), tripId, expenseId)
+    if (!userId) return;
+    fetchExpenseFormData(getSupabaseClient(), tripId, expenseId, userId)
       .then((source) => {
         if (!cancelled) setState({ status: 'ready', source });
       })
@@ -40,7 +46,7 @@ export function ExpenseFormContainer({ tripId, expenseId }: { tripId: string; ex
     return () => {
       cancelled = true;
     };
-  }, [tripId, expenseId]);
+  }, [tripId, expenseId, userId]);
 
   const title = expenseId ? 'Edit expense' : 'Add an expense';
   if (state.status === 'loading') return <LoadingScreen title={title} testID="expense-form-loading" />;
@@ -70,7 +76,7 @@ function ExpenseForm({
   onBack: () => void;
   onDone: () => void;
 }) {
-  const { trip, existing } = source;
+  const { trip, existing, people, travellerIds } = source;
   // Only the author edits; the trip's owner can still delete someone else's expense.
   const isAuthor = existing !== null && existing.createdBy === userId;
   const isOwner = trip.ownerId === userId;
@@ -81,6 +87,27 @@ function ExpenseForm({
   const [deleting, setDeleting] = useState(false);
 
   const set = (patch: Partial<ExpenseInput>) => setInput((prev) => ({ ...prev, ...patch }));
+
+  const split = input.split ?? null;
+  const amount = parseAmountToMinor(input.amount, trip.currency);
+  const shareLabels = new Map(
+    split && split.between.length > 0 && amount !== null && amount > 0
+      ? [...shares(amount, split.between)].map(([id, minor]) => [id, formatMoney(minor, trip.currency, LOCALE)] as const)
+      : [],
+  );
+  // Nothing to offer on a trip you're alone on, unless this expense is already split.
+  const splitFields =
+    userId && (people.length > 1 || split)
+      ? {
+          people,
+          value: split,
+          shareLabels,
+          onToggleSplit: () => set({ split: split ? null : { paidBy: userId, between: travellerIds } }),
+          onPaidByChange: (id: string) => split && set({ split: { ...split, paidBy: id } }),
+          onToggleMember: (id: string) =>
+            split && set({ split: { ...split, between: split.between.includes(id) ? split.between.filter((x) => x !== id) : [...split.between, id] } }),
+        }
+      : undefined;
 
   async function onSubmit() {
     if (submitting || deleting) return;
@@ -131,6 +158,7 @@ function ExpenseForm({
       submitting={submitting}
       onSubmit={onSubmit}
       onBack={onBack}
+      split={splitFields}
       onDelete={existing && (isAuthor || isOwner) ? onDelete : undefined}
       deleting={deleting}
     />

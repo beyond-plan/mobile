@@ -41,7 +41,7 @@ PLAN THE DAYS
 Build a day-by-day itinerary with flights, stays, meals, trains and activities, each with its time.
 
 STAY ON BUDGET
-Set a budget for each trip, add what you spend, and see how much is left. See your totals across trips too.
+Set a budget for each trip, add what you spend, and see how much is left. See your totals across trips too. Split shared costs equally, see who owes whom, and mark when someone has paid back.
 
 DON'T FORGET ANYTHING
 Keep a checklist for each trip and tick things off as you go.
@@ -57,7 +57,7 @@ Plan a trip anywhere, with budgets in about 30 currencies including INR, USD, EU
 No ads.
 ```
 
-Not claimed because it isn't built: splitting expenses, notifications, weather, offline use.
+Not claimed because it isn't built: unequal splits, paying inside the app, notifications, weather, offline use. Splitting needs its database migration on production before release.
 
 Note on the product itself: 20 suggested destinations have their own photo; others share one general travel photo. Typed destinations aren't spell-checked.
 

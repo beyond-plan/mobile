@@ -6,6 +6,8 @@ import { ArrowLeft, ArrowRight } from '@/components/ui/icons';
 import type { ExpenseFieldErrors } from '@/data/expenses';
 import { spacing } from '@/theme/tokens';
 
+import { SplitFields, type SplitFieldsProps } from './SplitFields';
+
 export type ExpenseFormScreenProps = {
   /** 'view': someone else's expense, opened by the trip's owner (who may delete it but not edit it). */
   mode: 'add' | 'edit' | 'view';
@@ -24,6 +26,8 @@ export type ExpenseFormScreenProps = {
   submitting: boolean;
   onSubmit: () => void;
   onBack: () => void;
+  /** Omit on a trip with nobody to split with. */
+  split?: Omit<SplitFieldsProps, 'error'>;
   /** Edit mode only. */
   onDelete?: () => void;
   deleting?: boolean;
@@ -45,6 +49,7 @@ export function ExpenseFormScreen({
   submitting,
   onSubmit,
   onBack,
+  split,
   onDelete,
   deleting = false,
 }: ExpenseFormScreenProps) {
@@ -131,6 +136,8 @@ export function ExpenseFormScreen({
           />
         ) : null}
       </View>
+
+      {split ? <SplitFields {...split} error={fieldErrors?.split} readOnly={busy || viewOnly} /> : null}
 
       {onDelete ? (
         confirmingDelete ? (

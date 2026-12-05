@@ -24,7 +24,7 @@ import {
   Wallet,
 } from '@/components/ui/icons';
 import { destinationPhoto } from '@/lib/destinationPhotos';
-import { formatMoney, percentFloor } from '@/lib/money';
+import { excludedTripsNote, formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -57,7 +57,7 @@ export type HomeScreenProps = {
   nextTrip: HomeNextTrip | null;
   trips: readonly HomeTrip[];
   /** Global Travel Budget: spent / total (Actual ÷ Allocated), per the approved Home reference. */
-  globalBudget: { actualMinor: number; allocatedMinor: number; currency: string } | null;
+  globalBudget: { actualMinor: number; allocatedMinor: number; currency: string; /** Trips left out of the total. */ otherCurrencyTrips?: number } | null;
   /** Opens the Next Trip's itinerary. */
   onOpenItinerary?: (tripId: string) => void;
   /** "Plan a Trip" shortcut → Create Trip. */
@@ -226,11 +226,13 @@ function GlobalBudgetCard({
   actualMinor,
   allocatedMinor,
   currency,
+  otherCurrencyTrips,
 }: {
   locale: string;
   actualMinor: number;
   allocatedMinor: number;
   currency: string;
+  otherCurrencyTrips?: number;
 }) {
   const pct = percentFloor(actualMinor, allocatedMinor);
   const spent = formatMoney(actualMinor, currency, locale);
@@ -251,6 +253,11 @@ function GlobalBudgetCard({
               / {total}
             </AppText>
           </AppText>
+          {otherCurrencyTrips ? (
+            <AppText variant="caption" tone="dark" testID="global-budget-excluded">
+              {excludedTripsNote(otherCurrencyTrips)}
+            </AppText>
+          ) : null}
         </View>
         <ProgressRing
           size={provisional.ring.compactSize}

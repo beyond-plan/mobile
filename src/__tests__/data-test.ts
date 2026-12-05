@@ -142,7 +142,7 @@ describe('assembleHomeProps', () => {
       { trip_id: 'us', amount_minor: 100_000 },
     ];
     const result = assembleHomeProps({ profile: { id: 'user-1', display_name: 'Sambit', locale: null, avatar_path: null, created_at: '', updated_at: '' }, trips, expenses }, LOCALE, TODAY);
-    expect(result.globalBudget).toEqual({ actualMinor: 13_250_000, allocatedMinor: 24_000_000, currency: 'INR' });
+    expect(result.globalBudget).toEqual({ actualMinor: 13_250_000, allocatedMinor: 24_000_000, currency: 'INR', otherCurrencyTrips: 1 });
   });
 
   it('has no next trip when every trip is completed', () => {

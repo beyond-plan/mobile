@@ -1,0 +1,134 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, SectionHeader, TitleBlock } from '@/components/ui';
+import { ArrowLeft } from '@/components/ui/icons';
+import { spacing } from '@/theme/tokens';
+
+export type BalanceLine = { id: string; name: string; /** e.g. "Gets back ₹500" */ summary: string };
+export type PaymentLine = {
+  key: string;
+  /** e.g. "You pay Asha ₹500" */
+  text: string;
+  /** Only the two people involved can record it. */
+  canMark: boolean;
+};
+export type RepaymentLine = { id: string; text: string; dateLabel: string; canUndo: boolean };
+
+export type BalancesScreenProps = {
+  destination: string;
+  /** False until some expense is split or a repayment is recorded. */
+  started: boolean;
+  people: readonly BalanceLine[];
+  payments: readonly PaymentLine[];
+  repayments: readonly RepaymentLine[];
+  working: boolean;
+  errorMessage: string | null;
+  onMarkPaid: (key: string) => void;
+  onUndo: (repaymentId: string) => void;
+  onBack: () => void;
+};
+
+/**
+ * Who owes whom on a trip. No approved design exists; Create Trip style (user decisions 2026-12-05).
+ * No money moves here: "Mark paid" records a payment made outside the app. Marking and undoing each
+ * ask for a second tap.
+ */
+export function BalancesScreen({ destination, started, people, payments, repayments, working, errorMessage, onMarkPaid, onUndo, onBack }: BalancesScreenProps) {
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  const action = (key: string, label: string, spoken: string, confirm: string, question: string, run: () => void, testID: string) =>
+    confirming === key ? (
+      <View style={{ gap: spacing.grid }}>
+        <AppText variant="label">{question}</AppText>
+        <Button
+          label={confirm}
+          onPress={() => {
+            setConfirming(null);
+            run();
+          }}
+          loading={working}
+          testID={`${testID}-confirm`}
+        />
+        <Button label="Cancel" variant="dark" onPress={() => setConfirming(null)} disabled={working} testID={`${testID}-cancel`} />
+      </View>
+    ) : (
+      <Button label={label} accessibilityLabel={spoken} variant="dark" onPress={() => setConfirming(key)} disabled={working} testID={testID} />
+    );
+
+  return (
+    <Screen
+      testID="balances-screen"
+      header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={working ? undefined : onBack} testID="balances-back" />} />}>
+      <TitleBlock title="Balances" subtitle={`Shared expenses on your ${destination} trip.`} />
+
+      {errorMessage ? (
+        <AnnouncedText variant="caption" tone="white" testID="balances-error">
+          {errorMessage}
+        </AnnouncedText>
+      ) : null}
+
+      {!started ? (
+        <AppText variant="label" tone="secondary" testID="balances-empty">
+          Nothing is split yet. Turn on &quot;Split this expense&quot; when you add or edit one.
+        </AppText>
+      ) : (
+        <>
+          <Card surface="dark">
+            <View style={{ gap: spacing.grid }}>
+              {people.map((p) => (
+                <View key={p.id} testID={`balance-${p.id}`}>
+                  <AppText variant="labelEmphasis">{p.name}</AppText>
+                  <AppText variant="caption" tone="secondary">
+                    {p.summary}
+                  </AppText>
+                </View>
+              ))}
+            </View>
+          </Card>
+
+          <View style={{ gap: spacing.grid }}>
+            <SectionHeader title="To settle up" />
+            {payments.length === 0 ? (
+              <AppText variant="label" tone="secondary" testID="balances-settled">
+                All settled up.
+              </AppText>
+            ) : (
+              payments.map((p) => (
+                <Card key={p.key} surface="dark" testID={`payment-${p.key}`}>
+                  <View style={{ gap: spacing.grid }}>
+                    <AppText variant="body">{p.text}</AppText>
+                    {p.canMark
+                      ? action(p.key, 'Mark paid', `Mark paid: ${p.text}`, 'Yes, it was paid', 'Record this as paid? No money moves in the app.', () => onMarkPaid(p.key), `payment-mark-${p.key}`)
+                      : null}
+                  </View>
+                </Card>
+              ))
+            )}
+          </View>
+
+          {repayments.length > 0 ? (
+            <View style={{ gap: spacing.grid }}>
+              <SectionHeader title="Paid back" />
+              {repayments.map((r) => (
+                <Card key={r.id} surface="dark" testID={`repayment-${r.id}`}>
+                  <View style={{ gap: spacing.grid }}>
+                    <View>
+                      <AppText variant="body">{r.text}</AppText>
+                      <AppText variant="caption" tone="secondary">
+                        {r.dateLabel}
+                      </AppText>
+                    </View>
+                    {r.canUndo
+                      ? action(r.id, 'Undo', `Undo: ${r.text}, ${r.dateLabel}`, 'Remove this record', 'Remove this record? The amount will be owed again.', () => onUndo(r.id), `repayment-undo-${r.id}`)
+                      : null}
+                  </View>
+                </Card>
+              ))}
+            </View>
+          ) : null}
+        </>
+      )}
+    </Screen>
+  );
+}

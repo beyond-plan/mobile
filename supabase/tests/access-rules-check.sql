@@ -31,6 +31,7 @@ declare
   exp_aa uuid := gen_random_uuid(); -- expense on A's trip, added by A
   exp_ab uuid := gen_random_uuid(); -- expense on A's trip, added by B
   chk_a uuid := gen_random_uuid();
+  rep_a uuid := gen_random_uuid(); -- B paid A back on A's trip
   doc_a uuid := gen_random_uuid();
   tok_a uuid := gen_random_uuid();
   tok_c uuid := gen_random_uuid();
@@ -76,6 +77,8 @@ begin
     (exp_aa, trip_a, 1000, 'Lunch', '2027-01-11', a),
     (exp_ab, trip_a, 2000, 'Taxi', '2027-01-11', b);
   insert into public.checklist_items (id, trip_id, label) values (chk_a, trip_a, 'Passport');
+  update public.expenses set paid_by = a, split_between = array[a, b] where id = exp_aa;
+  insert into public.repayments (id, trip_id, from_user, to_user, amount_minor, recorded_by) values (rep_a, trip_a, b, a, 500, b);
   insert into public.documents (id, trip_id, title, storage_path, mime_type, size_bytes, uploaded_by) values
     (doc_a, trip_a, 'Ticket', trip_a || '/a.pdf', 'application/pdf', 100, a),
     (gen_random_uuid(), trip_a, 'Hotel', trip_a || '/b.pdf', 'application/pdf', 100, b),
@@ -94,7 +97,7 @@ begin
 
   ids := jsonb_build_object(
     'a', a, 'b', b, 'c', c, 'trip_a', trip_a, 'trip_x', trip_x, 'trip_c', trip_c, 'day_a', day_a,
-    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a,
+    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a, 'rep_a', rep_a,
     'tok_a', tok_a, 'tok_c', tok_c, 'tok_x', tok_x);
 
   ---------------------------------------------------------------- checks
@@ -229,6 +232,29 @@ begin
     ('A', 'sets own photo path',             'update public.profiles set avatar_path = ''#a/new.jpg'' where id = @a', 'allowed'),
     ('A', 'deletes own photo',               'delete from storage.objects where bucket_id = ''profile-photos'' and name = ''#a/a.jpg''', 'allowed'),
 
+    -- Splitting and repayments (exp_aa is split between A and B; B has paid A back once)
+    ('anon', 'reads repayments',             'select count(*) from public.repayments', 'blocked'),
+    ('C', 'reads A''s repayments',           'select count(*) from public.repayments where trip_id = @trip_a', 'n=0'),
+    ('B', 'reads the trip repayments',       'select count(*) from public.repayments where trip_id = @trip_a', 'n=1'),
+    ('C', 'records a repayment on A''s trip', 'insert into public.repayments (trip_id, from_user, to_user, amount_minor) values (@trip_a, @c, @a, 1)', 'blocked'),
+    ('C', 'undoes A''s repayment',           'delete from public.repayments where id = @rep_a', 'blocked'),
+    ('B', 'records one naming an outsider',  'insert into public.repayments (trip_id, from_user, to_user, amount_minor) values (@trip_a, @b, @c, 1)', 'blocked'),
+    ('B', 'records one as someone else',     'insert into public.repayments (trip_id, from_user, to_user, amount_minor, recorded_by) values (@trip_a, @b, @a, 1, @a)', 'blocked'),
+    ('B', 'changes a repayment amount',      'update public.repayments set amount_minor = 1 where id = @rep_a', 'blocked'),
+    ('B', 'records zero',                    'insert into public.repayments (trip_id, from_user, to_user, amount_minor) values (@trip_a, @b, @a, 0)', 'refused'),
+    ('B', 'records having paid back',        'insert into public.repayments (trip_id, from_user, to_user, amount_minor) values (@trip_a, @b, @a, 100)', 'allowed'),
+    ('A', 'records having received',         'insert into public.repayments (trip_id, from_user, to_user, amount_minor) values (@trip_a, @b, @a, 100)', 'allowed'),
+    ('B', 'undoes a repayment B made',       'delete from public.repayments where id = @rep_a', 'allowed'),
+    ('A', 'undoes a repayment A received',   'delete from public.repayments where id = @rep_a', 'allowed'),
+    ('A', 'splits an expense with B',        'insert into public.expenses (trip_id, amount_minor, description, spent_on, paid_by, split_between) values (@trip_a, 100, ''x'', ''2027-01-11'', @b, array[@a, @b])', 'allowed'),
+    ('A', 'splits with an outsider',         'update public.expenses set split_between = array[@a, @c] where id = @exp_aa', 'refused'),
+    ('A', 'says an outsider paid',           'update public.expenses set paid_by = @c where id = @exp_aa', 'refused'),
+    ('A', 'names someone twice',             'update public.expenses set split_between = array[@b, @b] where id = @exp_aa', 'refused'),
+    ('A', 'saves half a split',              'update public.expenses set split_between = null where id = @exp_aa', 'refused'),
+    ('A', 'splits between nobody',           'update public.expenses set split_between = ''{}'' where id = @exp_aa', 'refused'),
+    ('A', 'stops splitting',                 'update public.expenses set paid_by = null, split_between = null where id = @exp_aa', 'allowed'),
+    ('B', 'changes A''s split',              'update public.expenses set split_between = array[@a] where id = @exp_aa', 'blocked'),
+
     -- Owner A overreaching
     ('A', 'gives the trip to C',             'update public.trips set owner_id = @c where id = @trip_a', 'blocked'),
     ('A', 'edits B''s expense',              'update public.expenses set amount_minor = 1 where id = @exp_ab', 'blocked'),
@@ -313,6 +339,26 @@ begin
   verdict := case when err is null and n = 2 then 'PASS' else 'FAIL' end;
   if verdict <> 'PASS' then failed := failed + 1; end if;
   report := report || E'\n' || verdict || ' | C    | after joining, reads the trip expenses   | expect n=2 | got ' || coalesce(err, 'rows=' || n);
+
+  ---------------------------------------------------------------- balances survive someone leaving
+  -- With B removed, A can still correct the expense B shares and record that B paid.
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.remove_trip_traveller(trip_a, b);
+    update public.expenses set amount_minor = 3000 where id = exp_aa;
+    insert into public.repayments (trip_id, from_user, to_user, amount_minor) values (trip_a, b, a, 1000);
+    select count(*) into n from public.repayments where trip_id = trip_a;
+    raise exception using errcode = 'PT001';
+  exception
+    when sqlstate 'PT001' then err := null;
+    when others then err := sqlstate || ' ' || sqlerrm; n := null;
+  end;
+  perform set_config('role', me, true);
+  total := total + 1;
+  verdict := case when err is null and n = 2 then 'PASS' else 'FAIL' end;
+  if verdict <> 'PASS' then failed := failed + 1; end if;
+  report := report || E'\n' || verdict || ' | A    | after B leaves: edit split, record repay | expect n=2 | got ' || coalesce(err, 'rows=' || n);
 
   ---------------------------------------------------------------- what removing and leaving change
   -- A removes B: B is gone, the invite link is off, and B's expense stays.

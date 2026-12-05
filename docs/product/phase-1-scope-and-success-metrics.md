@@ -93,6 +93,8 @@ Approved by the user on 2026-11-28: "since these are shown as available in appro
 
 **Standing fallback rule, recorded as a general UX principle for this app, not just these three:** "If you want to defer any, Claude should make them visibly unavailable instead of leaving active-looking controls that do nothing" (user's words, 2026-11-28). Concretely: a control that isn't wired yet must not render in its normal active-looking state (e.g. `TripOverviewScreen.tsx:132`'s "Invite Traveller" tile today has no `onPress` and no visual indication of that) — if any of these three, or anything else, is deferred rather than built, it needs disabled styling or an explicit "coming soon"/unavailable state instead.
 
+**Update 2026-12-05 (user decisions): expense splitting is in Phase 1.** Equal split between chosen travellers; whoever adds the expense picks any traveller as payer; balances with suggested payments, which either of the two people can mark paid or undo; no payments inside the app. Unequal shares, percentages and converting between currencies are not built.
+
 ## 4. Image direction — recorded accurately
 
 **Update 2026-12-05 (user decisions), which replaces the curated-only limits described below and in rows above:** any typed destination is allowed (the 20 remain suggestions, each with its photo); every other destination shows one general travel photo on Home and Trip Overview instead of the dark placeholder; 32 currencies with search. Still no image or place-search service.

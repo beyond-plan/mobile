@@ -114,6 +114,7 @@ describe('expense reads', () => {
     const { client } = fakeSupabase({ 'trips.select': [{ data: TRIP_ROW }], 'expenses.select': [{ data: expenses }] });
     await expect(fetchTripBudgetData(client, 'trip-1')).resolves.toEqual({
       trip: { id: 'trip-1', ownerId: 'user-1', destination: 'Switzerland', currency: 'INR', budgetAllocatedMinor: 5_000_000 },
+      travellerCount: 0,
       expenses,
     });
   });
@@ -123,8 +124,8 @@ describe('expense reads', () => {
       'trips.select': [{ data: TRIP_ROW }],
       'expenses.select': [{ data: { id: 'e1', trip_id: 'trip-1', amount_minor: 150_050, description: 'Tea', spent_on: '2026-06-10' } }],
     });
-    const result = await fetchExpenseFormData(client, 'trip-1', 'e1');
-    expect(result.existing).toEqual({ id: 'e1', input: { amount: '1500.50', description: 'Tea', spentOn: '2026-06-10' } });
+    const result = await fetchExpenseFormData(client, 'trip-1', 'e1', 'user-1');
+    expect(result.existing).toEqual({ id: 'e1', input: { amount: '1500.50', description: 'Tea', spentOn: '2026-06-10', split: null } });
   });
 
   it('passes on the trip owner and the expense author, so the form knows who may edit or delete', async () => {
@@ -132,7 +133,7 @@ describe('expense reads', () => {
       'trips.select': [{ data: TRIP_ROW }],
       'expenses.select': [{ data: { id: 'e1', trip_id: 'trip-1', amount_minor: 100, description: 'Tea', spent_on: '2026-06-10', created_by: null } }],
     });
-    const result = await fetchExpenseFormData(client, 'trip-1', 'e1');
+    const result = await fetchExpenseFormData(client, 'trip-1', 'e1', 'user-1');
     expect(result.trip.ownerId).toBe('user-1');
     expect(result.existing?.createdBy).toBeNull();
   });
@@ -142,6 +143,6 @@ describe('expense reads', () => {
       'trips.select': [{ data: TRIP_ROW }],
       'expenses.select': [{ data: { id: 'e1', trip_id: 'other', amount_minor: 1, description: 'x', spent_on: '2026-06-10' } }],
     });
-    await expect(fetchExpenseFormData(client, 'trip-1', 'e1')).rejects.toThrow('does not belong to this trip');
+    await expect(fetchExpenseFormData(client, 'trip-1', 'e1', 'user-1')).rejects.toThrow('does not belong to this trip');
   });
 });

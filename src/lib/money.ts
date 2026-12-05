@@ -56,3 +56,8 @@ export function percentFloor(part: number, total: number): number {
   if (total <= 0) return 0;
   return Math.floor((part / total) * 100);
 }
+
+/** Said under a total across trips: amounts in different currencies aren't added together. */
+export function excludedTripsNote(count: number): string {
+  return `${count} ${count === 1 ? 'trip' : 'trips'} in another currency not included.`;
+}

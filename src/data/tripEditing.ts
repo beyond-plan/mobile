@@ -20,7 +20,7 @@ export type TripEditSource = {
   ownerId: string;
   /** The saved values, as the form shows them. Dates are blank for a trip saved without them. */
   input: CreateTripInput;
-  /** The currency is locked once the trip has expenses: changing it wouldn't convert their amounts. */
+  /** True with expenses or repayments. The currency is then locked: changing it wouldn't convert their amounts. */
   hasExpenses: boolean;
   /** Members other than the owner. */
   otherTravellerCount: number;
@@ -46,7 +46,7 @@ function toAmountText(minor: number, currency: string): string {
 export async function fetchTripEditData(supabase: Client, tripId: string): Promise<TripEditSource> {
   const { data, error } = await supabase
     .from('trips')
-    .select('id, owner_id, destination, start_date, end_date, currency, budget_allocated_minor, trip_members(user_id), expenses(id)')
+    .select('id, owner_id, destination, start_date, end_date, currency, budget_allocated_minor, trip_members(user_id), expenses(id), repayments(id)')
     .eq('id', tripId)
     .single();
   if (error) throw error;
@@ -61,7 +61,7 @@ export async function fetchTripEditData(supabase: Client, tripId: string): Promi
       budgetAmount: toAmountText(data.budget_allocated_minor, data.currency),
       currency: data.currency,
     },
-    hasExpenses: (data.expenses ?? []).length > 0,
+    hasExpenses: (data.expenses ?? []).length + (data.repayments ?? []).length > 0,
     otherTravellerCount: (data.trip_members ?? []).filter((m) => m.user_id !== data.owner_id).length,
   };
 }
@@ -82,12 +82,13 @@ function isOutside(date: string, input: CreateTripInput): boolean {
 export async function updateTrip(supabase: Client, tripId: string, input: CreateTripInput, locale: string): Promise<void> {
   const current = await supabase
     .from('trips')
-    .select('currency, expenses(id), itinerary_days(id, date, itinerary_activities(id))')
+    .select('currency, expenses(id), repayments(id), itinerary_days(id, date, itinerary_activities(id))')
     .eq('id', tripId)
     .single();
   if (current.error) throw current.error;
 
-  if (input.currency !== current.data.currency && (current.data.expenses ?? []).length > 0) {
+  const money = (current.data.expenses ?? []).length + (current.data.repayments ?? []).length;
+  if (input.currency !== current.data.currency && money > 0) {
     throw new TripUpdateBlockedError('currency', CURRENCY_LOCKED_MESSAGE);
   }
 

@@ -28,6 +28,7 @@ import { InviteScreen } from '@/features/invites/InviteScreen';
 import { JoinTripScreen } from '@/features/invites/JoinTripScreen';
 import { ActivityFormScreen, type ActivityFormScreenProps } from '@/features/itinerary/ActivityFormScreen';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
+import { PhotoCreditsScreen } from '@/features/legal/PhotoCreditsScreen';
 import { PrivacyPolicyScreen } from '@/features/legal/PrivacyPolicyScreen';
 import { DeleteAccountScreen } from '@/features/profile/DeleteAccountScreen';
 import { EditProfileScreen } from '@/features/profile/EditProfileScreen';
@@ -199,6 +200,7 @@ const screens: [string, () => ReactElement][] = [
   ['Edit profile', () => <EditProfileScreen name="Asha" onNameChange={fn()} nameError="Enter your name." email="asha@example.invalid" photoUrl="https://example.invalid/a.jpg" onChoosePhoto={fn()} onRemovePhoto={fn()} preparingPhoto={false} saving={false} errorMessage="Couldn't save." onSave={fn()} onBack={fn()} />],
   ['Delete account', () => <DeleteAccountScreen confirmation="DELETE" onConfirmationChange={fn()} canDelete deleting={false} errorMessage={null} onDelete={fn()} onBack={fn()} />],
   ['Privacy policy', () => <PrivacyPolicyScreen onBack={fn()} />],
+  ['Photo credits', () => <PhotoCreditsScreen onBack={fn()} onOpenSource={fn()} credits={[{ place: 'Jaipur', author: 'A. Photographer', license: 'CC BY 4.0', url: 'https://commons.wikimedia.org/wiki/File:X.jpg' }]} />],
   ['Loading', () => <LoadingScreen title="Trip" testID="loading" />],
   ['Error', () => <ErrorScreen title="Trip" message="Couldn't load." actionLabel="Try again" onAction={fn()} testID="error" />],
 ];

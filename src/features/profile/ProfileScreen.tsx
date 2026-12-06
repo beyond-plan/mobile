@@ -20,6 +20,7 @@ export type ProfileScreenProps = {
   onOpenIntro?: () => void;
   /** Opens the privacy policy. */
   onOpenPrivacy?: () => void;
+  onOpenCredits?: () => void;
   /** Opens the Delete account screen. */
   onDeleteAccount?: () => void;
 };
@@ -38,11 +39,13 @@ export function ProfileScreen({
   errorMessage,
   onOpenIntro,
   onOpenPrivacy,
+  onOpenCredits,
   onDeleteAccount,
 }: ProfileScreenProps) {
   const links = [
     onOpenIntro ? { label: 'How Tomo works', role: 'link' as const, onPress: onOpenIntro, testID: 'profile-intro' } : null,
     onOpenPrivacy ? { label: 'Privacy policy', role: 'link' as const, onPress: onOpenPrivacy, testID: 'profile-privacy' } : null,
+    onOpenCredits ? { label: 'Photo credits', role: 'link' as const, onPress: onOpenCredits, testID: 'profile-credits' } : null,
     onDeleteAccount ? { label: 'Delete account', role: 'button' as const, onPress: onDeleteAccount, testID: 'profile-delete-account' } : null,
   ].filter((link) => link !== null);
 

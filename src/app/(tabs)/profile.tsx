@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { PHOTO_CREDITS } from '@/content/photoCredits';
 import { useCallback, useState } from 'react';
 
 import { fetchProfile } from '@/data/profile';
@@ -44,6 +45,8 @@ export default function ProfileRoute() {
       errorMessage={errorMessage}
       onOpenIntro={() => router.push('/onboarding')}
       onOpenPrivacy={() => router.push('/privacy')}
+      // Only once there are credits to show.
+      onOpenCredits={PHOTO_CREDITS.length > 0 ? () => router.push('/photo-credits') : undefined}
       onDeleteAccount={() => router.push('/delete-account')}
     />
   );

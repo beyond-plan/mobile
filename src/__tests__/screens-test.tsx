@@ -20,6 +20,24 @@ const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top:
 const renderScreen = (ui: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
 
 describe('Home (display-only)', () => {
+  it('invites a first trip when there are no trips', async () => {
+    const onPlanTrip = jest.fn();
+    const onJoinTrip = jest.fn();
+    await renderScreen(<HomeScreen {...homeFixture} nextTrip={null} trips={[]} upcomingTripCount={0} globalBudget={null} onPlanTrip={onPlanTrip} onJoinTrip={onJoinTrip} />);
+    expect(screen.getByTestId('home-empty')).toBeTruthy();
+    expect(screen.queryByTestId('shortcut-plan')).toBeNull();
+    expect(screen.queryByText(/upcoming trip/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('home-empty-plan'));
+    await fireEvent.press(screen.getByTestId('home-empty-join'));
+    expect(onPlanTrip).toHaveBeenCalledTimes(1);
+    expect(onJoinTrip).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not show the first-trip card when trips exist', async () => {
+    await renderScreen(<HomeScreen {...homeFixture} />);
+    expect(screen.queryByTestId('home-empty')).toBeNull();
+  });
+
   it('opens Profile from the initials in the top bar', async () => {
     const onOpenProfile = jest.fn();
     await renderScreen(<HomeScreen {...homeFixture} onOpenProfile={onOpenProfile} />);
@@ -530,6 +548,18 @@ describe('ExpenseFormScreen', () => {
     submitting: false,
     onBack: jest.fn(),
   };
+
+  it('offers to invite friends', async () => {
+    const onInviteFriends = jest.fn();
+    await renderScreen(<ExpenseFormScreen {...props} mode="add" onSubmit={jest.fn()} onInviteFriends={onInviteFriends} />);
+    await fireEvent.press(screen.getByTestId('expense-form-invite'));
+    expect(onInviteFriends).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer to invite friends on someone else expense', async () => {
+    await renderScreen(<ExpenseFormScreen {...props} mode="view" onSubmit={jest.fn()} onInviteFriends={jest.fn()} />);
+    expect(screen.queryByTestId('expense-form-invite')).toBeNull();
+  });
 
   it('submits, shows errors, labels the amount with the trip currency, and has no delete when adding', async () => {
     const onSubmit = jest.fn();

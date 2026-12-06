@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, CalendarMonth, DateInput, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, CalendarMonth, Card, DateInput, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft, ArrowRight } from '@/components/ui/icons';
 import type { ExpenseFieldErrors } from '@/data/expenses';
 import { spacing } from '@/theme/tokens';
@@ -28,6 +28,8 @@ export type ExpenseFormScreenProps = {
   onBack: () => void;
   /** Omit on a trip with nobody to split with. */
   split?: Omit<SplitFieldsProps, 'error'>;
+  /** Opens the trip's invite screen; shown where splitting is offered. */
+  onInviteFriends?: () => void;
   /** Edit mode only. */
   onDelete?: () => void;
   deleting?: boolean;
@@ -50,6 +52,7 @@ export function ExpenseFormScreen({
   onSubmit,
   onBack,
   split,
+  onInviteFriends,
   onDelete,
   deleting = false,
 }: ExpenseFormScreenProps) {
@@ -138,6 +141,24 @@ export function ExpenseFormScreen({
       </View>
 
       {split ? <SplitFields {...split} error={fieldErrors?.split} readOnly={busy || viewOnly} /> : null}
+
+      {onInviteFriends && !viewOnly ? (
+        split ? (
+          <AppText variant="labelEmphasis" tone="ivory" onPress={busy ? undefined : onInviteFriends} accessibilityRole="button" accessibilityLabel="Invite more friends to this trip" testID="expense-form-invite">
+            Invite more friends
+          </AppText>
+        ) : (
+          <Card surface="dark" style={{ padding: spacing.screenMargin }}>
+            <View style={{ gap: spacing.grid }}>
+              <AppText variant="heading">Splitting with friends?</AppText>
+              <AppText variant="label" tone="secondary">
+                Invite them to this trip first. Then you can split any expense between you.
+              </AppText>
+              <Button label="Invite friends" variant="dark" onPress={onInviteFriends} disabled={busy} testID="expense-form-invite" />
+            </View>
+          </Card>
+        )
+      ) : null}
 
       {onDelete ? (
         confirmingDelete ? (

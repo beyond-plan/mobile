@@ -16,6 +16,8 @@ export type ProfileScreenProps = {
   onSignOut: () => void;
   signingOut: boolean;
   errorMessage: string | null;
+  /** Plays the intro pages again. */
+  onOpenIntro?: () => void;
   /** Opens the privacy policy. */
   onOpenPrivacy?: () => void;
   /** Opens the Delete account screen. */
@@ -34,10 +36,12 @@ export function ProfileScreen({
   onSignOut,
   signingOut,
   errorMessage,
+  onOpenIntro,
   onOpenPrivacy,
   onDeleteAccount,
 }: ProfileScreenProps) {
   const links = [
+    onOpenIntro ? { label: 'How Jenny works', role: 'link' as const, onPress: onOpenIntro, testID: 'profile-intro' } : null,
     onOpenPrivacy ? { label: 'Privacy policy', role: 'link' as const, onPress: onOpenPrivacy, testID: 'profile-privacy' } : null,
     onDeleteAccount ? { label: 'Delete account', role: 'button' as const, onPress: onDeleteAccount, testID: 'profile-delete-account' } : null,
   ].filter((link) => link !== null);

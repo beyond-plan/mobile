@@ -159,6 +159,7 @@ function ExpenseForm({
       onSubmit={onSubmit}
       onBack={onBack}
       split={splitFields}
+      onInviteFriends={() => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId: trip.id } })}
       onDelete={existing && (isAuthor || isOwner) ? onDelete : undefined}
       deleting={deleting}
     />

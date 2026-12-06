@@ -20,3 +20,10 @@
 The app is renamed from Prava to **Jenny**, in memory of the owner's dog. Logo: the **paw pin**, a map pin with a paw cut out of it (`assets/brand/jenny-paw-pin.svg`, drawn in the app by `Wordmark`), with the name in Manrope Bold. This lifts the earlier "no logo asset" rule. Placement: on Home the logo is at the left of the top bar with the profile photo or initials at the right (opens Profile); on sign-in the mark sits above the name in the middle of the photo. App icon: ivory pin on the background colour.
 
 Everywhere changed: display name, app id `com.jenny.travel`, link scheme `jenny://`, privacy policy and documents. Not changed: the Supabase project names (`beyond-plan`, `prava-production`), git branch names and the GitHub repository. Older entries in these documents that say Jenny describe work done when the app was called Prava; anything built before this date has the id `com.prava.travel`.
+
+## First launch, empty Home, inviting friends, 2026-12-06 (user decisions)
+
+- **Intro pages:** four photo pages (plan, itinerary, budget and splitting, travel together) with Skip and Next, shown once before the first sign-in; "How Jenny works" in Profile plays them again. The wording is in `src/content/onboarding.ts`.
+- **Empty Home:** with no trips, Home shows one photo card, "Plan your first trip", with "Join a trip with an invite link" under it.
+- **Friends and expenses:** Add expense shows "Splitting with friends? Invite friends" on a trip with nobody to split with, and "Invite more friends" once splitting is on. Friends still need the app and an invite link; adding people by name only was considered and not chosen.
+- **Still to come (need files and words from the owner):** a short animation on every launch, and a "About Jenny" tribute page in Profile.

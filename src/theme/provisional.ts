@@ -59,7 +59,7 @@ export const provisional = {
   /** Redesigned screens: space between sections, within a section, and letter spacing of overlines. */
   layout: { stack: 20, section: 32, group: 12, overlineTracking: 1.4 },
   /** Redesigned photo areas. */
-  hero: { signIn: 280, listCard: 168, home: 380, trip: 360, cardWidth: 168, cardHeight: 216 },
+  hero: { onboarding: 460, empty: 400, signIn: 280, listCard: 168, home: 380, trip: 360, cardWidth: 168, cardHeight: 216 },
   /** Round action buttons with a label underneath. */
   actionCircle: 60,
   tabIndicator: { width: 60, height: 32 },

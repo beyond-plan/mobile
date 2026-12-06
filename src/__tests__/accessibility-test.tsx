@@ -35,6 +35,8 @@ import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen'
 import { CreateTripScreen, type CreateTripScreenProps } from '@/features/trips/CreateTripScreen';
 import { DeleteTripScreen } from '@/features/trips/DeleteTripScreen';
 import { TripsScreen } from '@/features/trips/TripsScreen';
+import { ONBOARDING_PAGES } from '@/content/onboarding';
+import { OnboardingScreen } from '@/features/onboarding/OnboardingScreen';
 import { AnnouncedText, CalendarMonth, DateInput } from '@/components/ui';
 import { auditAccessibility } from '@/test-support/a11yAudit';
 
@@ -108,6 +110,9 @@ const screens: [string, () => ReactElement][] = [
   ['Forgot password', () => <ForgotPasswordScreen email="" onEmailChange={fn()} onSubmit={fn()} submitting={false} errorMessage={null} successMessage={null} onBackToSignIn={fn()} />],
   ['Reset password', () => <ResetPasswordScreen email="a@b.com" code="" onCodeChange={fn()} newPassword="" onNewPasswordChange={fn()} onSubmit={fn()} submitting={false} errorMessage={null} />],
   ['Home', () => <HomeScreen {...homeFixture} onOpenItinerary={fn()} onPlanTrip={fn()} onOpenTrip={fn()} onViewAllTrips={fn()} onOpenDocuments={fn()} onOpenBudget={fn()} onOpenProfile={fn()} />],
+  ['Home: no trips yet', () => <HomeScreen {...homeFixture} nextTrip={null} trips={[]} upcomingTripCount={0} globalBudget={null} onPlanTrip={fn()} onJoinTrip={fn()} onOpenProfile={fn()} />],
+  ['Onboarding', () => <OnboardingScreen pages={ONBOARDING_PAGES} onFinish={fn()} />],
+  ['Expense: add with invite prompt', () => <ExpenseFormScreen {...expenseForm({ onInviteFriends: fn() })} />],
   ['Trips: list', () => <TripsScreen trips={[{ id: 't1', destination: 'Paris', dateRange: 'Jun 1 – Jun 5' }, { id: 't2', destination: 'Dubai', dateRange: 'Jul 1 – Jul 5' }]} errorMessage={null} onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
   ['Trips: empty', () => <TripsScreen trips={[]} errorMessage={null} onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],
   ['Trips: error', () => <TripsScreen trips={null} errorMessage="Couldn't load." onCreateTrip={fn()} onRetry={fn()} onJoinTrip={fn()} onOpenTrip={fn()} />],

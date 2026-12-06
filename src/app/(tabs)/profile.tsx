@@ -42,6 +42,7 @@ export default function ProfileRoute() {
       onSignOut={handleSignOut}
       signingOut={signingOut}
       errorMessage={errorMessage}
+      onOpenIntro={() => router.push('/onboarding')}
       onOpenPrivacy={() => router.push('/privacy')}
       onDeleteAccount={() => router.push('/delete-account')}
     />

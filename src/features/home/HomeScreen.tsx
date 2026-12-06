@@ -4,6 +4,7 @@ import {
   ActionCircle,
   AppText,
   Avatar,
+  Button,
   Card,
   Icon,
   IconButton,
@@ -16,7 +17,7 @@ import {
   Wordmark,
 } from '@/components/ui';
 import { ArrowRight, BookText, CalendarDays, Plane, Wallet } from '@/components/ui/icons';
-import { destinationPhoto } from '@/lib/destinationPhotos';
+import { destinationPhoto, GENERAL_TRAVEL_PHOTO } from '@/lib/destinationPhotos';
 import { excludedTripsNote, formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -69,6 +70,8 @@ export type HomeScreenProps = {
   onOpenBudget?: () => void;
   /** Photo or initials in the top bar → the Profile tab. */
   onOpenProfile?: () => void;
+  /** "Join with an invite link" on the empty Home. */
+  onJoinTrip?: () => void;
 };
 
 /**
@@ -92,7 +95,9 @@ export function HomeScreen({
   onOpenDocuments,
   onOpenBudget,
   onOpenProfile,
+  onJoinTrip,
 }: HomeScreenProps) {
+  const empty = trips.length === 0 && !nextTrip;
   return (
     <Screen
       testID="home-screen"
@@ -108,15 +113,17 @@ export function HomeScreen({
       <View style={{ gap: provisional.layout.group }}>
         <View style={{ paddingTop: spacing.grid }}>
           <AppText variant="overline" tone="secondary">
-            {upcomingTripCount} upcoming {upcomingTripCount === 1 ? 'trip' : 'trips'}
+            {empty ? 'Welcome' : `${upcomingTripCount} upcoming ${upcomingTripCount === 1 ? 'trip' : 'trips'}`}
           </AppText>
           <AppText variant="display" accessibilityRole="header">
             Hi {greetingName},
           </AppText>
         </View>
+        {empty ? <EmptyHomeCard onPlan={onPlanTrip} onJoin={onJoinTrip} /> : null}
         {nextTrip ? <NextTripCard trip={nextTrip} onOpen={onOpenTrip ? () => onOpenTrip(nextTrip.id) : undefined} /> : null}
       </View>
 
+      {empty ? null : (
       <View className="flex-row" style={{ gap: spacing.grid }}>
         <ActionCircle icon={Plane} label="Plan a Trip" testID="shortcut-plan" onPress={onPlanTrip} />
         <ActionCircle
@@ -133,6 +140,7 @@ export function HomeScreen({
           onPress={nextTrip && onOpenDocuments ? () => onOpenDocuments(nextTrip.id) : undefined}
         />
       </View>
+      )}
 
       {trips.length > 0 ? (
         <View style={{ gap: provisional.layout.group }}>
@@ -151,6 +159,28 @@ export function HomeScreen({
 
       {globalBudget ? <GlobalBudgetCard locale={locale} {...globalBudget} /> : null}
     </Screen>
+  );
+}
+
+/** Home before any trip exists: an invitation to plan the first one. */
+function EmptyHomeCard({ onPlan, onJoin }: { onPlan?: () => void; onJoin?: () => void }) {
+  return (
+    <PhotoSurface source={GENERAL_TRAVEL_PHOTO} imageLabel="Aeroplane wing above the clouds" height={provisional.hero.empty} testID="home-empty">
+      <View className="flex-1 justify-end" style={{ padding: spacing.screenMargin, gap: provisional.layout.group }}>
+        <View>
+          <AppText variant="overline" tone="ivory">
+            Where to next?
+          </AppText>
+          <AppText variant="title">Plan your first trip</AppText>
+        </View>
+        <Button label="Plan a trip" onPress={onPlan} testID="home-empty-plan" />
+        {onJoin ? (
+          <AppText variant="labelEmphasis" tone="ivory" onPress={onJoin} accessibilityRole="button" className="text-center" testID="home-empty-join">
+            Join a trip with an invite link
+          </AppText>
+        ) : null}
+      </View>
+    </PhotoSurface>
   );
 }
 

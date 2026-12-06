@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { SignInScreen, type SignInMode } from '@/features/auth/SignInScreen';
+import { hasSeenOnboarding } from '@/lib/onboarding';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 
 function describeAuthError(error: unknown): string {
@@ -23,6 +24,20 @@ export default function SignInRoute() {
   const [confirmationPendingEmail, setConfirmationPendingEmail] = useState<string | null>(null);
   const [resendingConfirmation, setResendingConfirmation] = useState(false);
   const [resendSuccessMessage, setResendSuccessMessage] = useState<string | null>(null);
+
+  // The first time the app opens on this phone, the intro pages come before sign-in.
+  const [introChecked, setIntroChecked] = useState(false);
+  useEffect(() => {
+    let current = true;
+    hasSeenOnboarding().then((seen) => {
+      if (!current) return;
+      if (seen) setIntroChecked(true);
+      else router.replace('/onboarding');
+    });
+    return () => {
+      current = false;
+    };
+  }, [router]);
 
   function changeMode(nextMode: SignInMode) {
     setMode(nextMode);
@@ -77,6 +92,8 @@ export default function SignInRoute() {
       setGoogleSubmitting(false);
     }
   }
+
+  if (!introChecked) return null;
 
   return (
     <SignInScreen

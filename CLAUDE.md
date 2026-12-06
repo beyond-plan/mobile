@@ -8,6 +8,6 @@ Work is gated: the user started F6 (tokens, fonts, shared components). Each late
 
 ## Tomo mobile design handoff
 
-Before implementing or modifying a Tomo mobile screen, read `docs/design/mobile/README.md` and follow its linked specifications and approved references. The handoff freezes the dark-only palette and component direction. Do not redesign approved screens, fabricate missing artwork, or implement Explore in Phase 1. The Tomo logo is the user-approved T pin (`assets/brand/`, 2026-12-06); do not alter it or invent other brand marks without asking. The Trip Overview display-only screen is implemented; its photo crop is prototype-only. Follow the milestone approval gate before starting F7 or F8.
+Before implementing or modifying a Tomo mobile screen, read `docs/design/mobile/README.md` and follow its linked specifications and approved references. The handoff freezes the dark-only palette and component direction. Do not redesign approved screens, fabricate missing artwork, or implement Explore in Phase 1. The Tomo logo is the user-supplied apple-leaf T logo (`assets/brand/`, 2026-12-06); do not alter it or invent other brand marks without asking. The Trip Overview display-only screen is implemented; its photo crop is prototype-only. Follow the milestone approval gate before starting F7 or F8.
 
 

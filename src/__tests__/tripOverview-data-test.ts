@@ -50,7 +50,7 @@ describe('fetchTripOverviewData', () => {
     expect(from).toHaveBeenCalledTimes(1);
     expect(from).toHaveBeenCalledWith('trips');
     expect(select).toHaveBeenCalledWith(
-      '*, documents(id), trip_members(user_id), checklist_items(*), itinerary_days(itinerary_activities(id)), expenses(amount_minor)',
+      '*, documents(id), trip_albums(id), trip_members(user_id), checklist_items(*), itinerary_days(itinerary_activities(id)), expenses(amount_minor)',
     );
     expect(eq).toHaveBeenCalledWith('id', 'trip-1');
   });
@@ -74,6 +74,7 @@ describe('fetchTripOverviewData', () => {
     const { client } = makeMockSupabase({
       ...BASE_TRIP,
       documents: [{ id: 'd1' }, { id: 'd2' }],
+      trip_albums: [{ id: 'a1' }],
       trip_members: [{ user_id: 'user-1' }, { user_id: 'user-2' }, { user_id: 'user-3' }],
       checklist_items: [],
       itinerary_days: [],
@@ -82,6 +83,7 @@ describe('fetchTripOverviewData', () => {
     const result = await fetchTripOverviewData(client, 'trip-1', null);
 
     expect(result.documentCount).toBe(2);
+    expect(result.albumCount).toBe(1);
     expect(result.travellerCount).toBe(3);
   });
 
@@ -121,6 +123,7 @@ describe('fetchTripOverviewData', () => {
       itineraryActivityCount: 0,
       travellerCount: 0,
       documentCount: 0,
+      albumCount: 0,
       checklistItems: [],
       weather: null,
     };

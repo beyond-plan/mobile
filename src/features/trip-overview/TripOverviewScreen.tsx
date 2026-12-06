@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   BedDouble,
   BookText,
+  Images,
   Calendar,
   CalendarDays,
   ClipboardCheck,
@@ -44,6 +45,7 @@ export type TripEssentials = {
   budget: { actualMinor: number; allocatedMinor: number; currency: string };
   travellers: { memberCount: number };
   documents: { itemCount: number };
+  photos: { albumCount: number };
 };
 
 export type TripChecklist = { completed: number; total: number };
@@ -80,6 +82,7 @@ export type TripOverviewScreenProps = {
   onOpenChecklist?: () => void;
   /** The Documents row. */
   onOpenDocuments?: () => void;
+  onOpenPhotos?: () => void;
   /** The Travellers row. */
   onOpenTravellers?: () => void;
   /** Invite Traveller quick action. */
@@ -114,6 +117,7 @@ export function TripOverviewScreen({
   onOpenBudget,
   onOpenChecklist,
   onOpenDocuments,
+  onOpenPhotos,
   onOpenTravellers,
   onInvite,
   onEditTrip,
@@ -215,6 +219,8 @@ export function TripOverviewScreen({
             <ListRow icon={UsersRound} title="Travellers" detail={plural(essentials.travellers.memberCount, 'traveller')} testID="essential-travellers" onPress={onOpenTravellers} />
             <Divider />
             <ListRow icon={BookText} title="Documents" detail={plural(essentials.documents.itemCount, 'document')} testID="essential-documents" onPress={onOpenDocuments} />
+            <Divider />
+            <ListRow icon={Images} title="Photos" detail={essentials.photos.albumCount === 0 ? "Share an album with the group" : plural(essentials.photos.albumCount, "album")} testID="essential-photos" onPress={onOpenPhotos} />
           </Card>
         </View>
 

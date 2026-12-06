@@ -9,6 +9,7 @@ import ArrowRight from 'lucide-react-native/icons/arrow-right';
 import BedDouble from 'lucide-react-native/icons/bed-double';
 import Bell from 'lucide-react-native/icons/bell';
 import BookText from 'lucide-react-native/icons/book-text';
+import Images from 'lucide-react-native/icons/images';
 import BriefcaseBusiness from 'lucide-react-native/icons/briefcase-business';
 import Calendar from 'lucide-react-native/icons/calendar';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
@@ -43,6 +44,7 @@ export {
   BedDouble,
   Bell,
   BookText,
+  Images,
   BriefcaseBusiness,
   Calendar,
   CalendarDays,

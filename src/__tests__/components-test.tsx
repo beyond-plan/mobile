@@ -187,11 +187,10 @@ describe('shared UI components', () => {
     expect(opacityOf()).toBeUndefined();
   });
 
-  it('Wordmark shows the name and is announced as one heading, in both layouts', async () => {
+  it('Wordmark is announced as one heading, in both layouts', async () => {
     const result = await render(<Wordmark />);
-    expect(screen.getByText('Tomo')).toBeTruthy();
     expect(screen.getByLabelText('Tomo')).toBeTruthy();
     await result.rerender(<Wordmark layout="stacked" />);
-    expect(screen.getByText('Tomo')).toBeTruthy();
+    expect(screen.getByLabelText('Tomo')).toBeTruthy();
   });
 });

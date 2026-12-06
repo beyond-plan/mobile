@@ -94,6 +94,42 @@ export type Database = {
           },
         ]
       }
+      trip_albums: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          id: string
+          title: string
+          trip_id: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          title: string
+          trip_id: string
+          url: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          id?: string
+          title?: string
+          trip_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_albums_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expenses: {
         Row: {
           amount_minor: number

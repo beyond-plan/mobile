@@ -372,6 +372,7 @@ describe('assembleTripOverviewProps', () => {
       budget: { actualMinor: 13_250_000, allocatedMinor: 24_000_000, currency: 'INR' },
       travellers: { memberCount: 4 },
       documents: { itemCount: 6 },
+      photos: { albumCount: 0 },
     });
     expect(result.checklist).toEqual({ completed: 2, total: 3 });
     expect(result.weather).toEqual({ tempC: 12, location: 'Interlaken, CH' });

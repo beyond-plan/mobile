@@ -42,4 +42,4 @@ Home, Trip Overview, Budget and the tab bar were redesigned and approved; the sa
 
 ## 2026-12-06: named Tomo, new logo
 
-Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme `tomo://`, logo: a map pin with a T cut out. `tomo://auth/callback` was added to the development sign-in settings on 2026-12-06 (user-approved; `config push`, only that list changed; `jenny://` and `prava://` kept for earlier test builds). Production needs the `tomo://` link at release. No build has been made since the rename.
+Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme `tomo://`, logo: the user-supplied apple-leaf T beside the name (in-app lockups; the app icon and splash still use the earlier T pin). `tomo://auth/callback` was added to the development sign-in settings on 2026-12-06 (user-approved; `config push`, only that list changed; `jenny://` and `prava://` kept for earlier test builds). Production needs the `tomo://` link at release. No build has been made since the rename.

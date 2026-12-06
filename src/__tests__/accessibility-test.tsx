@@ -21,6 +21,7 @@ import { TripBudgetScreen, type TripBudgetScreenProps } from '@/features/budget/
 import { ChecklistScreen } from '@/features/checklist/ChecklistScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { DocumentsScreen, type DocumentsScreenProps } from '@/features/documents/DocumentsScreen';
+import { AlbumsScreen, type AlbumsScreenProps } from '@/features/photos/AlbumsScreen';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { InviteScreen } from '@/features/invites/InviteScreen';
 import { JoinTripScreen } from '@/features/invites/JoinTripScreen';
@@ -93,6 +94,16 @@ const documents = (o: Partial<DocumentsScreenProps> = {}): DocumentsScreenProps 
   ],
   pending: null, picking: false, uploading: false, busyIds: new Set(), errorMessage: null, onPick: fn(),
   onPendingTitleChange: fn(), onUpload: fn(), onCancelUpload: fn(), onOpen: fn(), onDelete: fn(), onBack: fn(), ...o,
+});
+
+const albums = (o: Partial<AlbumsScreenProps> = {}): AlbumsScreenProps => ({
+  destination: 'Switzerland',
+  albums: [
+    { id: 'mine', title: 'Day 1', details: 'Google Photos · Jun 1', canDelete: true },
+    { id: 'theirs', title: 'Beach', details: 'iCloud · Jun 2', canDelete: false },
+  ],
+  url: '', title: '', urlError: null, titleError: null, saving: false, busyIds: new Set(), errorMessage: null,
+  onUrlChange: fn(), onTitleChange: fn(), onAdd: fn(), onOpen: fn(), onDelete: fn(), onBack: fn(), ...o,
 });
 
 const itineraryDays = [
@@ -171,6 +182,8 @@ const screens: [string, () => ReactElement][] = [
   ['Expense: view', () => <ExpenseFormScreen {...expenseForm({ mode: 'view', amount: '100', description: 'Taxi', onDelete: fn() })} />],
   ['Checklist', () => <ChecklistScreen destination="Switzerland" items={[{ id: 'c1', label: 'Passport', done: true, position: 0 }, { id: 'c2', label: 'Insurance', done: false, position: 1 }]} busyIds={new Set()} newLabel="" onNewLabelChange={fn()} newLabelError={null} adding={false} onAdd={fn()} onToggle={fn()} onRemove={fn()} errorMessage={null} onBack={fn()} />],
   ['Documents', () => <DocumentsScreen {...documents()} />],
+  ['Photos', () => <AlbumsScreen {...albums()} />],
+  ['Photos: empty with errors', () => <AlbumsScreen {...albums({ albums: [], urlError: 'Paste the album link.', errorMessage: 'Nope' })} />],
   ['Documents: naming an upload', () => <DocumentsScreen {...documents({ pending: { fileName: 'ticket.pdf', details: 'PDF · 1.2 MB', title: 'Ticket', titleError: null } })} />],
   ['Invite: no link yet', () => <InviteScreen destination="Switzerland" link={null} expiresLabel={null} working={false} errorMessage={null} onCreate={fn()} onShare={fn()} onReset={fn()} onBack={fn()} />],
   ['Invite: link', () => <InviteScreen destination="Switzerland" link="tomo://invite/x" expiresLabel="Dec 10" working={false} errorMessage={null} onCreate={fn()} onShare={fn()} onReset={fn()} onBack={fn()} />],

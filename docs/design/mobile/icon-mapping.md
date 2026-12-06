@@ -19,6 +19,7 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Expenses shortcut | `Wallet` (2026-12-05 Home revision; opens the Budget tab) |
 | Travellers (Trip Overview) | `UsersRound` |
 | Documents / passport-like document | `BookText` (Lucide has no exact passport glyph; this is a closer booklet-shaped approximation than a contact card) |
+| Photo albums (Trip Overview, Photos screen) | `Images` (added 2026-12-06 for the album-link feature; no design exists, flag for confirmation) |
 | Trip checklist | `ClipboardCheck` |
 | Wallet / budget | `Wallet` |
 | Coins / remaining | `Coins` |

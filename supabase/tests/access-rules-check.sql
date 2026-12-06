@@ -33,6 +33,8 @@ declare
   chk_a uuid := gen_random_uuid();
   rep_a uuid := gen_random_uuid(); -- B paid A back on A's trip
   doc_a uuid := gen_random_uuid();
+  alb_a uuid := gen_random_uuid(); -- album link added by A
+  alb_b uuid := gen_random_uuid(); -- album link added by B
   tok_a uuid := gen_random_uuid();
   tok_c uuid := gen_random_uuid();
   tok_x uuid := gen_random_uuid();
@@ -90,6 +92,9 @@ begin
     ('trip-documents', trip_c || '/c.pdf', c, c::text),
     ('profile-photos', a || '/a.jpg', a, a::text);
   update public.profiles set avatar_path = a || '/a.jpg' where id = a;
+  insert into public.trip_albums (id, trip_id, url, title, added_by) values
+    (alb_a, trip_a, 'https://photos.app.goo.gl/a', 'A album', a),
+    (alb_b, trip_a, 'https://photos.app.goo.gl/b', 'B album', b);
   insert into public.trip_invites (trip_id, token, created_by, expires_at) values
     (trip_a, tok_a, a, now() + interval '7 days'),
     (trip_c, tok_c, c, now() + interval '7 days'),
@@ -97,7 +102,7 @@ begin
 
   ids := jsonb_build_object(
     'a', a, 'b', b, 'c', c, 'trip_a', trip_a, 'trip_x', trip_x, 'trip_c', trip_c, 'day_a', day_a,
-    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a, 'rep_a', rep_a,
+    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a, 'rep_a', rep_a, 'alb_a', alb_a, 'alb_b', alb_b,
     'tok_a', tok_a, 'tok_c', tok_c, 'tok_x', tok_x);
 
   ---------------------------------------------------------------- checks
@@ -137,6 +142,7 @@ begin
     ('anon', 'reads expenses',               'select count(*) from public.expenses', 'blocked'),
     ('anon', 'reads checklist',              'select count(*) from public.checklist_items', 'blocked'),
     ('anon', 'reads documents',              'select count(*) from public.documents', 'blocked'),
+    ('anon', 'reads albums',                 'select count(*) from public.trip_albums', 'blocked'),
     ('anon', 'reads invite links',           'select count(*) from public.trip_invites', 'blocked'),
     ('anon', 'reads files',                  'select count(*) from storage.objects where bucket_id = ''trip-documents''', 'blocked'),
     ('anon', 'creates a trip for A',         'insert into public.trips (owner_id, destination, start_date, end_date, status, currency) values (@a, ''x'', ''2027-01-01'', ''2027-01-02'', ''planning'', ''INR'')', 'blocked'),
@@ -167,6 +173,17 @@ begin
     ('C', 'ticks A''s checklist item',       'update public.checklist_items set is_completed = true where id = @chk_a', 'blocked'),
     ('C', 'deletes A''s checklist item',     'delete from public.checklist_items where id = @chk_a', 'blocked'),
     ('C', 'records a document on A''s trip', 'insert into public.documents (trip_id, title, storage_path, mime_type, size_bytes) values (@trip_a, ''x'', ''#trip_a/evil.pdf'', ''application/pdf'', 1)', 'blocked'),
+    ('C', 'reads A''s albums',              'select count(*) from public.trip_albums where trip_id = @trip_a', 'n=0'),
+    ('C', 'adds an album to A''s trip',     'insert into public.trip_albums (trip_id, url, title) values (@trip_a, ''https://photos.app.goo.gl/x'', ''x'')', 'blocked'),
+    ('C', 'deletes A''s album',             'delete from public.trip_albums where id = @alb_a', 'blocked'),
+    ('B', 'deletes A''s album',             'delete from public.trip_albums where id = @alb_a', 'blocked'),
+    ('B', 'adds an album credited to A',    'insert into public.trip_albums (trip_id, url, title, added_by) values (@trip_a, ''https://photos.app.goo.gl/x'', ''x'', @a)', 'blocked'),
+    ('B', 'adds a non-https album link',    'insert into public.trip_albums (trip_id, url, title) values (@trip_a, ''http://photos.app.goo.gl/x'', ''x'')', 'refused'),
+    ('B', 'adds an album with a blank name','insert into public.trip_albums (trip_id, url, title) values (@trip_a, ''https://photos.app.goo.gl/x'', ''  '')', 'refused'),
+    ('B', 'reads the trip''s albums',       'select count(*) from public.trip_albums where trip_id = @trip_a', 'n=2'),
+    ('B', 'adds an album',                  'insert into public.trip_albums (trip_id, url, title) values (@trip_a, ''https://photos.app.goo.gl/x'', ''New'')', 'allowed'),
+    ('B', 'deletes own album',              'delete from public.trip_albums where id = @alb_b', 'allowed'),
+    ('A', 'removes an album as owner',      'delete from public.trip_albums where id = @alb_a', 'allowed'),
     ('C', 'deletes A''s document record',    'delete from public.documents where id = @doc_a', 'blocked'),
     ('C', 'uploads into A''s folder',        'insert into storage.objects (bucket_id, name, owner, owner_id) values (''trip-documents'', ''#trip_a/evil.pdf'', @c, ''#c'')', 'blocked'),
     ('C', 'overwrites A''s file',            'update storage.objects set metadata = ''{}'' where name = ''#trip_a/a.pdf''', 'blocked'),

@@ -21,6 +21,7 @@ const switzerland: TripOverviewFixture = {
     budget: { actualMinor: 13_250_000, allocatedMinor: 24_000_000, currency: 'INR' },
     travellers: { memberCount: 4 },
     documents: { itemCount: 6 },
+    photos: { albumCount: 2 },
   },
   checklist: { completed: 6, total: 8 },
   weather: { tempC: 12, location: 'Interlaken, CH' },

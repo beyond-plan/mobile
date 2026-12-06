@@ -46,10 +46,10 @@ export const provisional = {
     /** Compact size for the dense status filter row so labels fit at 393 dp. */
     filterLabel: { fontSize: 13, lineHeight: 18 },
   },
-  /** The logo: pin height, space to the name, and the name's size. */
+  /** The logo picture's height (its width follows the picture). */
   logo: {
-    row: { mark: 30, gap: 8, text: { fontSize: 22, lineHeight: 30, letterSpacing: -0.3 } },
-    stacked: { mark: 84, gap: 12, text: { fontSize: 40, lineHeight: 52, letterSpacing: -0.8 } },
+    row: { height: 40 },
+    stacked: { height: 110 },
   },
   icon: { size: 24, smallSize: 16, strokeWidth: 1.75 },
   /** Loading placeholder block heights. */

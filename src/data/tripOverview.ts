@@ -18,6 +18,8 @@ export type TripOverviewSourceData = {
   itineraryActivityCount: number;
   travellerCount: number;
   documentCount: number;
+  /** Shared photo albums linked on the trip. */
+  albumCount?: number;
   checklistItems: readonly ChecklistItemRow[];
   /**
    * Weather is NOT Supabase data (see supabase/migrations/20261108120000_init_schema.sql) — it is a
@@ -33,7 +35,7 @@ export function assembleTripOverviewProps(
   locale: string,
   today: string,
 ): Omit<TripOverviewScreenProps, 'onBack'> {
-  const { trip, spentMinor, itineraryActivityCount, travellerCount, documentCount, checklistItems, weather } = data;
+  const { trip, spentMinor, itineraryActivityCount, travellerCount, documentCount, albumCount, checklistItems, weather } = data;
 
   // Always present, even with no items, so the card is there to open the checklist from.
   const checklist: TripChecklist = {
@@ -62,6 +64,7 @@ export function assembleTripOverviewProps(
       budget: { actualMinor: spentMinor, allocatedMinor: trip.budget_allocated_minor, currency: trip.currency },
       travellers: { memberCount: travellerCount },
       documents: { itemCount: documentCount },
+      photos: { albumCount: albumCount ?? 0 },
     },
     checklist,
     weather,
@@ -73,6 +76,7 @@ export function assembleTripOverviewProps(
  * — supabase-js can't infer this from a dynamic select string, so it's asserted explicitly below. */
 type TripWithEmbeds = TripRow & {
   documents: { id: string }[] | null;
+  trip_albums: { id: string }[] | null;
   trip_members: { user_id: string }[] | null;
   checklist_items: ChecklistItemRow[] | null;
   itinerary_days: { itinerary_activities: { id: string }[] | null }[] | null;
@@ -99,7 +103,7 @@ export async function fetchTripOverviewData(
 ): Promise<TripOverviewSourceData> {
   const { data, error } = await supabase
     .from('trips')
-    .select('*, documents(id), trip_members(user_id), checklist_items(*), itinerary_days(itinerary_activities(id)), expenses(amount_minor)')
+    .select('*, documents(id), trip_albums(id), trip_members(user_id), checklist_items(*), itinerary_days(itinerary_activities(id)), expenses(amount_minor)')
     .eq('id', tripId)
     .single();
   if (error) throw error;
@@ -116,6 +120,7 @@ export async function fetchTripOverviewData(
     itineraryActivityCount,
     travellerCount: trip.trip_members?.length ?? 0,
     documentCount: trip.documents?.length ?? 0,
+    albumCount: trip.trip_albums?.length ?? 0,
     checklistItems: trip.checklist_items ?? [],
     weather,
   };

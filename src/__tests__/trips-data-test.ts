@@ -68,7 +68,7 @@ function makeMockSupabase(options: {
 
 describe('searchDestinations', () => {
   it('matches case-insensitively and caps the result count', () => {
-    expect(searchDestinations('switz').map((d) => d.name)).toEqual(['Switzerland']);
+    expect(searchDestinations('switz').map((d) => d.name)).toEqual(['Switzerland', 'Zurich', 'Lucerne']);
     expect(searchDestinations('')).toHaveLength(0); // no query shows no results, not the whole list
   });
 });

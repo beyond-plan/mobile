@@ -54,9 +54,9 @@ describe('CreateTripScreen', () => {
 
   it('offers to use anything typed, but not twice for a suggestion', async () => {
     const onSelectDestination = jest.fn();
-    await renderScreen(<CreateTripScreen {...baseProps({ destinationQuery: ' Munnar ', onSelectDestination })} />);
+    await renderScreen(<CreateTripScreen {...baseProps({ destinationQuery: ' Tiny Hamlet ', onSelectDestination })} />);
     await fireEvent.press(screen.getByTestId('create-trip-destination-use-typed'));
-    expect(onSelectDestination).toHaveBeenCalledWith('Munnar');
+    expect(onSelectDestination).toHaveBeenCalledWith('Tiny Hamlet');
   });
 
   it('does not repeat a fully typed suggestion', async () => {

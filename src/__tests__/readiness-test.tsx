@@ -17,12 +17,13 @@ describe('destinations', () => {
   it('has unique ids, names and keys that suit the database', () => {
     expect(new Set(DESTINATIONS.map((d) => d.id)).size).toBe(DESTINATIONS.length);
     expect(new Set(DESTINATIONS.map((d) => d.name)).size).toBe(DESTINATIONS.length);
-    expect(DESTINATIONS.length).toBeGreaterThanOrEqual(20);
+    expect(DESTINATIONS.length).toBeGreaterThanOrEqual(200);
+    expect(DESTINATIONS.filter((d) => d.country === 'India').length).toBeGreaterThanOrEqual(100);
   });
 
   it('finds places by name, then country, with name matches first', () => {
     expect(searchDestinations('par')[0].name).toBe('Paris');
-    expect(searchDestinations('switz', 10).map((d) => d.name)).toEqual(['Switzerland']);
+    expect(searchDestinations('switz', 10).map((d) => d.name)).toEqual(['Switzerland', 'Zurich', 'Lucerne']);
     expect(searchDestinations('united', 10).every((d) => d.country.startsWith('United'))).toBe(true);
     expect(searchDestinations('')).toEqual([]);
     expect(destinationCountry('paris')).toBe('France');

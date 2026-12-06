@@ -61,7 +61,7 @@ No ads.
 
 Not claimed because it isn't built: unequal splits, paying inside the app, notifications, weather, offline use. Splitting needs its database migration on production before release.
 
-Note on the product itself: 20 suggested destinations have their own photo; others share one general travel photo. Typed destinations aren't spell-checked.
+Note on the product itself: About 205 suggested cities (about 105 in India) have their own black-and-white photo from Wikimedia Commons or Unsplash; others share one general travel photo. Typed destinations aren't spell-checked.
 
 ## Google Play: Data safety form
 

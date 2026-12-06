@@ -27,7 +27,7 @@ export function JoinTripScreen({ fromLink, pastedLink, onPastedLinkChange, signe
       header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={joining ? undefined : onBack} testID="join-back" />} />}>
       <TitleBlock
         title="Join a trip"
-        subtitle={fromLink ? "You've been invited to a trip on Jenny." : 'Paste the invite link someone shared with you.'}
+        subtitle={fromLink ? "You've been invited to a trip on Tomo." : 'Paste the invite link someone shared with you.'}
       />
 
       {errorMessage ? (
@@ -41,7 +41,7 @@ export function JoinTripScreen({ fromLink, pastedLink, onPastedLinkChange, signe
           label="Invite link"
           labelVariant="labelEmphasis"
           labelTone="white"
-          placeholder="jenny://invite/…"
+          placeholder="tomo://invite/…"
           value={pastedLink}
           onChangeText={onPastedLinkChange}
           autoCapitalize="none"

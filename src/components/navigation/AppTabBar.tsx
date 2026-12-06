@@ -16,7 +16,7 @@ export const PHASE1_TABS = [
 type TabKey = (typeof PHASE1_TABS)[number]['key'];
 
 /**
- * Adapts Expo Router's JS tab navigator to the Jenny TabBar. Mirrors the default tab bar's press
+ * Adapts Expo Router's JS tab navigator to the Tomo TabBar. Mirrors the default tab bar's press
  * behaviour: emit `tabPress`, then switch tabs unless already focused or prevented.
  * Runs edge to edge, above the bottom safe area.
  */

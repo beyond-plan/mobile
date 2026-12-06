@@ -1,4 +1,4 @@
-# Jenny implementation status
+# Tomo implementation status
 
 Last updated: 2026-11-28
 
@@ -40,6 +40,6 @@ Keep milestone approval gates intact. Do not start a later phase, claim unverifi
 
 Home, Trip Overview, Budget and the tab bar were redesigned and approved; the same style was then applied to every other page. Not yet checked on a phone or signed in: no build has been made since the redesign.
 
-## 2026-12-05: renamed to Jenny
+## 2026-12-06: named Tomo, new logo
 
-Name, app id (`com.jenny.travel`), link scheme (`jenny://`) and logo (paw pin) changed. `jenny://auth/callback` was added to the development sign-in settings on 2026-12-05 (user-approved; `config push`, only that list changed; the old `prava://` entry is kept for the earlier test build). Production still needs it, at release. No build has been made since the rename.
+Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme `tomo://`, logo: a map pin with a T cut out. `tomo://auth/callback` was added to the development sign-in settings on 2026-12-06 (user-approved; `config push`, only that list changed; `jenny://` and `prava://` kept for earlier test builds). Production needs the `tomo://` link at release. No build has been made since the rename.

@@ -1,6 +1,6 @@
 # Mobile UI handoff contents
 
-`mobile/` is the Claude Code-ready Jenny mobile design handoff. Read `README.md` first. The four approved conversation screenshots (Home, Trip Overview, Itinerary, Budget) are preserved under `mobile/references/`. The Trip Overview hero uses a prototype-only crop from its approved reference; it is not a production photo asset. The inventory is in `references/README.md`. See `design-tokens.json`, `component-inventory.md`, `components/`, `screens/`, `interaction-navigation.md`, `icon-mapping.md`, `asset-naming.md`, and `accessibility-responsive.md`.
+`mobile/` is the Claude Code-ready Tomo mobile design handoff. Read `README.md` first. The four approved conversation screenshots (Home, Trip Overview, Itinerary, Budget) are preserved under `mobile/references/`. The Trip Overview hero uses a prototype-only crop from its approved reference; it is not a production photo asset. The inventory is in `references/README.md`. See `design-tokens.json`, `component-inventory.md`, `components/`, `screens/`, `interaction-navigation.md`, `icon-mapping.md`, `asset-naming.md`, and `accessibility-responsive.md`.
 
 ## Redesign, 2026-12-05 (user decisions)
 
@@ -15,15 +15,17 @@
 - Lists are grouped in one card with rules between rows; empty lists show an icon and a sentence; loading screens show placeholder blocks.
 - Sign-in has a black-and-white photo across the top with the wordmark (still no tagline).
 
-## Rename to Jenny, 2026-12-05 (user decisions)
+## Names and logo (user decisions)
 
-The app is renamed from Prava to **Jenny**, in memory of the owner's dog. Logo: the **paw pin**, a map pin with a paw cut out of it (`assets/brand/jenny-paw-pin.svg`, drawn in the app by `Wordmark`), with the name in Manrope Bold. This lifts the earlier "no logo asset" rule. Placement: on Home the logo is at the left of the top bar with the profile photo or initials at the right (opens Profile); on sign-in the mark sits above the name in the middle of the photo. App icon: ivory pin on the background colour.
-
-Everywhere changed: display name, app id `com.jenny.travel`, link scheme `jenny://`, privacy policy and documents. Not changed: the Supabase project names (`beyond-plan`, `prava-production`), git branch names and the GitHub repository. Older entries in these documents that say Jenny describe work done when the app was called Prava; anything built before this date has the id `com.prava.travel`.
+- **2026-12-05:** the app was renamed from Prava to Jenny, in memory of the owner's dog, with a paw-pin logo.
+- **2026-12-06:** renamed again, to **Tomo** ("Tomo: The Travel Partner" is the store title), with a new logo: a map pin with a **T** cut out of it (`assets/brand/tomo-pin.svg`, drawn in the app by `Wordmark`, with the name in Manrope Bold). The no-logo rule is lifted for this mark only.
+- Placement: on Home the logo is at the left of the top bar with the profile photo or initials at the right (opens Profile); on sign-in the mark sits above the name in the middle of the photo. App icon: ivory pin on the background colour.
+- Everywhere changed: display name, app id `com.tomo.travel`, link scheme `tomo://`, privacy policy and documents. Not changed: the Supabase project names (`beyond-plan`, `prava-production`), git branch names and the GitHub repository. Anything built before 2026-12-06 has the id `com.prava.travel` or `com.jenny.travel`.
+- The planned tribute to Jenny stays: a page "In memory of Jenny" in Profile, waiting for the owner's words and photos.
 
 ## First launch, empty Home, inviting friends, 2026-12-06 (user decisions)
 
-- **Intro pages:** four photo pages (plan, itinerary, budget and splitting, travel together) with Skip and Next, shown once before the first sign-in; "How Jenny works" in Profile plays them again. The wording is in `src/content/onboarding.ts`.
+- **Intro pages:** four photo pages (plan, itinerary, budget and splitting, travel together) with Skip and Next, shown once before the first sign-in; "How Tomo works" in Profile plays them again. The wording is in `src/content/onboarding.ts`.
 - **Empty Home:** with no trips, Home shows one photo card, "Plan your first trip", with "Join a trip with an invite link" under it.
 - **Friends and expenses:** Add expense shows "Splitting with friends? Invite friends" on a trip with nobody to split with, and "Invite more friends" once splitting is on. Friends still need the app and an invite link; adding people by name only was considered and not chosen.
-- **Still to come (need files and words from the owner):** a short animation on every launch, and a "About Jenny" tribute page in Profile.
+- **Still to come (need files and words from the owner):** a short animation on every launch, and an "In memory of Jenny" page in Profile.

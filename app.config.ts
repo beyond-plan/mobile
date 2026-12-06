@@ -3,7 +3,7 @@ import type { ExpoConfig } from 'expo/config';
 import tokens from './src/theme/tokens.json';
 
 // Android package and iOS bundle identifier. Override with APP_BUNDLE_ID.
-const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.jenny.travel';
+const BUNDLE_ID = process.env.APP_BUNDLE_ID ?? 'com.tomo.travel';
 
 // Android permissions the app doesn't need (the document picker needs no storage access). Removed from
 // the standalone EAS builds; development builds keep them, since the dev client's overlay uses them.
@@ -15,18 +15,18 @@ const UNNEEDED_ANDROID_PERMISSIONS = [
 ];
 const STANDALONE_BUILD = ['preview', 'production'].includes(process.env.EAS_BUILD_PROFILE ?? '');
 
-// Approved Jenny background (dark-theme only), from the single token source.
+// Approved Tomo background (dark-theme only), from the single token source.
 const BACKGROUND = tokens.colors.background;
 
 const config: ExpoConfig = {
-  name: 'Jenny',
-  slug: 'jenny',
+  name: 'Tomo',
+  slug: 'tomo',
   version: '1.0.0',
   orientation: 'portrait',
-  scheme: 'jenny',
+  scheme: 'tomo',
   userInterfaceStyle: 'dark',
   backgroundColor: BACKGROUND,
-  // Temporary placeholder images until Jenny brand assets exist.
+  // Temporary placeholder images until Tomo brand assets exist.
   icon: './assets/images/icon.png',
   ios: {
     bundleIdentifier: BUNDLE_ID,

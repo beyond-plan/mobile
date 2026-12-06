@@ -4,7 +4,7 @@ import { DESTINATION_PHOTOS } from '@/lib/destinationPhotos';
 
 export type OnboardingPage = { key: string; title: string; body: string; photo: ImageSourcePropType; photoLabel: string };
 
-/** The pages shown the first time Jenny opens (and again from Profile). Plain words; edit freely. */
+/** The pages shown the first time Tomo opens (and again from Profile). Plain words; edit freely. */
 export const ONBOARDING_PAGES: readonly OnboardingPage[] = [
   {
     key: 'plan',

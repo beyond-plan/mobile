@@ -1,7 +1,7 @@
 /**
  * PROVISIONAL VALUES — NOT APPROVED.
  *
- * The Jenny handoff specifies colours, fonts/weights, the 20 dp margin, 8 dp grid, 18 dp card radius
+ * The Tomo handoff specifies colours, fonts/weights, the 20 dp margin, 8 dp grid, 18 dp card radius
  * and 48 dp touch target, but NOT text sizes, line heights, icon sizes, stroke widths or component
  * dimensions. The screenshots have unknown pixel density, so these values are deliberately NOT
  * derived from them. They are neutral placeholders (8 dp grid multiples where possible, otherwise a
@@ -46,7 +46,7 @@ export const provisional = {
     /** Compact size for the dense status filter row so labels fit at 393 dp. */
     filterLabel: { fontSize: 13, lineHeight: 18 },
   },
-  /** The logo: paw-pin height, space to the name, and the name's size. */
+  /** The logo: pin height, space to the name, and the name's size. */
   logo: {
     row: { mark: 30, gap: 8, text: { fontSize: 22, lineHeight: 30, letterSpacing: -0.3 } },
     stacked: { mark: 84, gap: 12, text: { fontSize: 40, lineHeight: 52, letterSpacing: -0.8 } },

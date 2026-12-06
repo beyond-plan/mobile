@@ -1,4 +1,4 @@
-// Approved Jenny design tokens (typed). Values live in tokens.json, which mirrors
+// Approved Tomo design tokens (typed). Values live in tokens.json, which mirrors
 // docs/design/mobile/design-tokens.json. Do not add colours here without explicit approval.
 import raw from './tokens.json';
 

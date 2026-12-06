@@ -71,7 +71,7 @@ The user approved this as Phase 1 scope on 2026-11-28 (see `docs/product/phase-1
 
 - A trip has at most one invite link: a row in `trip_invites` with a random token and a 7-day expiry. The database always sets those; the app only says which trip.
 - Any trip member can create or reset it (reset = delete + create, so the old link stops working at once).
-- The link is `jenny://invite/<token>` (on the web dev server, `/invite/<token>`). Opening it, or pasting it under Trips → Join a trip, calls `join_trip_with_invite(token)`, which adds the signed-in person to `trip_members`.
+- The link is `tomo://invite/<token>` (on the web dev server, `/invite/<token>`). Opening it, or pasting it under Trips → Join a trip, calls `join_trip_with_invite(token)`, which adds the signed-in person to `trip_members`.
 - A new member has the same access as any member; only the owner changes the trip's total budget. Removing members and leaving a trip aren't built yet.
 
 ## How account deletion works

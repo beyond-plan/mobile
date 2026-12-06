@@ -41,7 +41,7 @@ export function ProfileScreen({
   onDeleteAccount,
 }: ProfileScreenProps) {
   const links = [
-    onOpenIntro ? { label: 'How Jenny works', role: 'link' as const, onPress: onOpenIntro, testID: 'profile-intro' } : null,
+    onOpenIntro ? { label: 'How Tomo works', role: 'link' as const, onPress: onOpenIntro, testID: 'profile-intro' } : null,
     onOpenPrivacy ? { label: 'Privacy policy', role: 'link' as const, onPress: onOpenPrivacy, testID: 'profile-privacy' } : null,
     onDeleteAccount ? { label: 'Delete account', role: 'button' as const, onPress: onDeleteAccount, testID: 'profile-delete-account' } : null,
   ].filter((link) => link !== null);

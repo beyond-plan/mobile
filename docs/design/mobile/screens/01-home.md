@@ -3,7 +3,7 @@
 Reference: `../references/01-home/approved-home.png` (768 × 1536 px original PNG). Preserve its composition as the visual source.
 
 ## Visible hierarchy
-1. Jenny wordmark header and notification control.
+1. Tomo wordmark header and notification control.
 2. Personalized welcome and upcoming-trip count.
 3. Large Next Trip feature for Switzerland, with destination image, date range, duration and forward affordance.
 4. Four shortcut tiles: Plan a Trip, Itinerary, Expenses, Documents.

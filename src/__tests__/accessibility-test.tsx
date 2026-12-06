@@ -173,7 +173,7 @@ const screens: [string, () => ReactElement][] = [
   ['Documents', () => <DocumentsScreen {...documents()} />],
   ['Documents: naming an upload', () => <DocumentsScreen {...documents({ pending: { fileName: 'ticket.pdf', details: 'PDF · 1.2 MB', title: 'Ticket', titleError: null } })} />],
   ['Invite: no link yet', () => <InviteScreen destination="Switzerland" link={null} expiresLabel={null} working={false} errorMessage={null} onCreate={fn()} onShare={fn()} onReset={fn()} onBack={fn()} />],
-  ['Invite: link', () => <InviteScreen destination="Switzerland" link="jenny://invite/x" expiresLabel="Dec 10" working={false} errorMessage={null} onCreate={fn()} onShare={fn()} onReset={fn()} onBack={fn()} />],
+  ['Invite: link', () => <InviteScreen destination="Switzerland" link="tomo://invite/x" expiresLabel="Dec 10" working={false} errorMessage={null} onCreate={fn()} onShare={fn()} onReset={fn()} onBack={fn()} />],
   ['Join trip: paste a link', () => <JoinTripScreen fromLink={false} pastedLink="" onPastedLinkChange={fn()} signedIn joining={false} errorMessage={null} onJoin={fn()} onSignIn={fn()} onBack={fn()} />],
   ['Join trip: signed out', () => <JoinTripScreen fromLink pastedLink="" onPastedLinkChange={fn()} signedIn={false} joining={false} errorMessage={null} onJoin={fn()} onSignIn={fn()} onBack={fn()} />],
   ['Profile', () => <ProfileScreen onSignOut={fn()} signingOut={false} errorMessage={null} onOpenPrivacy={fn()} onDeleteAccount={fn()} />],

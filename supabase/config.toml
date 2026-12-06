@@ -3,7 +3,7 @@
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
 # working directory name when running `supabase init`.
-project_id = "jenny"
+project_id = "tomo"
 
 [api]
 enabled = true
@@ -163,7 +163,7 @@ site_url = "http://localhost:8091"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["http://localhost:8091/auth/callback", "jenny://auth/callback"]
+additional_redirect_urls = ["http://localhost:8091/auth/callback", "tomo://auth/callback"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to auth.external_url.
@@ -434,8 +434,8 @@ enabled = true
 project_id = "equpshtbwqugbyakopri"
 
 [remotes.production.auth]
-site_url = "jenny://auth/callback"
-additional_redirect_urls = ["jenny://auth/callback"]
+site_url = "tomo://auth/callback"
+additional_redirect_urls = ["tomo://auth/callback"]
 
 [remotes.production.db.pooler]
 default_pool_size = 15
@@ -450,9 +450,9 @@ enabled = false
 [remotes.development]
 project_id = "esblpeboaqfoqfulqkdy"
 
-# The pre-rename link stays allowed on dev while the old "Prava" test build is still installed.
+# The earlier names' links stay allowed on dev while the old "Prava" and "Jenny" test builds are still installed.
 [remotes.development.auth]
-additional_redirect_urls = ["http://localhost:8091/auth/callback", "jenny://auth/callback", "prava://auth/callback"]
+additional_redirect_urls = ["http://localhost:8091/auth/callback", "tomo://auth/callback", "jenny://auth/callback", "prava://auth/callback"]
 
 [remotes.development.db.pooler]
 default_pool_size = 15

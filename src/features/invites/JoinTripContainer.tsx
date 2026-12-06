@@ -36,7 +36,7 @@ export function JoinTripContainer({ linkToken }: { linkToken: string | null }) {
     if (joining) return;
     const token = linkToken ?? parseInviteToken(pastedLink);
     if (!token) {
-      setErrorMessage("That doesn't look like a Jenny invite link.");
+      setErrorMessage("That doesn't look like a Tomo invite link.");
       return;
     }
     setJoining(true);

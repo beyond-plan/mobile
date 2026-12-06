@@ -14,7 +14,7 @@ import { useFocusLoad } from '@/lib/useFocusLoad';
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
 const LOCALE = 'en-IN';
 
-/** jenny://invite/<token> in the apps; on the web dev server, http://localhost:8091/invite/<token>. */
+/** tomo://invite/<token> in the apps; on the web dev server, http://localhost:8091/invite/<token>. */
 function linkFor(token: string): string {
   return Linking.createURL(`invite/${token}`);
 }

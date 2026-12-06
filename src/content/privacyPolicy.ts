@@ -1,5 +1,5 @@
 /**
- * Jenny privacy policy — DRAFT (2026-12-03). Not legal advice: have it reviewed before publishing.
+ * Tomo privacy policy — DRAFT (2026-12-03). Not legal advice: have it reviewed before publishing.
  *
  * This file is the only copy of the text: the in-app Privacy screen and the public website
  * (scripts/build-site.mjs) both read it. It describes what the app actually does as of this date (see
@@ -33,7 +33,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'Who we are',
     paragraphs: [
-      `Jenny is a travel planning app run by ${D.operatorName}, ${D.country}. In this policy, "we" means ${D.operatorName}. Contact us about privacy at ${D.contactEmail}.`,
+      `Tomo is a travel planning app run by ${D.operatorName}, ${D.country}. In this policy, "we" means ${D.operatorName}. Contact us about privacy at ${D.contactEmail}.`,
     ],
   },
   {
@@ -55,7 +55,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'How we use it',
     paragraphs: [
-      'Only to run Jenny for you: to sign you in, store and show your trips, let the people you invite plan with you, and send account emails such as sign-up confirmation and password resets.',
+      'Only to run Tomo for you: to sign you in, store and show your trips, let the people you invite plan with you, and send account emails such as sign-up confirmation and password resets.',
     ],
   },
   {
@@ -94,7 +94,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   },
   {
     heading: 'Children',
-    paragraphs: [`Jenny is not meant for children under ${D.minimumAge}, and we don't knowingly collect their data.`],
+    paragraphs: [`Tomo is not meant for children under ${D.minimumAge}, and we don't knowingly collect their data.`],
   },
   {
     heading: 'Changes',

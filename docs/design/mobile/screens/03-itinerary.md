@@ -3,7 +3,7 @@
 Reference: `../references/03-itinerary/approved-itinerary.png` (887 × 1774 px original PNG).
 
 ## Visible hierarchy
-1. Header with back control, Jenny wordmark and more-actions control.
+1. Header with back control, Tomo wordmark and more-actions control.
 2. Itinerary title and descriptive subtitle.
 3. Day budget summary: Day Budget, Remaining, spent percentage ring.
 4. Horizontal day/date selector.

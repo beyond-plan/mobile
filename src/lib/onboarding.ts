@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'jenny.onboarding.seen';
+const KEY = 'tomo.onboarding.seen';
 
 /** Whether the intro pages have been shown on this phone. If storage can't be read, say yes: never trap anyone in the intro. */
 export async function hasSeenOnboarding(): Promise<boolean> {

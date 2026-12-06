@@ -1,5 +1,5 @@
 /**
- * Jenny icon registry: exactly the Lucide icons in docs/design/mobile/icon-mapping.md, exported under
+ * Tomo icon registry: exactly the Lucide icons in docs/design/mobile/icon-mapping.md, exported under
  * their exact Lucide component names. Icons are imported per file from `lucide-react-native/icons/*`
  * so the bundle only contains these icons (importing from the package root bundles all ~1,600).
  * Add an icon here only when the mapping document adds it.

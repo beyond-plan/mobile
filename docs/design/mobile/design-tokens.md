@@ -1,4 +1,4 @@
-# Jenny mobile design tokens
+# Tomo mobile design tokens
 
 The eight colors, font families/weights, 393 × 852 dp responsive reference canvas, 20 dp horizontal margin, 8 dp grid, 18 dp standard card radius, 48 dp touch target, and matte dark-only direction are explicitly approved. Exact font sizes, line heights, icon sizes, and per-component dimensions are not supplied; calibrate against the original screenshot in a design tool or request measurements. Do not infer screenshot pixel-to-dp scaling.
 

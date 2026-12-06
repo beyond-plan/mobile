@@ -17,16 +17,16 @@ const TRIP = { id: 'trip-1', destination: 'Switzerland' };
 
 describe('invite links', () => {
   it('finds the token in a pasted app link, web link or bare token', () => {
-    expect(parseInviteToken(`jenny://invite/${TOKEN}`)).toBe(TOKEN);
+    expect(parseInviteToken(`tomo://invite/${TOKEN}`)).toBe(TOKEN);
     expect(parseInviteToken(`Join my trip: http://localhost:8091/invite/${TOKEN.toUpperCase()} thanks`)).toBe(TOKEN);
     expect(parseInviteToken(TOKEN)).toBe(TOKEN);
-    expect(parseInviteToken('jenny://invite/not-a-token')).toBeNull();
+    expect(parseInviteToken('tomo://invite/not-a-token')).toBeNull();
     expect(parseInviteToken('')).toBeNull();
   });
 
   it('shares the link with a paste-it-in-the-app fallback', () => {
-    expect(inviteMessage('Switzerland', `jenny://invite/${TOKEN}`)).toBe(
-      `Join my Switzerland trip on Jenny: jenny://invite/${TOKEN}\n\nIf the link doesn't open, copy it and paste it in Jenny under Trips → Join a trip.`,
+    expect(inviteMessage('Switzerland', `tomo://invite/${TOKEN}`)).toBe(
+      `Join my Switzerland trip on Tomo: tomo://invite/${TOKEN}\n\nIf the link doesn't open, copy it and paste it in Tomo under Trips → Join a trip.`,
     );
   });
 
@@ -92,7 +92,7 @@ describe('InviteScreen', () => {
   function baseProps(overrides: Partial<InviteScreenProps> = {}): InviteScreenProps {
     return {
       destination: 'Switzerland',
-      link: `jenny://invite/${TOKEN}`,
+      link: `tomo://invite/${TOKEN}`,
       expiresLabel: 'Dec 10',
       working: false,
       errorMessage: null,
@@ -116,7 +116,7 @@ describe('InviteScreen', () => {
     const onShare = jest.fn();
     const onReset = jest.fn();
     await renderScreen(<InviteScreen {...baseProps({ onShare, onReset })} />);
-    expect(screen.getByText(`jenny://invite/${TOKEN}`)).toBeTruthy();
+    expect(screen.getByText(`tomo://invite/${TOKEN}`)).toBeTruthy();
     expect(screen.getByText('Anyone with this link can join until Dec 10.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('invite-share'));
     expect(onShare).toHaveBeenCalledTimes(1);
@@ -153,9 +153,9 @@ describe('JoinTripScreen', () => {
   });
 
   it('asks for the pasted link, and shows errors', async () => {
-    await renderScreen(<JoinTripScreen {...baseProps({ fromLink: false, errorMessage: "That doesn't look like a Jenny invite link." })} />);
+    await renderScreen(<JoinTripScreen {...baseProps({ fromLink: false, errorMessage: "That doesn't look like a Tomo invite link." })} />);
     expect(screen.getByTestId('join-link-input')).toBeTruthy();
-    expect(screen.getByText("That doesn't look like a Jenny invite link.")).toBeTruthy();
+    expect(screen.getByText("That doesn't look like a Tomo invite link.")).toBeTruthy();
   });
 
   it('asks a signed-out person to sign in first', async () => {

@@ -3,7 +3,7 @@
 Reference: `../references/02-trip-overview/approved-trip-overview.png` (887 × 1774 px). The screenshot is preserved as supplied. It establishes this screen's visual composition; the unknown screenshot density means pixel values must not be converted to dp by scaling.
 
 ## Visible hierarchy
-1. Header with back control, Jenny wordmark and more-actions control.
+1. Header with back control, Tomo wordmark and more-actions control.
 2. Trip Overview title and supporting subtitle.
 3. Destination hero with Switzerland, date range, duration and Upcoming pill over a destination photograph.
 4. In-trip selector: Overview / Itinerary / Budget / Travellers / Documents; Overview selected.

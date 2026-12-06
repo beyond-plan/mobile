@@ -282,6 +282,8 @@ export type Database = {
           avatar_path: string | null
           created_at: string
           display_name: string
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
           id: string
           locale: string | null
           updated_at: string
@@ -291,6 +293,8 @@ export type Database = {
           avatar_path?: string | null
           created_at?: string
           display_name: string
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
           id: string
           locale?: string | null
           updated_at?: string
@@ -299,6 +303,8 @@ export type Database = {
           avatar_path?: string | null
           created_at?: string
           display_name?: string
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
           id?: string
           locale?: string | null
           updated_at?: string

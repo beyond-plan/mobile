@@ -55,3 +55,11 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 
 - Suggested destinations grew from 20 to 204 (about 104 in India). Each new city has a greyscale photo from Wikimedia Commons (CC0, public domain or CC BY only; no ShareAlike), listed in `assets/images/destinations/CITY-CREDITS.md` and shown in Profile → Photo credits.
 - Not included for lack of an acceptable photo: Mathura, Imphal, Itanagar, Raipur, Kota, Mexico City (typing them still works and gets the general photo). Some picks are older or less iconic photos (for example Hyderabad, Lucknow, Surat, Patna).
+
+## 2026-12-06: Profile Phase 1
+
+- Scope as agreed ("go with your suggested scope"): travel numbers (trips, places, days away) under the photo and name; groups **Your travel** (My documents, Emergency contact), **Help and about** (How Tomo works, Help and support, About Tomo, Privacy policy, Photo credits), **Account** (Delete account); Sign out.
+- My documents lists every trip with your "ready to go" progress and file count and opens that trip's Documents. Emergency contact is stored on your own profile (migration `20261210000000_emergency_contact.sql`, dry-run shown, **not yet applied**); only you can read it.
+- No approved design exists for any of this: it uses the existing dark cards, section titles and list rows. Needs a design reference if you want a different look.
+- Help and support has questions and answers only. The "Email support" button stays hidden until a real address is put in `src/content/help.ts` (`SUPPORT_EMAIL`). About has the version and privacy/credits links; Terms of service are not written yet, so none are linked.
+- Not built yet: **In memory of Jenny** (waiting for your words and photos). Phase 2 and later items from the scoping list are untouched.

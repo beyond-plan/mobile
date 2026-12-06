@@ -78,6 +78,10 @@ function RootLayoutNav() {
         <Stack.Screen name="photo-credits" options={{ headerShown: false }} />
         <Stack.Screen name="delete-account" options={{ headerShown: false }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
+        <Stack.Screen name="my-documents" options={{ headerShown: false }} />
+        <Stack.Screen name="emergency-contact" options={{ headerShown: false }} />
+        <Stack.Screen name="help" options={{ headerShown: false }} />
+        <Stack.Screen name="about" options={{ headerShown: false }} />
       </Stack>
     </ThemeProvider>
   );

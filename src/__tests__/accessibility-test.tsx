@@ -28,6 +28,10 @@ import { InviteScreen } from '@/features/invites/InviteScreen';
 import { JoinTripScreen } from '@/features/invites/JoinTripScreen';
 import { ActivityFormScreen, type ActivityFormScreenProps } from '@/features/itinerary/ActivityFormScreen';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
+import { AboutScreen } from '@/features/legal/AboutScreen';
+import { HelpScreen } from '@/features/legal/HelpScreen';
+import { EmergencyContactScreen } from '@/features/profile/EmergencyContactScreen';
+import { MyDocumentsScreen } from '@/features/profile/MyDocumentsScreen';
 import { PhotoCreditsScreen } from '@/features/legal/PhotoCreditsScreen';
 import { PrivacyPolicyScreen } from '@/features/legal/PrivacyPolicyScreen';
 import { DeleteAccountScreen } from '@/features/profile/DeleteAccountScreen';
@@ -200,6 +204,11 @@ const screens: [string, () => ReactElement][] = [
   ['Edit profile', () => <EditProfileScreen name="Asha" onNameChange={fn()} nameError="Enter your name." email="asha@example.invalid" photoUrl="https://example.invalid/a.jpg" onChoosePhoto={fn()} onRemovePhoto={fn()} preparingPhoto={false} saving={false} errorMessage="Couldn't save." onSave={fn()} onBack={fn()} />],
   ['Delete account', () => <DeleteAccountScreen confirmation="DELETE" onConfirmationChange={fn()} canDelete deleting={false} errorMessage={null} onDelete={fn()} onBack={fn()} />],
   ['Privacy policy', () => <PrivacyPolicyScreen onBack={fn()} />],
+  ['Profile with sections', () => <ProfileScreen profile={{ name: 'Asha Rao', email: 'asha@example.invalid', photoUrl: null }} stats={{ trips: 2, places: 2, daysAway: 9 }} onEditProfile={fn()} onSignOut={fn()} signingOut={false} errorMessage={null} onOpenMyDocuments={fn()} onOpenEmergencyContact={fn()} onOpenIntro={fn()} onOpenHelp={fn()} onOpenAbout={fn()} onOpenPrivacy={fn()} onDeleteAccount={fn()} />],
+  ['My documents', () => <MyDocumentsScreen trips={[{ tripId: 't1', destination: 'Goa', dates: 'Jun 1 – Jun 5', done: 3, total: 12, files: 1 }]} onOpenTrip={fn()} onBack={fn()} />],
+  ['Emergency contact', () => <EmergencyContactScreen name="Asha" phone="123" onNameChange={fn()} onPhoneChange={fn()} errors={{}} saving={false} errorMessage={null} onSave={fn()} onBack={fn()} />],
+  ['Help', () => <HelpScreen onBack={fn()} onEmailSupport={fn()} supportEmail="help@example.invalid" />],
+  ['About', () => <AboutScreen version="1.0.0" onBack={fn()} onOpenPrivacy={fn()} onOpenCredits={fn()} />],
   ['Photo credits', () => <PhotoCreditsScreen onBack={fn()} onOpenSource={fn()} credits={[{ place: 'Jaipur', author: 'A. Photographer', license: 'CC BY 4.0', url: 'https://commons.wikimedia.org/wiki/File:X.jpg' }]} />],
   ['Loading', () => <LoadingScreen title="Trip" testID="loading" />],
   ['Error', () => <ErrorScreen title="Trip" message="Couldn't load." actionLabel="Try again" onAction={fn()} testID="error" />],

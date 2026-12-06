@@ -3,6 +3,7 @@ import { PHOTO_CREDITS } from '@/content/photoCredits';
 import { useCallback, useState } from 'react';
 
 import { fetchProfile } from '@/data/profile';
+import { fetchProfileStats } from '@/data/profileStats';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -13,6 +14,9 @@ export default function ProfileRoute() {
   const userId = session?.user.id ?? null;
   const load = useCallback(() => fetchProfile(getSupabaseClient(), userId!), [userId]);
   const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your profile.");
+  const loadStats = useCallback(() => fetchProfileStats(getSupabaseClient(), new Date().toISOString().slice(0, 10)), []);
+  // Optional extra: if it can't load, the rest of the page still works.
+  const { state: statsState } = useFocusLoad(userId ? loadStats : null, "Couldn't load your travel numbers.");
   const [signingOut, setSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -40,6 +44,11 @@ export default function ProfileRoute() {
       profileError={state.status === 'error' ? state.message : null}
       onRetryProfile={retry}
       onEditProfile={() => router.push('/edit-profile')}
+      stats={statsState.status === 'ready' ? statsState.data : null}
+      onOpenMyDocuments={() => router.push('/my-documents')}
+      onOpenEmergencyContact={() => router.push('/emergency-contact')}
+      onOpenHelp={() => router.push('/help')}
+      onOpenAbout={() => router.push('/about')}
       onSignOut={handleSignOut}
       signingOut={signingOut}
       errorMessage={errorMessage}

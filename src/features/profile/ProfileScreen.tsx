@@ -1,7 +1,8 @@
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Avatar, Button, Card, Divider, Icon, PressableOpacity, Screen, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Avatar, Button, Card, Divider, Icon, PressableOpacity, Screen, SectionHeader, TitleBlock } from '@/components/ui';
 import { ChevronRight } from '@/components/ui/icons';
+import type { ProfileStats } from '@/data/profileStats';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -13,11 +14,18 @@ export type ProfileScreenProps = {
   profileError?: string | null;
   onRetryProfile?: () => void;
   onEditProfile?: () => void;
+  /** Trips, places and days away. Left out while loading or if it couldn't be worked out. */
+  stats?: ProfileStats | null;
   onSignOut: () => void;
   signingOut: boolean;
   errorMessage: string | null;
+  /** Your checklist and files across trips. */
+  onOpenMyDocuments?: () => void;
+  onOpenEmergencyContact?: () => void;
   /** Plays the intro pages again. */
   onOpenIntro?: () => void;
+  onOpenHelp?: () => void;
+  onOpenAbout?: () => void;
   /** Opens the privacy policy. */
   onOpenPrivacy?: () => void;
   onOpenCredits?: () => void;
@@ -25,29 +33,51 @@ export type ProfileScreenProps = {
   onDeleteAccount?: () => void;
 };
 
+type Link = { label: string; role: 'link' | 'button'; onPress: () => void; testID: string; negative?: boolean };
+
 /**
- * Profile, redesigned 2026-12-05: a centred photo or initials, name, email and Edit profile; a card of
- * links; then Sign out.
+ * Profile, scoped 2026-12-06 (Phase 1): photo, name, email and Edit profile; a row of travel numbers; then
+ * grouped links (Your travel, Help and about, Account); then Sign out. No approved design exists for the
+ * groups or the numbers row: dark cards and section titles from the existing components.
  */
 export function ProfileScreen({
   profile,
   profileError,
   onRetryProfile,
   onEditProfile,
+  stats,
   onSignOut,
   signingOut,
   errorMessage,
+  onOpenMyDocuments,
+  onOpenEmergencyContact,
   onOpenIntro,
+  onOpenHelp,
+  onOpenAbout,
   onOpenPrivacy,
   onOpenCredits,
   onDeleteAccount,
 }: ProfileScreenProps) {
-  const links = [
-    onOpenIntro ? { label: 'How Tomo works', role: 'link' as const, onPress: onOpenIntro, testID: 'profile-intro' } : null,
-    onOpenPrivacy ? { label: 'Privacy policy', role: 'link' as const, onPress: onOpenPrivacy, testID: 'profile-privacy' } : null,
-    onOpenCredits ? { label: 'Photo credits', role: 'link' as const, onPress: onOpenCredits, testID: 'profile-credits' } : null,
-    onDeleteAccount ? { label: 'Delete account', role: 'button' as const, onPress: onDeleteAccount, testID: 'profile-delete-account' } : null,
-  ].filter((link) => link !== null);
+  const link = (label: string, onPress: (() => void) | undefined, testID: string, role: 'link' | 'button' = 'link', negative = false): Link | null =>
+    onPress ? { label, role, onPress, testID, negative } : null;
+
+  const groups: { title: string; links: Link[] }[] = [
+    {
+      title: 'Your travel',
+      links: [link('My documents', onOpenMyDocuments, 'profile-my-documents'), link('Emergency contact', onOpenEmergencyContact, 'profile-emergency-contact')].filter((l) => l !== null),
+    },
+    {
+      title: 'Help and about',
+      links: [
+        link('How Tomo works', onOpenIntro, 'profile-intro'),
+        link('Help and support', onOpenHelp, 'profile-help'),
+        link('About Tomo', onOpenAbout, 'profile-about'),
+        link('Privacy policy', onOpenPrivacy, 'profile-privacy'),
+        link('Photo credits', onOpenCredits, 'profile-credits'),
+      ].filter((l) => l !== null),
+    },
+    { title: 'Account', links: [link('Delete account', onDeleteAccount, 'profile-delete-account', 'button', true)].filter((l) => l !== null) },
+  ].filter((g) => g.links.length > 0);
 
   return (
     <Screen testID="profile-screen" sectionGap={provisional.layout.section}>
@@ -81,26 +111,48 @@ export function ProfileScreen({
         </View>
       ) : null}
 
-      {links.length > 0 ? (
-        <Card surface="dark" style={{ paddingVertical: spacing.grid }}>
-          {links.map((link, index) => (
-            <View key={link.testID}>
-              {index > 0 ? <Divider /> : null}
-              <PressableOpacity
-                onPress={link.onPress}
-                accessibilityRole={link.role}
-                accessibilityLabel={link.label}
-                testID={link.testID}
-                className="min-h-touch flex-row items-center justify-between">
-                <AppText variant="body" tone={link.testID === 'profile-delete-account' ? 'negative' : 'white'}>
-                  {link.label}
+      {stats ? (
+        <Card surface="dark" testID="profile-stats">
+          <View className="flex-row">
+            {[
+              { label: stats.trips === 1 ? 'Trip' : 'Trips', value: stats.trips, id: 'trips' },
+              { label: stats.places === 1 ? 'Place' : 'Places', value: stats.places, id: 'places' },
+              { label: 'Days away', value: stats.daysAway, id: 'days' },
+            ].map((s) => (
+              <View key={s.id} className="flex-1 items-center" accessible accessibilityLabel={`${s.value} ${s.label}`} testID={`profile-stat-${s.id}`}>
+                <AppText variant="figure">{String(s.value)}</AppText>
+                <AppText variant="caption" tone="secondary">
+                  {s.label}
                 </AppText>
-                <Icon icon={ChevronRight} tone="secondaryText" size={provisional.icon.smallSize} />
-              </PressableOpacity>
-            </View>
-          ))}
+              </View>
+            ))}
+          </View>
         </Card>
       ) : null}
+
+      {groups.map((group) => (
+        <View key={group.title} style={{ gap: spacing.grid }}>
+          <SectionHeader title={group.title} />
+          <Card surface="dark" style={{ paddingVertical: spacing.grid }}>
+            {group.links.map((l, index) => (
+              <View key={l.testID}>
+                {index > 0 ? <Divider /> : null}
+                <PressableOpacity
+                  onPress={l.onPress}
+                  accessibilityRole={l.role}
+                  accessibilityLabel={l.label}
+                  testID={l.testID}
+                  className="min-h-touch flex-row items-center justify-between">
+                  <AppText variant="body" tone={l.negative ? 'negative' : 'white'}>
+                    {l.label}
+                  </AppText>
+                  <Icon icon={ChevronRight} tone="secondaryText" size={provisional.icon.smallSize} />
+                </PressableOpacity>
+              </View>
+            ))}
+          </Card>
+        </View>
+      ))}
 
       <Button label="Sign out" variant="dark" onPress={onSignOut} loading={signingOut} testID="profile-sign-out" />
     </Screen>

@@ -1,0 +1,40 @@
+/**
+ * Help and support copy. SUPPORT_EMAIL is empty on purpose: the contact row stays hidden until a real
+ * support address exists (needed for the store listing too). Do not invent one.
+ */
+export const SUPPORT_EMAIL = '';
+
+export type HelpTopic = { question: string; answer: string };
+
+export const HELP_TOPICS: readonly HelpTopic[] = [
+  {
+    question: 'How do I invite people to a trip?',
+    answer: 'Open the trip, then People. Share the invite link; anyone who opens it and signs in joins the trip.',
+  },
+  {
+    question: 'Who can see my documents?',
+    answer:
+      'Only you, unless you choose "Share with trip" on a file. The "Ready to go" ticks are visible to everyone on the trip so you can see who has prepared, but the files behind them are not.',
+  },
+  {
+    question: 'What does "Ready to go" mean?',
+    answer:
+      'It is a checklist for your destination: ID and visa or permits, money, health and things to carry. Tick items as you sort them out. For visas and entry rules, always check the official source linked on the list.',
+  },
+  {
+    question: 'How do I share trip photos?',
+    answer: 'Open the trip, then Photos, and add a link to a shared album from Google Photos, iCloud, Dropbox, OneDrive or similar. Tomo stores the link, not the pictures.',
+  },
+  {
+    question: 'How do I split a bill?',
+    answer: 'Add an expense on the trip and choose who it is split between. Budget shows who owes whom, and you can record repayments.',
+  },
+  {
+    question: 'Can I use a destination that is not in the list?',
+    answer: 'Yes. Type any place when you create a trip. It gets a general travel photo and the general checklist.',
+  },
+  {
+    question: 'How do I delete my account?',
+    answer: 'Profile, then Delete account. This removes your account and your private documents. It cannot be undone.',
+  },
+];

@@ -7,7 +7,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { clearOfflineFiles } from '@/lib/offlineFiles';
 
-const PREFIX = 'tomo.cache.v1:';
+const PREFIX = 'tomo.cache.v2:';
+// Older versions' copies may have a different shape, so a new version starts clean; clearing removes every version.
+const ANY_VERSION = 'tomo.cache.';
 
 type Saved = { savedAt: number; json: string };
 
@@ -53,7 +55,7 @@ export async function clearOfflineCache(): Promise<void> {
   await clearOfflineFiles();
   try {
     const keys = await AsyncStorage.getAllKeys();
-    const mine = keys.filter((k) => k.startsWith(PREFIX));
+    const mine = keys.filter((k) => k.startsWith(ANY_VERSION));
     if (mine.length > 0) await AsyncStorage.multiRemove(mine);
   } catch (error) {
     console.warn("Couldn't clear the offline copies:", error);

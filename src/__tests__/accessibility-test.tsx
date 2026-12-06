@@ -28,6 +28,7 @@ import { InviteScreen } from '@/features/invites/InviteScreen';
 import { JoinTripScreen } from '@/features/invites/JoinTripScreen';
 import { ActivityFormScreen, type ActivityFormScreenProps } from '@/features/itinerary/ActivityFormScreen';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
+import { BudgetPlanScreen } from '@/features/budget/BudgetPlanScreen';
 import { AboutScreen } from '@/features/legal/AboutScreen';
 import { HelpScreen } from '@/features/legal/HelpScreen';
 import { EmergencyContactScreen } from '@/features/profile/EmergencyContactScreen';
@@ -149,8 +150,10 @@ const screens: [string, () => ReactElement][] = [
   ['Activity: edit', () => <ActivityFormScreen {...activityForm({ mode: 'edit', title: 'Flight', onDelete: fn() })} />],
   ['Budget', () => <BudgetScreen {...budgetFixture} onOpenTrip={fn()} onViewAllTrips={fn()} onSelectFilter={fn()} />],
   ['Trip budget', () => <TripBudgetScreen {...tripBudget()} />],
+  ['Trip budget: planned', () => <TripBudgetScreen {...tripBudget({ onOpenPlan: fn(), categories: [{ key: 'food', label: 'Food', spentMinor: 150000, plannedMinor: 100000 }, { key: 'stay', label: 'Stay', spentMinor: 50000, plannedMinor: 300000 }, { key: 'uncategorised', label: 'Not categorised', spentMinor: 20000, plannedMinor: 0 }], pace: { state: 'during', day: 3, days: 7, daysLeft: 5, leftMinor: 5000000, dailyAllowanceMinor: 1000000, status: 'fast' } })} />],
   ['Trip budget: editing the budget', () => <TripBudgetScreen {...tripBudget({ budgetEdit: { ...tripBudget().budgetEdit!, editing: true } })} />],
   ['Expense: add', () => <ExpenseFormScreen {...expenseForm()} />],
+  ['Expense: add with category', () => <ExpenseFormScreen {...expenseForm({ category: 'food', onCategoryChange: fn() })} />],
   ['Expense: edit', () => <ExpenseFormScreen {...expenseForm({ mode: 'edit', amount: '100', description: 'Taxi', onDelete: fn() })} />],
   [
     'Expense: split',
@@ -208,6 +211,7 @@ const screens: [string, () => ReactElement][] = [
   ['Profile with sections', () => <ProfileScreen profile={{ name: 'Asha Rao', email: 'asha@example.invalid', photoUrl: null }} stats={{ trips: 2, places: 2, daysAway: 9 }} onEditProfile={fn()} onSignOut={fn()} signingOut={false} errorMessage={null} onOpenMyDocuments={fn()} onOpenEmergencyContact={fn()} onOpenIntro={fn()} onOpenHelp={fn()} onOpenAbout={fn()} onOpenPrivacy={fn()} onDeleteAccount={fn()} />],
   ['My documents', () => <MyDocumentsScreen trips={[{ tripId: 't1', destination: 'Goa', dates: 'Jun 1 – Jun 5', done: 3, total: 12, files: 1 }]} onOpenTrip={fn()} onBack={fn()} />],
   ['Emergency contact', () => <EmergencyContactScreen name="Asha" phone="123" onNameChange={fn()} onPhoneChange={fn()} errors={{}} saving={false} errorMessage={null} onSave={fn()} onBack={fn()} />],
+  ['Budget plan', () => <BudgetPlanScreen locale="en-IN" destination="Goa" currency="INR" totalMinor={7000000} plannedMinor={3000000} values={{ stay: '30000' }} errors={null} canEdit saving={false} errorMessage={null} onChange={fn()} onSuggest={fn()} onSave={fn()} onBack={fn()} />],
   ['Help', () => <HelpScreen onBack={fn()} onEmailSupport={fn()} supportEmail="help@example.invalid" />],
   ['About', () => <AboutScreen version="1.0.0" onBack={fn()} onOpenPrivacy={fn()} onOpenCredits={fn()} />],
   ['Photo credits', () => <PhotoCreditsScreen onBack={fn()} onOpenSource={fn()} credits={[{ place: 'Jaipur', author: 'A. Photographer', license: 'CC BY 4.0', url: 'https://commons.wikimedia.org/wiki/File:X.jpg' }]} />],

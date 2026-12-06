@@ -116,6 +116,7 @@ describe('expense reads', () => {
       trip: { id: 'trip-1', ownerId: 'user-1', destination: 'Switzerland', currency: 'INR', budgetAllocatedMinor: 5_000_000 },
       travellerCount: 0,
       expenses,
+      plan: {},
     });
   });
 

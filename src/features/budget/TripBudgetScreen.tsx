@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { AppText, Button, Card, CardList, EmptyState, IconButton, ListRow, PressableOpacity, ProgressBar, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft, Coins, Wallet } from '@/components/ui/icons';
+import type { CategoryRow, Pace } from '@/data/budgetPlan';
 import { formatMoney, percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -31,6 +32,12 @@ export type TripBudgetScreenProps = {
   onOpenExpense: (expenseId: string) => void;
   /** Who owes whom. Omit when there's nobody to split with. */
   onOpenBalances?: () => void;
+  /** Opens the budget plan (by category). Omit to hide the row. */
+  onOpenPlan?: () => void;
+  /** Spending vs plan per category. Omit or leave empty to hide the section. */
+  categories?: readonly CategoryRow[];
+  /** How spending is going while the trip is under way. */
+  pace?: Pace;
   /** Budget editing; omit to hide "Edit budget" (only the trip owner may change it). */
   budgetEdit?: {
     editing: boolean;
@@ -60,6 +67,9 @@ export function TripBudgetScreen({
   onAddExpense,
   onOpenExpense,
   onOpenBalances,
+  onOpenPlan,
+  categories = [],
+  pace,
   budgetEdit,
 }: TripBudgetScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
@@ -130,10 +140,66 @@ export function TripBudgetScreen({
         </View>
       ) : null}
 
-      {onOpenBalances ? (
+      {pace?.state === 'during' ? (
+        <Card surface="dark" testID="trip-budget-pace" style={{ padding: spacing.screenMargin }}>
+          <View style={{ gap: spacing.grid / 2 }}>
+            <AppText variant="overline" tone="secondary">
+              {`Day ${pace.day} of ${pace.days}`}
+            </AppText>
+            {pace.status === 'over' ? (
+              <AppText variant="labelEmphasis" tone="negative">
+                You are over budget with {pace.daysLeft} {pace.daysLeft === 1 ? 'day' : 'days'} to go.
+              </AppText>
+            ) : (
+              <>
+                <AppText variant="heading" testID="trip-budget-allowance">
+                  {`${fmt(pace.dailyAllowanceMinor)} a day left to spend`}
+                </AppText>
+                <AppText variant="label" tone={pace.status === 'fast' ? 'negative' : 'secondary'}>
+                  {pace.status === 'fast'
+                    ? `Spending is running ahead of the plan. About ${fmt(pace.dailyAllowanceMinor)} a day for the last ${pace.daysLeft} ${pace.daysLeft === 1 ? 'day' : 'days'} keeps you within budget.`
+                    : 'On track so far.'}
+                </AppText>
+              </>
+            )}
+          </View>
+        </Card>
+      ) : null}
+
+      {onOpenBalances || onOpenPlan ? (
         <CardList>
-          <ListRow icon={Coins} title="Balances" detail="Who owes whom" onPress={onOpenBalances} testID="trip-budget-balances" />
+          {onOpenPlan ? <ListRow icon={Wallet} title="Budget plan" detail="Plan spending by category" onPress={onOpenPlan} testID="trip-budget-plan" /> : null}
+          {onOpenBalances ? <ListRow icon={Coins} title="Balances" detail="Who owes whom" onPress={onOpenBalances} testID="trip-budget-balances" /> : null}
         </CardList>
+      ) : null}
+
+      {categories.length > 0 ? (
+        <View style={{ gap: provisional.layout.group }}>
+          <AppText variant="heading" accessibilityRole="header">
+            By category
+          </AppText>
+          <CardList testID="trip-budget-categories">
+            {categories.map((c) => {
+              const overCategory = c.plannedMinor > 0 && c.spentMinor > c.plannedMinor;
+              return (
+                <View
+                  key={c.key}
+                  accessible
+                  accessibilityLabel={c.plannedMinor > 0 ? `${c.label}: ${fmt(c.spentMinor)} spent of ${fmt(c.plannedMinor)} planned` : `${c.label}: ${fmt(c.spentMinor)} spent`}
+                  testID={`trip-budget-category-${c.key}`}
+                  style={{ paddingVertical: provisional.layout.group, gap: spacing.grid / 2 }}>
+                  <View className="flex-row items-center justify-between">
+                    <AppText variant="labelEmphasis">{c.label}</AppText>
+                    <AppText variant="label" tone={overCategory ? 'negative' : 'secondary'}>
+                      {c.plannedMinor > 0 ? `${fmt(c.spentMinor)} of ${fmt(c.plannedMinor)}` : fmt(c.spentMinor)}
+                    </AppText>
+                  </View>
+                  {c.plannedMinor > 0 ? <ProgressBar value={Math.min(c.spentMinor / c.plannedMinor, 1)} tone={overCategory ? 'negative' : 'ivory'} accessibilityLabel={`${c.label}: ${fmt(c.spentMinor)} of ${fmt(c.plannedMinor)}`} /> : null}
+                </View>
+              );
+            })}
+          </CardList>
+        </View>
       ) : null}
 
       <View style={{ gap: provisional.layout.group }}>

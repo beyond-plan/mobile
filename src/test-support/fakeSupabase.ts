@@ -1,6 +1,6 @@
 /**
  * Test-only stand-in for the Supabase client. Every awaited query records {table, op, values, filters}
- * and resolves to the next queued response for "table.op" (op: select | insert | update | delete).
+ * and resolves to the next queued response for "table.op" (op: select | insert | upsert | update | delete).
  * Storage calls are recorded with table "storage:<bucket>" and op upload | remove | list | signedUrl, queued
  * under "storage.<op>". Database function calls are recorded as table "rpc", op <name>, queued under
  * "rpc.<name>"; sign-out as table "auth", op "signOut". Unqueued calls resolve to { data: null, error: null }.
@@ -15,11 +15,13 @@ export function fakeSupabase(queue: Record<string, FakeResponse[]>) {
     const builder: Record<string, unknown> = {
       select: () => builder,
       insert: (values: unknown) => ((call.op = 'insert'), (call.values = values), builder),
+      upsert: (values: unknown) => ((call.op = 'upsert'), (call.values = values), builder),
       update: (values: unknown) => ((call.op = 'update'), (call.values = values), builder),
       delete: () => ((call.op = 'delete'), builder),
       eq: (col: string, val: unknown) => (call.filters.push(['eq', col, val]), builder),
       is: (col: string, val: unknown) => (call.filters.push(['is', col, val]), builder),
       in: (col: string, val: unknown) => (call.filters.push(['in', col, val]), builder),
+      not: (col: string, op: string, val: unknown) => (call.filters.push(['not', `${col} ${op}`, val]), builder),
       order: () => builder,
       single: () => builder,
       maybeSingle: () => builder,

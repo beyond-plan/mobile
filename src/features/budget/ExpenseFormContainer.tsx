@@ -153,6 +153,8 @@ function ExpenseForm({
       onDescriptionChange={(description) => set({ description })}
       spentOn={input.spentOn}
       onSpentOnChange={(spentOn) => set({ spentOn })}
+      category={input.category ?? null}
+      onCategoryChange={(category) => set({ category })}
       fieldErrors={fieldErrors}
       errorMessage={errorMessage}
       submitting={submitting}

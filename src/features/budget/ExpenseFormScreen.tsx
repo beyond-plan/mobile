@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, CalendarMonth, Card, DateInput, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, CalendarMonth, Card, DateInput, FilterChips, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft, ArrowRight } from '@/components/ui/icons';
+import { BUDGET_CATEGORIES } from '@/data/budgetPlan';
 import type { ExpenseFieldErrors } from '@/data/expenses';
 import { spacing } from '@/theme/tokens';
 
@@ -21,6 +22,9 @@ export type ExpenseFormScreenProps = {
   /** YYYY-MM-DD */
   spentOn: string;
   onSpentOnChange: (value: string) => void;
+  /** The chosen category key, or null for none. Tapping the chosen one again clears it. Omit onCategoryChange to hide the choice. */
+  category?: string | null;
+  onCategoryChange?: (value: string | null) => void;
   fieldErrors: ExpenseFieldErrors | null;
   errorMessage: string | null;
   submitting: boolean;
@@ -46,6 +50,8 @@ export function ExpenseFormScreen({
   onDescriptionChange,
   spentOn,
   onSpentOnChange,
+  category = null,
+  onCategoryChange,
   fieldErrors,
   errorMessage,
   submitting,
@@ -139,6 +145,18 @@ export function ExpenseFormScreen({
           />
         ) : null}
       </View>
+
+      {onCategoryChange ? (
+        <View style={{ gap: spacing.grid }}>
+          <AppText variant="labelEmphasis">Category (optional)</AppText>
+          <FilterChips
+            options={BUDGET_CATEGORIES.map((c) => ({ key: c.key, label: c.label }))}
+            value={(category ?? '') as (typeof BUDGET_CATEGORIES)[number]['key']}
+            onChange={busy || viewOnly ? undefined : (key) => onCategoryChange(key === category ? null : key)}
+            accessibilityLabel="Expense category"
+          />
+        </View>
+      ) : null}
 
       {split ? <SplitFields {...split} error={fieldErrors?.split} readOnly={busy || viewOnly} /> : null}
 

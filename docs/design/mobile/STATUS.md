@@ -69,3 +69,12 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 - Trips, Home, Budget, itinerary, overview, balances, checklist, documents, people, photos and My documents keep a saved copy and show it with a one-line notice when there is no connection. Documents have **Save on phone** (not on the web). See `docs/product/phase-2-scope.md`.
 - The notice and the Save on phone link are new, with no approved design: plain caption text and the existing action-link style, flagged for review.
 - New native modules (`expo-file-system`, `expo-sharing`): a new Android build is needed to try Save on phone.
+
+## 2026-12-07: budget planner (Phase 2, step 2)
+
+- **Expense category** (Stay, Food, Transport, Activities, Shopping, Other; optional) on the expense form.
+- **Budget plan** screen (owner edits, everyone sees): an amount per category, a running "planned vs total budget", and "Suggest a split" (about 35/25/20/10/5/5, a starting point only).
+- **Trip budget** now shows, while a trip is under way, "a day left to spend" and a warning when spending runs ahead of an even spread; and a **By category** list of spent vs planned.
+- Expenses were already tied to itinerary days by date (the day budget card), so no new link was added. Not built yet from the Phase 2 list: an optional cost per activity feeding a forecast, destination cost estimates, and a "save per month until departure" countdown.
+- Migration `20261211000000_budget_plan_and_categories.sql` (adds `expenses.category` and `trip_budget_plan`); dry-run shown, **not yet applied**. No approved design: existing components only, for your review.
+

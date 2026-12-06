@@ -30,6 +30,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     answer: 'Add an expense on the trip and choose who it is split between. Budget shows who owes whom, and you can record repayments.',
   },
   {
+    question: 'How do I plan a budget by category?',
+    answer:
+      'Open the trip budget, set a total, then tap Budget plan. Choose how much goes to stay, food, transport and the rest, or tap Suggest a split for a starting point. Pick a category when you add an expense and the budget shows spent against planned for each one.',
+  },
+  {
     question: 'Can I use a destination that is not in the list?',
     answer: 'Yes. Type any place when you create a trip. It gets a general travel photo and the general checklist.',
   },

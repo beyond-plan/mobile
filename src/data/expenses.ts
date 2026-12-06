@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { isBudgetCategory, type BudgetPlan } from '@/data/budgetPlan';
 import { namePeople, type Person } from '@/data/people';
 import type { ExpenseSplit } from '@/data/splits';
 import { isValidCalendarDate } from '@/data/trips';
@@ -27,29 +28,36 @@ export function spentByDate(expenses: readonly { spent_on: string; amount_minor:
 // ─── Trip budget screen ─────────────────────────────────────────────────────────
 
 export type TripBudgetSource = {
-  trip: { id: string; ownerId: string; destination: string; currency: string; budgetAllocatedMinor: number };
+  trip: { id: string; ownerId: string; destination: string; currency: string; budgetAllocatedMinor: number; startDate: string | null; endDate: string | null };
   travellerCount: number;
   /** Newest first. */
   expenses: readonly ExpenseRow[];
+  /** What the trip plans to spend per category; empty until the owner sets one. */
+  plan: BudgetPlan;
 };
 
 export async function fetchTripBudgetData(supabase: SupabaseClient<Database>, tripId: string): Promise<TripBudgetSource> {
-  const [tripResult, expensesResult] = await Promise.all([
-    supabase.from('trips').select('id, owner_id, destination, currency, budget_allocated_minor, trip_members(user_id)').eq('id', tripId).single(),
+  const [tripResult, expensesResult, planResult] = await Promise.all([
+    supabase.from('trips').select('id, owner_id, destination, currency, budget_allocated_minor, start_date, end_date, trip_members(user_id)').eq('id', tripId).single(),
     supabase
       .from('expenses')
       .select('*')
       .eq('trip_id', tripId)
       .order('spent_on', { ascending: false })
       .order('created_at', { ascending: false }),
+    supabase.from('trip_budget_plan').select('category, amount_minor').eq('trip_id', tripId),
   ]);
   if (tripResult.error) throw tripResult.error;
   if (expensesResult.error) throw expensesResult.error;
+  if (planResult.error) throw planResult.error;
+  const plan: BudgetPlan = {};
+  for (const row of planResult.data ?? []) if (isBudgetCategory(row.category)) plan[row.category] = row.amount_minor;
   const t = tripResult.data;
   return {
-    trip: { id: t.id, ownerId: t.owner_id, destination: t.destination, currency: t.currency, budgetAllocatedMinor: t.budget_allocated_minor },
+    trip: { id: t.id, ownerId: t.owner_id, destination: t.destination, currency: t.currency, budgetAllocatedMinor: t.budget_allocated_minor, startDate: t.start_date, endDate: t.end_date },
     travellerCount: (t.trip_members ?? []).length,
     expenses: expensesResult.data ?? [],
+    plan,
   };
 }
 
@@ -68,7 +76,7 @@ export function validateBudgetAmount(text: string, currency: string): string | n
 // ─── Expense form ───────────────────────────────────────────────────────────────
 
 /** Form values as typed. */
-export type ExpenseInput = { amount: string; description: string; spentOn: string; split?: ExpenseSplit | null };
+export type ExpenseInput = { amount: string; description: string; spentOn: string; split?: ExpenseSplit | null; /** Optional: stay, food, transport, activities, shopping or other. */ category?: string | null };
 export type ExpenseFieldErrors = { amount?: string; description?: string; spentOn?: string; split?: string };
 
 export function validateExpenseInput(input: ExpenseInput, currency: string): ExpenseFieldErrors | null {
@@ -88,6 +96,8 @@ function toExpenseValues(input: ExpenseInput, currency: string) {
     amount_minor: parseAmountToMinor(input.amount, currency)!, // validated before any write
     description: input.description.trim(),
     spent_on: input.spentOn.trim(),
+    // null clears it; left out when the form had nothing to say about it.
+    ...(input.category === undefined ? {} : { category: isBudgetCategory(input.category) ? input.category : null }),
     // Left out entirely when the form had nothing to say about splitting.
     ...(input.split === undefined ? {} : { paid_by: input.split?.paidBy ?? null, split_between: input.split ? [...input.split.between] : null }),
   };
@@ -133,7 +143,7 @@ export async function fetchExpenseFormData(
     existing: {
       id: e.id,
       createdBy: e.created_by,
-      input: { amount: formatAmountInput(e.amount_minor, trip.currency), description: e.description, spentOn: e.spent_on, split },
+      input: { amount: formatAmountInput(e.amount_minor, trip.currency), description: e.description, spentOn: e.spent_on, split, category: e.category },
     },
   };
 }

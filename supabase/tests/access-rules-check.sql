@@ -101,6 +101,7 @@ begin
   insert into public.trip_albums (id, trip_id, url, title, added_by) values
     (alb_a, trip_a, 'https://photos.app.goo.gl/a', 'A album', a),
     (alb_b, trip_a, 'https://photos.app.goo.gl/b', 'B album', b);
+  insert into public.trip_budget_plan (trip_id, category, amount_minor) values (trip_a, 'food', 1000);
   insert into public.trip_invites (trip_id, token, created_by, expires_at) values
     (trip_a, tok_a, a, now() + interval '7 days'),
     (trip_c, tok_c, c, now() + interval '7 days'),
@@ -149,6 +150,7 @@ begin
     ('anon', 'reads checklist',              'select count(*) from public.checklist_items', 'blocked'),
     ('anon', 'reads documents',              'select count(*) from public.documents', 'blocked'),
     ('anon', 'reads albums',                 'select count(*) from public.trip_albums', 'blocked'),
+    ('anon', 'reads the budget plan',        'select count(*) from public.trip_budget_plan', 'blocked'),
     ('anon', 'reads readiness ticks',       'select count(*) from public.trip_readiness', 'blocked'),
     ('anon', 'reads invite links',           'select count(*) from public.trip_invites', 'blocked'),
     ('anon', 'reads files',                  'select count(*) from storage.objects where bucket_id = ''trip-documents''', 'blocked'),
@@ -191,6 +193,19 @@ begin
     ('B', 'adds an album',                  'insert into public.trip_albums (trip_id, url, title) values (@trip_a, ''https://photos.app.goo.gl/x'', ''New'')', 'allowed'),
     ('B', 'deletes own album',              'delete from public.trip_albums where id = @alb_b', 'allowed'),
     ('A', 'removes an album as owner',      'delete from public.trip_albums where id = @alb_a', 'allowed'),
+    ('C', 'reads A''s budget plan',         'select count(*) from public.trip_budget_plan where trip_id = @trip_a', 'n=0'),
+    ('C', 'plans A''s budget',              'insert into public.trip_budget_plan (trip_id, category, amount_minor) values (@trip_a, ''stay'', 5)', 'blocked'),
+    ('B', 'reads the trip''s budget plan',  'select count(*) from public.trip_budget_plan where trip_id = @trip_a', 'n=1'),
+    ('B', 'plans the trip''s budget',       'insert into public.trip_budget_plan (trip_id, category, amount_minor) values (@trip_a, ''stay'', 5)', 'blocked'),
+    ('B', 'changes the budget plan',        'update public.trip_budget_plan set amount_minor = 5 where trip_id = @trip_a', 'blocked'),
+    ('B', 'clears the budget plan',         'delete from public.trip_budget_plan where trip_id = @trip_a', 'blocked'),
+    ('A', 'plans the budget as owner',      'insert into public.trip_budget_plan (trip_id, category, amount_minor) values (@trip_a, ''stay'', 5)', 'allowed'),
+    ('A', 'changes the budget plan',        'update public.trip_budget_plan set amount_minor = 5 where trip_id = @trip_a', 'allowed'),
+    ('A', 'plans an unknown category',      'insert into public.trip_budget_plan (trip_id, category, amount_minor) values (@trip_a, ''yachts'', 5)', 'refused'),
+    ('A', 'plans a zero amount',            'insert into public.trip_budget_plan (trip_id, category, amount_minor) values (@trip_a, ''stay'', 0)', 'refused'),
+    ('A', 'tags an expense with a made-up category', 'update public.expenses set category = ''yachts'' where id = @exp_aa', 'refused'),
+    ('A', 'tags own expense',               'update public.expenses set category = ''food'' where id = @exp_aa', 'allowed'),
+    ('B', 'tags A''s expense',              'update public.expenses set category = ''food'' where id = @exp_aa', 'blocked'),
     ('A', 'reads B''s private document',    'select count(*) from public.documents where id = @doc_bp', 'n=0'),
     ('A', 'opens B''s private file',        'select count(*) from storage.objects where name = ''#trip_a/bp.pdf''', 'n=0'),
     ('A', 'sees B''s shared document',      'select count(*) from public.documents where title = ''Hotel''', 'n=1'),

@@ -127,6 +127,36 @@ export type Database = {
           },
         ]
       }
+      trip_budget_plan: {
+        Row: {
+          amount_minor: number
+          category: string
+          trip_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_minor: number
+          category: string
+          trip_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_minor?: number
+          category?: string
+          trip_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_budget_plan_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       trip_albums: {
         Row: {
           added_by: string | null
@@ -166,6 +196,7 @@ export type Database = {
       expenses: {
         Row: {
           amount_minor: number
+          category: string | null
           created_at: string
           created_by: string | null
           description: string
@@ -178,6 +209,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount_minor: number
+          category?: string | null
           created_at?: string
           created_by?: string | null
           description: string
@@ -189,6 +221,7 @@ export type Database = {
         }
         Update: {
           amount_minor?: number
+          category?: string | null
           created_at?: string
           created_by?: string | null
           description?: string

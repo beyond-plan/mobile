@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
+import { budgetPace, summariseByCategory } from '@/data/budgetPlan';
 import { fetchTripBudgetData, updateTripBudget, validateBudgetAmount } from '@/data/expenses';
 import { TripBudgetScreen } from '@/features/budget/TripBudgetScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { formatShortDate } from '@/lib/dateFormat';
 import { formatAmountInput, parseAmountToMinor } from '@/lib/money';
+import { localIsoDate } from '@/lib/tripStatus';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { useCacheKey } from '@/lib/useCacheKey';
@@ -35,7 +37,7 @@ export default function TripBudgetRoute() {
     return <ErrorScreen title="Trip budget" message={state.message} actionLabel="Try again" onAction={retry} testID="trip-budget-error" />;
   }
 
-  const { trip, expenses, travellerCount } = state.data;
+  const { trip, expenses, travellerCount, plan } = state.data;
   const canSplit = travellerCount > 1 || expenses.some((e) => e.split_between);
 
   async function onSaveBudget() {
@@ -74,6 +76,9 @@ export default function TripBudgetRoute() {
       onBack={onBack}
       onAddExpense={() => router.push({ pathname: '/trips/[tripId]/expense/new', params: { tripId } })}
       onOpenExpense={(expenseId) => router.push({ pathname: '/trips/[tripId]/expense/[expenseId]', params: { tripId, expenseId } })}
+      onOpenPlan={() => router.push({ pathname: '/trips/[tripId]/budget-plan', params: { tripId } })}
+      categories={summariseByCategory(expenses, plan ?? {})}
+      pace={budgetPace({ budgetMinor: trip.budgetAllocatedMinor, spentMinor: expenses.reduce((sum, e) => sum + e.amount_minor, 0), startDate: trip.startDate, endDate: trip.endDate, today: localIsoDate() })}
       onOpenBalances={canSplit ? () => router.push({ pathname: '/trips/[tripId]/balances', params: { tripId } }) : undefined}
       budgetEdit={
         trip.ownerId === userId

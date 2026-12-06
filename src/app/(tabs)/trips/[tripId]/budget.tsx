@@ -8,6 +8,7 @@ import { formatShortDate } from '@/lib/dateFormat';
 import { formatAmountInput, parseAmountToMinor } from '@/lib/money';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
@@ -20,7 +21,7 @@ export default function TripBudgetRoute() {
   const userId = session?.user.id ?? null;
 
   const load = useCallback(() => fetchTripBudgetData(getSupabaseClient(), tripId), [tripId]);
-  const { state, retry, refresh } = useFocusLoad(tripId ? load : null, "Couldn't load this trip's budget. Please try again.");
+  const { state, retry, refresh } = useFocusLoad(tripId ? load : null, "Couldn't load this trip's budget. Please try again.", useCacheKey(`trip:${tripId}:budget`));
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');

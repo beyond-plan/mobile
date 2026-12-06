@@ -6,6 +6,7 @@ import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens
 import { MyDocumentsScreen } from '@/features/profile/MyDocumentsScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
@@ -16,7 +17,7 @@ export default function MyDocumentsRoute() {
   const userId = session?.user.id ?? null;
   const locale = Intl.DateTimeFormat().resolvedOptions().locale;
   const load = useCallback(() => fetchMyDocuments(getSupabaseClient(), userId!, locale), [userId, locale]);
-  const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your documents. Please try again.");
+  const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your documents. Please try again.", useCacheKey(`my-documents`));
 
   if (initializing) return null;
   if (!session) return <Redirect href="/sign-in" />;

@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import {
@@ -19,9 +19,11 @@ import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens
 import { DocumentsScreen } from '@/features/documents/DocumentsScreen';
 import { buildReadinessView, fetchDocumentsPageData, setReady } from '@/data/readiness';
 import { formatShortDate } from '@/lib/dateFormat';
+import { listSavedFiles, offlineFilesSupported, openSavedFile, removeSavedFile, saveFileOffline, type SavedFiles } from '@/lib/offlineFiles';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { localIsoDate } from '@/lib/tripStatus';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
@@ -39,7 +41,7 @@ export default function DocumentsRoute() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const load = useCallback(() => fetchDocumentsPageData(getSupabaseClient(), tripId, userId ?? '', LOCALE), [tripId, userId]);
-  const { state, retry, update } = useFocusLoad(tripId && userId ? load : null, "Couldn't load this trip's documents. Please try again.");
+  const { state, retry, update } = useFocusLoad(tripId && userId ? load : null, "Couldn't load this trip's documents. Please try again.", useCacheKey(`trip:${tripId}:documents`));
 
   const [pending, setPending] = useState<Pending | null>(null);
   const [picking, setPicking] = useState(false);
@@ -47,6 +49,17 @@ export default function DocumentsRoute() {
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [readyBusyKeys, setReadyBusyKeys] = useState<ReadonlySet<string>>(new Set());
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedFiles>({});
+  useEffect(() => {
+    if (!userId || !offlineFilesSupported) return;
+    let cancelled = false;
+    listSavedFiles(userId).then((files) => {
+      if (!cancelled) setSaved(files);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   const onBack = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/trips/[tripId]', params: { tripId } }));
 
@@ -118,6 +131,20 @@ export default function DocumentsRoute() {
     const doc = documents.find((d) => d.id === id);
     if (!doc || busyIds.has(id)) return;
     setErrorMessage(null);
+    // A copy saved on the phone opens at once, with or without signal.
+    const copy = saved[id];
+    if (copy) {
+      setBusy(id, true);
+      try {
+        await openSavedFile(copy);
+      } catch (e) {
+        console.warn('Failed to open a saved document:', e);
+        setErrorMessage("Couldn't open the saved copy. Try removing it from the phone and saving it again.");
+      } finally {
+        setBusy(id, false);
+      }
+      return;
+    }
     // Browsers block tabs opened after a network wait, so on web open it now and point it at the file once the link is ready.
     const webTab = Platform.OS === 'web' ? window.open('', '_blank') : null;
     setBusy(id, true);
@@ -129,6 +156,23 @@ export default function DocumentsRoute() {
       console.warn('Failed to open document:', e);
       webTab?.close();
       setErrorMessage("Couldn't open that document. Please try again.");
+    } finally {
+      setBusy(id, false);
+    }
+  }
+
+  /** Keeps a file on the phone (or takes it off) so it opens with no signal. */
+  async function onToggleOffline(id: string) {
+    const doc = documents.find((d) => d.id === id);
+    if (!doc || !userId || busyIds.has(id)) return;
+    setErrorMessage(null);
+    setBusy(id, true);
+    try {
+      if (saved[id]) setSaved(await removeSavedFile(userId, id));
+      else setSaved(await saveFileOffline(userId, doc, await getDocumentLink(getSupabaseClient(), doc.storagePath)));
+    } catch (e) {
+      console.warn('Failed to change the saved copy:', e);
+      setErrorMessage(saved[id] ? "Couldn't remove it from the phone." : "Couldn't save that on the phone. Check your connection and try again.");
     } finally {
       setBusy(id, false);
     }
@@ -201,6 +245,7 @@ export default function DocumentsRoute() {
     setBusy(id, true);
     try {
       await deleteDocument(getSupabaseClient(), doc);
+      if (userId && saved[id]) setSaved(await removeSavedFile(userId, id));
       update((data) => ({ ...data, documents: { ...data.documents, documents: data.documents.documents.filter((d) => d.id !== id) } }));
     } catch (e) {
       console.warn('Failed to delete document:', e);
@@ -247,6 +292,7 @@ export default function DocumentsRoute() {
       onOpen={onOpen}
       onDelete={onDelete}
       onToggleShare={onToggleShare}
+      offline={offlineFilesSupported ? { savedIds: new Set(Object.keys(saved)), onToggle: onToggleOffline } : undefined}
       onBack={onBack}
     />
   );

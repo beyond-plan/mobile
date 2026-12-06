@@ -9,6 +9,7 @@ import { TripOverviewScreen } from '@/features/trip-overview/TripOverviewScreen'
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { localIsoDate } from '@/lib/tripStatus';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 // No central device-locale wiring exists yet (profiles.locale's "null = device locale" default is
@@ -56,7 +57,7 @@ function LiveTripOverview({ tripId, onBack }: { tripId: string; onBack: () => vo
     const data = await fetchTripOverviewData(getSupabaseClient(), tripId, null);
     return { props: assembleTripOverviewProps(data, LOCALE, localIsoDate()), ownerId: data.trip.owner_id };
   }, [tripId]);
-  const { state } = useFocusLoad(load, "Couldn't load this trip. Please try again.");
+  const { state } = useFocusLoad(load, "Couldn't load this trip. Please try again.", useCacheKey(`trip:${tripId}:overview`));
 
   if (state.status === 'loading') return <LoadingScreen title="Trip Overview" testID="trip-overview-loading" />;
   if (state.status === 'error') {

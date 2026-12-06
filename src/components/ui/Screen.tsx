@@ -2,7 +2,10 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { describeSavedAt, useStaleSince } from '@/lib/offlineStatus';
 import { provisional } from '@/theme/provisional';
+
+import { AnnouncedText } from './AnnouncedText';
 
 type Props = {
   /** Fixed header above the scrolling content (e.g. ScreenHeader). */
@@ -35,6 +38,7 @@ type Props = {
  * area. The bottom inset is owned by the tab bar shell, which is wired in the screen phase.
  */
 export function Screen({ header, footer, growContent, sectionGap = provisional.layout.stack, edgeToEdge = false, children, testID }: Props) {
+  const staleSince = useStaleSince();
   const body = (
     <>
       {header ? <View className="px-screen">{header}</View> : null}
@@ -43,6 +47,11 @@ export function Screen({ header, footer, growContent, sectionGap = provisional.l
         contentContainerClassName={`${edgeToEdge ? '' : 'px-screen'} ${footer ? '' : 'pb-screen'}`}
         contentContainerStyle={{ gap: sectionGap, ...(growContent ? { flexGrow: 1 } : null) }}
         keyboardShouldPersistTaps={footer ? 'handled' : undefined}>
+        {staleSince !== null ? (
+          <AnnouncedText variant="caption" tone="secondary" testID="offline-notice" className={edgeToEdge ? 'px-screen' : undefined}>
+            {`No connection. Showing what was saved ${describeSavedAt(staleSince)}. Changes need a connection.`}
+          </AnnouncedText>
+        ) : null}
         {children}
       </ScrollView>
       {footer ? (

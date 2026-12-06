@@ -10,6 +10,7 @@ import { formatShortDate } from '@/lib/dateFormat';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { localIsoDate } from '@/lib/tripStatus';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 const LOCALE = 'en-IN';
@@ -20,7 +21,7 @@ export default function PhotosRoute() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const load = useCallback(() => fetchAlbumsData(getSupabaseClient(), tripId), [tripId]);
-  const { state, retry, update } = useFocusLoad(tripId ? load : null, "Couldn't load this trip's photos. Please try again.");
+  const { state, retry, update } = useFocusLoad(tripId ? load : null, "Couldn't load this trip's photos. Please try again.", useCacheKey(`trip:${tripId}:photos`));
 
   const [url, setUrl] = useState('');
   const [title, setTitle] = useState('');

@@ -6,6 +6,7 @@ import { assembleItineraryProps, fetchItineraryData } from '@/data/itinerary';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
@@ -33,7 +34,7 @@ function LiveItinerary({ tripId, onBack }: { tripId: string | null; onBack: () =
     const data = await fetchItineraryData(getSupabaseClient(), tripId!);
     return assembleItineraryProps(data, LOCALE);
   }, [tripId]);
-  const { state, retry } = useFocusLoad(tripId ? load : null, "Couldn't load this itinerary. Please try again.");
+  const { state, retry } = useFocusLoad(tripId ? load : null, "Couldn't load this itinerary. Please try again.", useCacheKey(`trip:${tripId}:itinerary`));
 
   if (state.status === 'loading') return <LoadingScreen title="Itinerary" testID="itinerary-loading" />;
   if (state.status === 'error') {

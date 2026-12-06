@@ -63,3 +63,9 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 - No approved design exists for any of this: it uses the existing dark cards, section titles and list rows. Needs a design reference if you want a different look.
 - Help and support has questions and answers only. The "Email support" button stays hidden until a real address is put in `src/content/help.ts` (`SUPPORT_EMAIL`). About has the version and privacy/credits links; Terms of service are not written yet, so none are linked.
 - Not built yet: **In memory of Jenny** (waiting for your words and photos). Phase 2 and later items from the scoping list are untouched.
+
+## 2026-12-07: offline (Phase 2, step 1)
+
+- Trips, Home, Budget, itinerary, overview, balances, checklist, documents, people, photos and My documents keep a saved copy and show it with a one-line notice when there is no connection. Documents have **Save on phone** (not on the web). See `docs/product/phase-2-scope.md`.
+- The notice and the Save on phone link are new, with no approved design: plain caption text and the existing action-link style, flagged for review.
+- New native modules (`expo-file-system`, `expo-sharing`): a new Android build is needed to try Save on phone.

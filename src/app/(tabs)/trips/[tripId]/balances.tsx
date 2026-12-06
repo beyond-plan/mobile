@@ -7,6 +7,7 @@ import { BalancesScreen } from '@/features/balances/BalancesScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
@@ -16,7 +17,7 @@ export default function BalancesRoute() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const userId = useAuth().session?.user.id;
   const load = useCallback(() => fetchBalances(getSupabaseClient(), tripId, userId!), [tripId, userId]);
-  const { state, retry, refresh } = useFocusLoad(tripId && userId ? load : null, "Couldn't load the balances. Please try again.");
+  const { state, retry, refresh } = useFocusLoad(tripId && userId ? load : null, "Couldn't load the balances. Please try again.", useCacheKey(`trip:${tripId}:balances`));
   const [working, setWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Guards a second tap landing before the disabled state has rendered.

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { DOCUMENTS_BUCKET } from '@/data/documents';
 import { removeAllPhotos } from '@/data/profile';
+import { clearOfflineCache } from '@/lib/offlineCache';
 import type { Database } from '@/types/database';
 
 /** Typed on the confirmation screen to enable the final button. */
@@ -53,4 +54,5 @@ export async function deleteMyAccount(supabase: SupabaseClient<Database>, userId
   if (error) throw error;
 
   await supabase.auth.signOut({ scope: 'local' });
+  await clearOfflineCache();
 }

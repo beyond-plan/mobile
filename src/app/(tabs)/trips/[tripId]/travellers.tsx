@@ -6,6 +6,7 @@ import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens
 import { TravellersScreen } from '@/features/travellers/TravellersScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
@@ -15,7 +16,7 @@ export default function TravellersRoute() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const userId = useAuth().session?.user.id;
   const load = useCallback(() => fetchTravellers(getSupabaseClient(), tripId, userId!, LOCALE), [tripId, userId]);
-  const { state, retry, refresh } = useFocusLoad(tripId && userId ? load : null, "Couldn't load this trip's travellers. Please try again.");
+  const { state, retry, refresh } = useFocusLoad(tripId && userId ? load : null, "Couldn't load this trip's travellers. Please try again.", useCacheKey(`trip:${tripId}:travellers`));
   const [working, setWorking] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Guards a second tap landing before the disabled state has rendered.

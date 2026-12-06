@@ -34,6 +34,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     answer: 'Yes. Type any place when you create a trip. It gets a general travel photo and the general checklist.',
   },
   {
+    question: 'Can I use Tomo without internet?',
+    answer:
+      'You can read your trips, itinerary, checklist and budget without a connection: Tomo shows the last copy it saved and tells you so. Adding or changing things needs a connection. For tickets and visas, tap "Save on phone" on a file in Documents and it opens even with no signal.',
+  },
+  {
     question: 'How do I delete my account?',
     answer: 'Profile, then Delete account. This removes your account and your private documents. It cannot be undone.',
   },

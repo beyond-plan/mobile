@@ -1,7 +1,9 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 
 import { assembleTripsListItems, fetchUserTrips, type TripsListItem } from '@/data/trips';
+import { cacheKey, isConnectionError, loadCache, saveCache } from '@/lib/offlineCache';
+import { setStale } from '@/lib/offlineStatus';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
 // No central device-locale wiring exists yet — 'en-IN' matches every fixture and src/lib test in the
@@ -9,7 +11,8 @@ import { getSupabaseClient } from '@/lib/supabase/client';
 const LOCALE = 'en-IN';
 
 export type LoadTripsListResult =
-  | { status: 'ok'; trips: readonly TripsListItem[] }
+  /** savedAt is set when this is the saved copy shown because there's no connection. */
+  | { status: 'ok'; trips: readonly TripsListItem[]; savedAt?: number }
   | { status: 'error'; message: string };
 
 /**
@@ -19,9 +22,13 @@ export type LoadTripsListResult =
 export async function loadTripsListPage(userId: string): Promise<LoadTripsListResult> {
   try {
     const rows = await fetchUserTrips(getSupabaseClient(), userId);
-    return { status: 'ok', trips: assembleTripsListItems(rows, LOCALE) };
+    const trips = assembleTripsListItems(rows, LOCALE);
+    void saveCache(cacheKey(userId, 'trips'), trips);
+    return { status: 'ok', trips };
   } catch (error) {
     console.warn('Failed to load trips:', error);
+    const saved = isConnectionError(error) ? await loadCache<TripsListItem[]>(cacheKey(userId, 'trips')) : null;
+    if (saved) return { status: 'ok', trips: saved.data, savedAt: saved.savedAt };
     return { status: 'error', message: "Couldn't load your trips. Please try again." };
   }
 }
@@ -49,12 +56,19 @@ export type UseTripsListResult = {
 export function useTripsList(userId: string | null): UseTripsListResult {
   const [fetchedTrips, setFetchedTrips] = useState<readonly TripsListItem[] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const id = useId();
+  useEffect(() => {
+    setStale(id, savedAt);
+    return () => setStale(id, null);
+  }, [id, savedAt]);
 
   const load = useCallback(async (uid: string, isCancelled: () => boolean) => {
     const result = await loadTripsListPage(uid);
     if (isCancelled()) return;
     if (result.status === 'ok') {
       setFetchedTrips(result.trips);
+      setSavedAt(result.savedAt ?? null);
       setErrorMessage(null);
     } else {
       setErrorMessage(result.message);

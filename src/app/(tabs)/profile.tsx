@@ -7,16 +7,17 @@ import { fetchProfileStats } from '@/data/profileStats';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 export default function ProfileRoute() {
   const { session, signOut } = useAuth();
   const userId = session?.user.id ?? null;
   const load = useCallback(() => fetchProfile(getSupabaseClient(), userId!), [userId]);
-  const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your profile.");
+  const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your profile.", useCacheKey(`profile`));
   const loadStats = useCallback(() => fetchProfileStats(getSupabaseClient(), new Date().toISOString().slice(0, 10)), []);
   // Optional extra: if it can't load, the rest of the page still works.
-  const { state: statsState } = useFocusLoad(userId ? loadStats : null, "Couldn't load your travel numbers.");
+  const { state: statsState } = useFocusLoad(userId ? loadStats : null, "Couldn't load your travel numbers.", useCacheKey(`profile-stats`));
   const [signingOut, setSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 

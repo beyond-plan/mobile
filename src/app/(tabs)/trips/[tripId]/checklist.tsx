@@ -12,13 +12,14 @@ import {
 import { ChecklistScreen } from '@/features/checklist/ChecklistScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 /** A trip's checklist. Ticks and removals show immediately and are rolled back if saving fails. */
 export default function ChecklistRoute() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const load = useCallback(() => fetchChecklistData(getSupabaseClient(), tripId), [tripId]);
-  const { state, retry, update } = useFocusLoad(tripId ? load : null, "Couldn't load this checklist. Please try again.");
+  const { state, retry, update } = useFocusLoad(tripId ? load : null, "Couldn't load this checklist. Please try again.", useCacheKey(`trip:${tripId}:checklist`));
 
   const [newLabel, setNewLabel] = useState('');
   const [newLabelError, setNewLabelError] = useState<string | null>(null);

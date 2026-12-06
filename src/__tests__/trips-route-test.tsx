@@ -14,6 +14,7 @@
  *     resolving before the test's own assertions run, which proved unreliable in this React
  *     19 + jest-expo setup during earlier iterations of this test.
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
@@ -88,6 +89,25 @@ describe('loadTripsListPage', () => {
     mockFetchUserTrips.mockRejectedValue(new Error('boom'));
     const result = await loadTripsListPage('user-1');
     expect(result).toEqual({ status: 'error', message: "Couldn't load your trips. Please try again." });
+  });
+});
+
+describe('loadTripsListPage with no connection', () => {
+  it('shows the last saved list, marked as saved, and errors if there is none or the failure is something else', async () => {
+    await AsyncStorage.clear();
+    mockFetchUserTrips.mockRejectedValue(new TypeError('Network request failed'));
+    expect((await loadTripsListPage('user-9')).status).toBe('error');
+
+    mockFetchUserTrips.mockResolvedValue([PARIS_TRIP]);
+    await loadTripsListPage('user-9');
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    mockFetchUserTrips.mockRejectedValue(new TypeError('Network request failed'));
+    const offline = await loadTripsListPage('user-9');
+    expect(offline).toMatchObject({ status: 'ok', trips: [{ id: 'paris-trip', destination: 'Paris' }] });
+    expect((offline as { savedAt?: number }).savedAt).toEqual(expect.any(Number));
+
+    mockFetchUserTrips.mockRejectedValue({ message: 'permission denied' });
+    expect((await loadTripsListPage('user-9')).status).toBe('error');
   });
 });
 

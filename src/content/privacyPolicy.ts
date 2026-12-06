@@ -78,7 +78,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'How we protect it',
     paragraphs: [
-      'Data travels encrypted (HTTPS). Access rules in our database let you reach only your own account and the trips you belong to. Uploaded documents are stored privately and opened only through links that expire after one minute. Profile photos are stored privately too, opened through links that expire after an hour, and shrunk in the app before upload, which removes details such as where the picture was taken.',
+      'Data travels encrypted (HTTPS). Access rules in our database let you reach only your own account and the trips you belong to. Uploaded documents are stored privately and opened only through links that expire after one minute. To work without a connection, the app keeps a saved copy of the trip details you have viewed on your phone, and copies of any documents you choose to "Save on phone"; these stay in the app’s private storage and are deleted when you sign out or delete your account. Profile photos are stored privately too, opened through links that expire after an hour, and shrunk in the app before upload, which removes details such as where the picture was taken.',
     ],
   },
   {

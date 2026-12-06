@@ -4,6 +4,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
+import { clearOfflineCache } from '@/lib/offlineCache';
+
 import { createAuthCallbackHandler, parseAuthCallbackUrl } from './authCallback';
 import { getSupabaseClient } from './client';
 
@@ -175,6 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signOut() {
         const { error } = await getClient().auth.signOut();
         if (error) throw error;
+        await clearOfflineCache();
       },
     }),
     [session, initializing, getClient, getCallbackHandler],

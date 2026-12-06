@@ -51,6 +51,8 @@ export type DocumentsScreenProps = {
   onOpen: (documentId: string) => void;
   onDelete: (documentId: string) => void;
   onToggleShare: (documentId: string) => void;
+  /** Saving files on the phone for no-signal use; left out where that isn't possible (the web). */
+  offline?: { savedIds: ReadonlySet<string>; onToggle: (documentId: string) => void };
   onBack: () => void;
   /** Which section opens first. */
   initialTab?: 'ready' | 'files';
@@ -80,6 +82,7 @@ export function DocumentsScreen({
   onOpen,
   onDelete,
   onToggleShare,
+  offline,
   onBack,
   initialTab = 'ready',
 }: DocumentsScreenProps) {
@@ -164,11 +167,11 @@ export function DocumentsScreen({
                       {doc.title}
                     </AppText>
                     <AppText variant="caption" tone="secondary">
-                      {doc.details} · {doc.shared ? 'Shared with the trip' : 'Only you'}
+                      {doc.details} · {doc.shared ? 'Shared with the trip' : 'Only you'}{offline?.savedIds.has(doc.id) ? ' · Saved on phone' : ''}
                     </AppText>
                   </View>
                 </PressableOpacity>
-                {doc.canShare || doc.canDelete ? (
+                {doc.canShare || doc.canDelete || offline ? (
                   <View className="flex-row" style={{ gap: provisional.layout.section, paddingLeft: 44 + provisional.layout.group }}>
                     {doc.canShare ? (
                       <AppText
@@ -181,6 +184,19 @@ export function DocumentsScreen({
                         style={{ paddingVertical: spacing.grid }}
                         testID={`documents-share-${doc.id}`}>
                         {doc.shared ? 'Make private' : 'Share with trip'}
+                      </AppText>
+                    ) : null}
+                    {offline ? (
+                      <AppText
+                        variant="labelEmphasis"
+                        tone="secondary"
+                        accessibilityRole="button"
+                        accessibilityLabel={offline.savedIds.has(doc.id) ? `Remove ${doc.title} from this phone` : `Save ${doc.title} on this phone for offline use`}
+                        onPress={busy ? undefined : () => offline.onToggle(doc.id)}
+                        className="min-h-touch"
+                        style={{ paddingVertical: spacing.grid }}
+                        testID={`documents-offline-${doc.id}`}>
+                        {offline.savedIds.has(doc.id) ? 'Remove from phone' : 'Save on phone'}
                       </AppText>
                     ) : null}
                     {doc.canDelete ? (

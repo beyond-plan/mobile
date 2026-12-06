@@ -190,6 +190,7 @@ const screens: [string, () => ReactElement][] = [
   ['Checklist', () => <ChecklistScreen destination="Switzerland" items={[{ id: 'c1', label: 'Passport', done: true, position: 0 }, { id: 'c2', label: 'Insurance', done: false, position: 1 }]} busyIds={new Set()} newLabel="" onNewLabelChange={fn()} newLabelError={null} adding={false} onAdd={fn()} onToggle={fn()} onRemove={fn()} errorMessage={null} onBack={fn()} />],
   ['Documents: ready to go', () => <DocumentsScreen {...documents()} />],
   ['Documents: my files', () => <DocumentsScreen {...documents({ initialTab: 'files' })} />],
+  ['Documents: saved on phone', () => <DocumentsScreen {...documents({ initialTab: 'files', offline: { savedIds: new Set(['mine']), onToggle: fn() } })} />],
   ['Documents: ready to go, beach trip', () => <DocumentsScreen {...documents({ readiness: sampleReadiness('Maldives') })} />],
   ['Photos', () => <AlbumsScreen {...albums()} />],
   ['Photos: empty with errors', () => <AlbumsScreen {...albums({ albums: [], urlError: 'Paste the album link.', errorMessage: 'Nope' })} />],

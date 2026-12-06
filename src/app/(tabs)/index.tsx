@@ -7,6 +7,7 @@ import { HomeScreen } from '@/features/home/HomeScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { localIsoDate } from '@/lib/tripStatus';
+import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
@@ -20,7 +21,7 @@ export default function HomeRoute() {
     const data = await fetchHomeData(getSupabaseClient(), userId!);
     return assembleHomeProps(data, LOCALE, localIsoDate());
   }, [userId]);
-  const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your trips. Please try again.");
+  const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your trips. Please try again.", useCacheKey(`home`));
 
   if (state.status === 'loading') return <LoadingScreen title="Home" testID="home-loading" />;
   if (state.status === 'error') {

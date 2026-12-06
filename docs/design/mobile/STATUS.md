@@ -43,3 +43,10 @@ Home, Trip Overview, Budget and the tab bar were redesigned and approved; the sa
 ## 2026-12-06: named Tomo, new logo
 
 Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme `tomo://`, logo: the user-supplied apple-leaf T beside the name (in-app lockups; the app icon and splash still use the earlier T pin). `tomo://auth/callback` was added to the development sign-in settings on 2026-12-06 (user-approved; `config push`, only that list changed; `jenny://` and `prava://` kept for earlier test builds). Production needs the `tomo://` link at release. No build has been made since the rename.
+
+## 2026-12-06: shared album links, "Ready to go" and private documents
+
+- **Photos (album links):** each trip lists links to shared albums (Google Photos, iCloud, Dropbox, OneDrive, Drive and a few others). Tomo stores only the link. Applied to dev: `20261208000000_trip_albums.sql`.
+- **Documents is now two sections** (user decisions 2026-12-06). *Ready to go*: a per-destination list (identity, visa and entry, money, health, things to carry) that each traveller ticks for themselves; everyone sees who has ticked what, never a document. *My files*: uploads are private to the uploader unless they choose "Share with trip". The lists live in `src/content/readiness.ts`; places come from `src/data/destinations.ts` (country and kind of place pick the list). Visa and entry content is general guidance plus a link to the official site, never a promise of what a passport needs. Migration: `20261209000000_private_documents_and_readiness.sql` (draft, not applied until approved). Files uploaded before it stay shared.
+- **Account deletion** now also removes the person's private files on other trips.
+- No approved design exists for these screens; they are built from existing components in the Create Trip style. The `Images` and `ExternalLink` icons are additions to the icon mapping, to be confirmed.

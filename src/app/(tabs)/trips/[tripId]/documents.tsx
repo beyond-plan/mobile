@@ -8,8 +8,8 @@ import {
   ALLOWED_DOCUMENT_TYPES,
   deleteDocument,
   describeFile,
-  fetchDocumentsData,
   getDocumentLink,
+  setDocumentShared,
   titleFromFileName,
   uploadDocument,
   validateDocumentTitle,
@@ -17,6 +17,7 @@ import {
 } from '@/data/documents';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { DocumentsScreen } from '@/features/documents/DocumentsScreen';
+import { buildReadinessView, fetchDocumentsPageData, setReady } from '@/data/readiness';
 import { formatShortDate } from '@/lib/dateFormat';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -37,13 +38,14 @@ export default function DocumentsRoute() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
-  const load = useCallback(() => fetchDocumentsData(getSupabaseClient(), tripId), [tripId]);
-  const { state, retry, update } = useFocusLoad(tripId ? load : null, "Couldn't load this trip's documents. Please try again.");
+  const load = useCallback(() => fetchDocumentsPageData(getSupabaseClient(), tripId, userId ?? '', LOCALE), [tripId, userId]);
+  const { state, retry, update } = useFocusLoad(tripId && userId ? load : null, "Couldn't load this trip's documents. Please try again.");
 
   const [pending, setPending] = useState<Pending | null>(null);
   const [picking, setPicking] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
+  const [readyBusyKeys, setReadyBusyKeys] = useState<ReadonlySet<string>>(new Set());
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const onBack = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/trips/[tripId]', params: { tripId } }));
@@ -52,7 +54,9 @@ export default function DocumentsRoute() {
   if (state.status === 'error') {
     return <ErrorScreen title="Trip documents" message={state.message} actionLabel="Try again" onAction={retry} testID="documents-load-error" />;
   }
-  const { trip, documents } = state.data;
+  const { documents: source, travellers, ticks } = state.data;
+  const { trip, documents } = source;
+  const readiness = buildReadinessView(trip.destination, travellers, ticks);
 
   const setBusy = (id: string, busy: boolean) =>
     setBusyIds((prev) => {
@@ -100,7 +104,7 @@ export default function DocumentsRoute() {
       if (asset.file) body = asset.file;
       else body = await (await fetch(asset.uri)).arrayBuffer();
       const doc = await uploadDocument(getSupabaseClient(), trip.id, pending.title, { name: asset.name, mimeType: asset.mimeType, sizeBytes: asset.size }, body);
-      update((data) => ({ ...data, documents: [doc, ...data.documents] }));
+      update((data) => ({ ...data, documents: { ...data.documents, documents: [doc, ...data.documents.documents] } }));
       setPending(null);
     } catch (e) {
       console.warn('Failed to upload document:', e);
@@ -130,6 +134,66 @@ export default function DocumentsRoute() {
     }
   }
 
+  async function onToggleShare(id: string) {
+    const doc = documents.find((d) => d.id === id);
+    if (!doc || busyIds.has(id)) return;
+    setErrorMessage(null);
+    setBusy(id, true);
+    try {
+      await setDocumentShared(getSupabaseClient(), id, !doc.shared);
+      update((data) => ({
+        ...data,
+        documents: { ...data.documents, documents: data.documents.documents.map((d) => (d.id === id ? { ...d, shared: !doc.shared } : d)) },
+      }));
+    } catch (e) {
+      console.warn('Failed to change sharing:', e);
+      setErrorMessage("Couldn't change sharing. Please try again.");
+    } finally {
+      setBusy(id, false);
+    }
+  }
+
+  /** Ticks or unticks one of your own items; the tick shows at once and goes back if saving fails. */
+  async function onToggleReady(itemKey: string) {
+    if (!userId || readyBusyKeys.has(itemKey)) return;
+    const ready = !ticks.some((t) => t.userId === userId && t.itemKey === itemKey);
+    const apply = (on: boolean) =>
+      update((data) => ({
+        ...data,
+        ticks: on
+          ? [...data.ticks, { userId, itemKey }]
+          : data.ticks.filter((t) => !(t.userId === userId && t.itemKey === itemKey)),
+      }));
+    setErrorMessage(null);
+    setReadyBusyKeys((prev) => new Set(prev).add(itemKey));
+    apply(ready);
+    try {
+      await setReady(getSupabaseClient(), trip.id, userId, itemKey, ready);
+    } catch (e) {
+      console.warn('Failed to save a ready tick:', e);
+      apply(!ready);
+      setErrorMessage("Couldn't save that. Please try again.");
+    } finally {
+      setReadyBusyKeys((prev) => {
+        const next = new Set(prev);
+        next.delete(itemKey);
+        return next;
+      });
+    }
+  }
+
+  async function onOpenSource() {
+    const url = readiness.source.url;
+    if (!url) return;
+    try {
+      if (Platform.OS === 'web') window.open(url, '_blank', 'noopener,noreferrer');
+      else await WebBrowser.openBrowserAsync(url);
+    } catch (e) {
+      console.warn('Failed to open the official site:', e);
+      setErrorMessage("Couldn't open that site. Please try again.");
+    }
+  }
+
   async function onDelete(id: string) {
     const doc = documents.find((d) => d.id === id);
     if (!doc || busyIds.has(id)) return;
@@ -137,7 +201,7 @@ export default function DocumentsRoute() {
     setBusy(id, true);
     try {
       await deleteDocument(getSupabaseClient(), doc);
-      update((data) => ({ ...data, documents: data.documents.filter((d) => d.id !== id) }));
+      update((data) => ({ ...data, documents: { ...data.documents, documents: data.documents.documents.filter((d) => d.id !== id) } }));
     } catch (e) {
       console.warn('Failed to delete document:', e);
       setErrorMessage("Couldn't delete that document. Please try again.");
@@ -149,12 +213,18 @@ export default function DocumentsRoute() {
   return (
     <DocumentsScreen
       destination={trip.destination}
+      readiness={readiness}
+      readyBusyKeys={readyBusyKeys}
+      onToggleReady={onToggleReady}
+      onOpenSource={onOpenSource}
       documents={documents.map((d) => ({
         id: d.id,
         title: d.title,
         details: `${describeFile(d.mimeType, d.sizeBytes)} · ${formatShortDate(localIsoDate(new Date(d.createdAt)), LOCALE)}`,
         // The uploader, or the trip's owner (who can remove anything on their trip).
         canDelete: d.uploadedBy === userId || trip.ownerId === userId,
+        shared: d.shared,
+        canShare: d.uploadedBy === userId,
       }))}
       pending={
         pending
@@ -176,6 +246,7 @@ export default function DocumentsRoute() {
       onCancelUpload={() => setPending(null)}
       onOpen={onOpen}
       onDelete={onDelete}
+      onToggleShare={onToggleShare}
       onBack={onBack}
     />
   );

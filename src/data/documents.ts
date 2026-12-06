@@ -18,6 +18,8 @@ export type TripDocument = {
   createdAt: string;
   uploadedBy: string | null;
   storagePath: string;
+  /** False: only the uploader can see it. True: everyone on the trip can. */
+  shared: boolean;
 };
 
 export type DocumentsSource = { trip: { id: string; ownerId: string; destination: string }; documents: readonly TripDocument[] };
@@ -40,6 +42,7 @@ export async function fetchDocumentsData(supabase: SupabaseClient<Database>, tri
       createdAt: d.created_at,
       uploadedBy: d.uploaded_by,
       storagePath: d.storage_path,
+      shared: d.shared,
     })),
   };
 }
@@ -116,6 +119,7 @@ export async function uploadDocument(
     createdAt: data.created_at,
     uploadedBy: data.uploaded_by,
     storagePath: data.storage_path,
+    shared: data.shared,
   };
 }
 
@@ -137,4 +141,11 @@ export async function getDocumentLink(supabase: SupabaseClient<Database>, storag
   const { data, error } = await supabase.storage.from(DOCUMENTS_BUCKET).createSignedUrl(storagePath, 60);
   if (error) throw error;
   return data.signedUrl;
+}
+
+/** The uploader switches sharing with the rest of the trip on or off. */
+export async function setDocumentShared(supabase: SupabaseClient<Database>, documentId: string, shared: boolean): Promise<void> {
+  const { data, error } = await supabase.from('documents').update({ shared }).eq('id', documentId).select('id');
+  if (error) throw error;
+  if (data.length === 0) throw new Error('Document not found or not yours to change.');
 }

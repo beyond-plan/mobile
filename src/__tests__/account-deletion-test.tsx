@@ -14,7 +14,7 @@ const renderScreen = (ui: ReactElement) => render(<SafeAreaProvider initialMetri
 const ME = 'user-1';
 
 describe('deleteMyAccount', () => {
-  it('removes the files of trips only I am on, then deletes the account, then signs out here', async () => {
+  it('removes the files of trips only I am on and my private files, then deletes the account, then signs out here', async () => {
     const { client, calls } = fakeSupabase({
       'trips.select': [
         {
@@ -24,7 +24,10 @@ describe('deleteMyAccount', () => {
           ],
         },
       ],
-      'documents.select': [{ data: [{ storage_path: 'solo/1-a-passport.pdf' }, { storage_path: 'solo/2-b-visa.jpg' }] }],
+      'documents.select': [
+        { data: [{ storage_path: 'solo/1-a-passport.pdf' }, { storage_path: 'solo/2-b-visa.jpg' }] },
+        { data: [{ id: 'p1', storage_path: 'shared/9-x-visa.pdf' }] },
+      ],
       'storage.remove': [{}],
       'rpc.delete_my_account': [{}],
     });
@@ -33,16 +36,20 @@ describe('deleteMyAccount', () => {
     expect(calls.map((c) => `${c.table}.${c.op}`)).toEqual([
       'trips.select',
       'documents.select',
+      'documents.select',
       'storage:trip-documents.remove',
+      'documents.delete',
       'storage:profile-photos.list',
       'rpc.delete_my_account',
       'auth.signOut',
     ]);
-    // Only the solo trip's files: the shared trip is handed over, documents and all.
+    // The solo trip's files and my private ones; shared documents on a handed-over trip stay with it.
     expect(calls[1].filters).toEqual([['in', 'trip_id', ['solo']]]);
-    expect(calls[2].values).toEqual(['solo/1-a-passport.pdf', 'solo/2-b-visa.jpg']);
+    expect(calls[2].filters).toEqual([['eq', 'uploaded_by', ME], ['eq', 'shared', false]]);
+    expect(calls[3].values).toEqual(['solo/1-a-passport.pdf', 'solo/2-b-visa.jpg', 'shared/9-x-visa.pdf']);
+    expect(calls[4].filters).toEqual([['in', 'id', ['p1']]]);
     // The account no longer exists on the server, so only this device's session is cleared.
-    expect(calls[5].values).toEqual({ scope: 'local' });
+    expect(calls[7].values).toEqual({ scope: 'local' });
   });
 
   it('skips file removal when no trip will be deleted', async () => {
@@ -51,7 +58,7 @@ describe('deleteMyAccount', () => {
       'rpc.delete_my_account': [{}],
     });
     await deleteMyAccount(client, ME);
-    expect(calls.map((c) => `${c.table}.${c.op}`)).toEqual(['trips.select', 'storage:profile-photos.list', 'rpc.delete_my_account', 'auth.signOut']);
+    expect(calls.map((c) => `${c.table}.${c.op}`)).toEqual(['trips.select', 'documents.select', 'storage:profile-photos.list', 'rpc.delete_my_account', 'auth.signOut']);
   });
 
   it('deletes every file in my photo folder before the account', async () => {
@@ -60,8 +67,8 @@ describe('deleteMyAccount', () => {
       'storage.list': [{ data: [{ name: '1.jpg' }, { name: '2.jpg' }] }],
     });
     await deleteMyAccount(client, ME);
-    expect(calls[2]).toMatchObject({ table: 'storage:profile-photos', op: 'remove', values: [`${ME}/1.jpg`, `${ME}/2.jpg`] });
-    expect(calls[3].op).toBe('delete_my_account');
+    expect(calls[3]).toMatchObject({ table: 'storage:profile-photos', op: 'remove', values: [`${ME}/1.jpg`, `${ME}/2.jpg`] });
+    expect(calls[4].op).toBe('delete_my_account');
   });
 
   it('stops before deleting the account if removing files fails', async () => {

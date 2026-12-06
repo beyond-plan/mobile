@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, Card, CardList, EmptyState, IconButton, IconWell, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Button, Card, CardList, EmptyState, FilterChips, IconButton, IconWell, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft, BookText } from '@/components/ui/icons';
+import type { ReadinessView } from '@/data/readiness';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
+
+import { ReadinessPanel } from './ReadinessPanel';
 
 export type DocumentRow = {
   id: string;
@@ -13,6 +16,10 @@ export type DocumentRow = {
   details: string;
   /** Only the uploader can delete. */
   canDelete: boolean;
+  /** Only the uploader's own files can be shared; shared files are visible to the whole trip. */
+  shared: boolean;
+  /** The uploader can switch sharing. */
+  canShare: boolean;
 };
 
 export type PendingUpload = {
@@ -25,6 +32,10 @@ export type PendingUpload = {
 
 export type DocumentsScreenProps = {
   destination: string;
+  readiness: ReadinessView;
+  readyBusyKeys: ReadonlySet<string>;
+  onToggleReady: (itemKey: string) => void;
+  onOpenSource: () => void;
   documents: readonly DocumentRow[];
   /** A picked file waiting for its name and the Upload tap; null when nothing is picked. */
   pending: PendingUpload | null;
@@ -39,7 +50,10 @@ export type DocumentsScreenProps = {
   onCancelUpload: () => void;
   onOpen: (documentId: string) => void;
   onDelete: (documentId: string) => void;
+  onToggleShare: (documentId: string) => void;
   onBack: () => void;
+  /** Which section opens first. */
+  initialTab?: 'ready' | 'files';
 };
 
 /**
@@ -49,6 +63,10 @@ export type DocumentsScreenProps = {
  */
 export function DocumentsScreen({
   destination,
+  readiness,
+  readyBusyKeys,
+  onToggleReady,
+  onOpenSource,
   documents,
   pending,
   picking,
@@ -61,15 +79,28 @@ export function DocumentsScreen({
   onCancelUpload,
   onOpen,
   onDelete,
+  onToggleShare,
   onBack,
+  initialTab = 'ready',
 }: DocumentsScreenProps) {
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'ready' | 'files'>(initialTab);
 
   return (
     <Screen
       testID="documents-screen"
       header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={uploading ? undefined : onBack} testID="documents-back" />} />}>
-      <TitleBlock title="Trip documents" overline={destination} subtitle="Tickets, visas and bookings in one place." />
+      <TitleBlock title="Documents" overline={destination} subtitle="Get ready together. Everyone sees who is ready, and nobody sees anyone else’s files." />
+
+      <FilterChips
+        options={[
+          { key: 'ready', label: 'Ready to go' },
+          { key: 'files', label: 'My files' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        accessibilityLabel="Documents sections"
+      />
 
       {errorMessage ? (
         <AnnouncedText variant="caption" tone="negative" testID="documents-error">
@@ -77,6 +108,13 @@ export function DocumentsScreen({
         </AnnouncedText>
       ) : null}
 
+      {tab === 'ready' ? (
+        <ReadinessPanel view={readiness} busyKeys={readyBusyKeys} onToggle={onToggleReady} onOpenSource={onOpenSource} />
+      ) : (
+        <>
+          <AppText variant="caption" tone="secondary">
+            Files you add here are private. Only you can open them, unless you choose to share one with the trip.
+          </AppText>
       {pending ? (
         <Card surface="dark" testID="documents-pending">
           <View style={{ gap: spacing.grid }}>
@@ -106,55 +144,77 @@ export function DocumentsScreen({
       )}
 
       {documents.length === 0 ? (
-        <EmptyState icon={BookText} title="No documents yet." testID="documents-empty" />
+        <EmptyState icon={BookText} title="No files yet." testID="documents-empty" />
       ) : (
         <CardList>
           {documents.map((doc) => {
             const busy = busyIds.has(doc.id);
             const confirming = confirmingDeleteId === doc.id;
             return (
-              <PressableOpacity
-                key={doc.id}
-                onPress={busy ? undefined : () => onOpen(doc.id)}
-                accessibilityLabel={`Open ${doc.title}, ${doc.details}`}
-                testID={`documents-item-${doc.id}`}
-                className="min-h-touch flex-row items-center"
-                style={{ gap: provisional.layout.group, paddingVertical: provisional.layout.group }}>
-                <IconWell icon={BookText} size={44} iconSize={20} />
-                <View className="flex-1">
-                  <AppText variant="labelEmphasis" numberOfLines={2}>
-                    {doc.title}
-                  </AppText>
-                  <AppText variant="caption" tone="secondary">
-                    {doc.details}
-                  </AppText>
-                </View>
-                {doc.canDelete ? (
-                  <AppText
-                    variant="labelEmphasis"
-                    tone={confirming ? 'negative' : 'secondary'}
-                    accessibilityRole="button"
-                    accessibilityLabel={confirming ? `Confirm deleting ${doc.title}` : `Delete ${doc.title}`}
-                    onPress={
-                      busy
-                        ? undefined
-                        : () => {
-                            if (confirming) {
-                              setConfirmingDeleteId(null);
-                              onDelete(doc.id);
-                            } else {
-                              setConfirmingDeleteId(doc.id);
-                            }
-                          }
-                    }
-                    testID={`documents-delete-${doc.id}`}>
-                    {confirming ? 'Tap to delete' : 'Delete'}
-                  </AppText>
+              <View key={doc.id} style={{ paddingVertical: spacing.grid / 2 }}>
+                <PressableOpacity
+                  onPress={busy ? undefined : () => onOpen(doc.id)}
+                  accessibilityLabel={`Open ${doc.title}, ${doc.details}, ${doc.shared ? 'shared with the trip' : 'only you can see it'}`}
+                  testID={`documents-item-${doc.id}`}
+                  className="min-h-touch flex-row items-center"
+                  style={{ gap: provisional.layout.group, paddingVertical: spacing.grid / 2 }}>
+                  <IconWell icon={BookText} size={44} iconSize={20} />
+                  <View className="flex-1">
+                    <AppText variant="labelEmphasis" numberOfLines={2}>
+                      {doc.title}
+                    </AppText>
+                    <AppText variant="caption" tone="secondary">
+                      {doc.details} · {doc.shared ? 'Shared with the trip' : 'Only you'}
+                    </AppText>
+                  </View>
+                </PressableOpacity>
+                {doc.canShare || doc.canDelete ? (
+                  <View className="flex-row" style={{ gap: provisional.layout.section, paddingLeft: 44 + provisional.layout.group }}>
+                    {doc.canShare ? (
+                      <AppText
+                        variant="labelEmphasis"
+                        tone="secondary"
+                        accessibilityRole="button"
+                        accessibilityLabel={doc.shared ? `Make ${doc.title} private` : `Share ${doc.title} with the trip`}
+                        onPress={busy ? undefined : () => onToggleShare(doc.id)}
+                        className="min-h-touch"
+                        style={{ paddingVertical: spacing.grid }}
+                        testID={`documents-share-${doc.id}`}>
+                        {doc.shared ? 'Make private' : 'Share with trip'}
+                      </AppText>
+                    ) : null}
+                    {doc.canDelete ? (
+                      <AppText
+                        variant="labelEmphasis"
+                        tone={confirming ? 'negative' : 'secondary'}
+                        accessibilityRole="button"
+                        accessibilityLabel={confirming ? `Confirm deleting ${doc.title}` : `Delete ${doc.title}`}
+                        className="min-h-touch"
+                        style={{ paddingVertical: spacing.grid }}
+                        onPress={
+                          busy
+                            ? undefined
+                            : () => {
+                                if (confirming) {
+                                  setConfirmingDeleteId(null);
+                                  onDelete(doc.id);
+                                } else {
+                                  setConfirmingDeleteId(doc.id);
+                                }
+                              }
+                        }
+                        testID={`documents-delete-${doc.id}`}>
+                        {confirming ? 'Tap to delete' : 'Delete'}
+                      </AppText>
+                    ) : null}
+                  </View>
                 ) : null}
-              </PressableOpacity>
+              </View>
             );
           })}
         </CardList>
+      )}
+        </>
       )}
     </Screen>
   );

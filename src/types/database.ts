@@ -57,6 +57,7 @@ export type Database = {
           created_at: string
           id: string
           mime_type: string
+          shared: boolean
           size_bytes: number
           storage_path: string
           title: string
@@ -68,6 +69,7 @@ export type Database = {
           created_at?: string
           id?: string
           mime_type: string
+          shared?: boolean
           size_bytes: number
           storage_path: string
           title: string
@@ -78,6 +80,7 @@ export type Database = {
           created_at?: string
           id?: string
           mime_type?: string
+          shared?: boolean
           size_bytes?: number
           storage_path?: string
           title?: string
@@ -87,6 +90,36 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "documents_trip_id_fkey"
+            columns: ["trip_id"]
+            isOneToOne: false
+            referencedRelation: "trips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trip_readiness: {
+        Row: {
+          created_at: string
+          item_key: string
+          trip_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          item_key: string
+          trip_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          item_key?: string
+          trip_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trip_readiness_trip_id_fkey"
             columns: ["trip_id"]
             isOneToOne: false
             referencedRelation: "trips"

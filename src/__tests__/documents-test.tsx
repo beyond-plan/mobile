@@ -13,6 +13,7 @@ import {
   validatePickedFile,
 } from '@/data/documents';
 import { DocumentsScreen, type DocumentsScreenProps } from '@/features/documents/DocumentsScreen';
+import { sampleReadiness } from '@/__fixtures__/readiness';
 import { fakeSupabase } from '@/test-support/fakeSupabase';
 
 const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -25,6 +26,7 @@ const DOC_ROW = {
   title: 'Passport scan',
   created_at: '2026-06-01T10:00:00Z',
   storage_path: 'trip-1/1-abc-Passport-scan.pdf',
+  shared: false,
   mime_type: 'application/pdf',
   size_bytes: 250_000,
   uploaded_by: 'user-1',
@@ -104,9 +106,14 @@ describe('DocumentsScreen', () => {
   function baseProps(overrides: Partial<DocumentsScreenProps> = {}): DocumentsScreenProps {
     return {
       destination: 'Switzerland',
+      readiness: sampleReadiness('Switzerland'),
+      readyBusyKeys: new Set(),
+      onToggleReady: jest.fn(),
+      onOpenSource: jest.fn(),
+      onToggleShare: jest.fn(),
       documents: [
-        { id: 'mine', title: 'Passport scan', details: 'PDF · 1.2 MB · Jun 1', canDelete: true },
-        { id: 'theirs', title: 'Hotel booking', details: 'Photo · 300 KB · Jun 2', canDelete: false },
+        { id: 'mine', title: 'Passport scan', details: 'PDF · 1.2 MB · Jun 1', canDelete: true, shared: false, canShare: true },
+        { id: 'theirs', title: 'Hotel booking', details: 'Photo · 300 KB · Jun 2', canDelete: false, shared: true, canShare: false },
       ],
       pending: null,
       picking: false,
@@ -126,8 +133,9 @@ describe('DocumentsScreen', () => {
 
   it('lists documents, opens one on tap, and offers delete only to the uploader', async () => {
     const onOpen = jest.fn();
-    await renderScreen(<DocumentsScreen {...baseProps({ onOpen })} />);
-    expect(screen.getByText('PDF · 1.2 MB · Jun 1')).toBeTruthy();
+    await renderScreen(<DocumentsScreen {...baseProps({ initialTab: 'files', onOpen })} />);
+    expect(screen.getByText('PDF · 1.2 MB · Jun 1 · Only you')).toBeTruthy();
+    expect(screen.getByText('Photo · 300 KB · Jun 2 · Shared with the trip')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('documents-item-theirs'));
     expect(onOpen).toHaveBeenCalledWith('theirs');
     expect(screen.getByTestId('documents-delete-mine')).toBeTruthy();
@@ -136,7 +144,7 @@ describe('DocumentsScreen', () => {
 
   it('deletes only on a second tap', async () => {
     const onDelete = jest.fn();
-    await renderScreen(<DocumentsScreen {...baseProps({ onDelete })} />);
+    await renderScreen(<DocumentsScreen {...baseProps({ initialTab: 'files', onDelete })} />);
     await fireEvent.press(screen.getByTestId('documents-delete-mine'));
     expect(onDelete).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('documents-delete-mine'));
@@ -145,8 +153,8 @@ describe('DocumentsScreen', () => {
 
   it('picks a file, then names and uploads it', async () => {
     const onPick = jest.fn();
-    const { rerender } = await renderScreen(<DocumentsScreen {...baseProps({ documents: [], onPick })} />);
-    expect(screen.getByText('No documents yet.')).toBeTruthy();
+    const { rerender } = await renderScreen(<DocumentsScreen {...baseProps({ initialTab: 'files', documents: [], onPick })} />);
+    expect(screen.getByText('No files yet.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('documents-pick'));
     expect(onPick).toHaveBeenCalledTimes(1);
 
@@ -156,6 +164,7 @@ describe('DocumentsScreen', () => {
       <SafeAreaProvider initialMetrics={metrics}>
         <DocumentsScreen
           {...baseProps({
+            initialTab: 'files',
             documents: [],
             pending: { fileName: 'Passport scan.pdf', details: 'PDF · 245 KB', title: 'Passport scan', titleError: 'Enter a name for this document.' },
             onUpload,

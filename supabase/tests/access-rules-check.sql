@@ -32,7 +32,8 @@ declare
   exp_ab uuid := gen_random_uuid(); -- expense on A's trip, added by B
   chk_a uuid := gen_random_uuid();
   rep_a uuid := gen_random_uuid(); -- B paid A back on A's trip
-  doc_a uuid := gen_random_uuid();
+  doc_a uuid := gen_random_uuid(); -- A's private document
+  doc_bp uuid := gen_random_uuid(); -- B's private document
   alb_a uuid := gen_random_uuid(); -- album link added by A
   alb_b uuid := gen_random_uuid(); -- album link added by B
   tok_a uuid := gen_random_uuid();
@@ -84,11 +85,16 @@ begin
   insert into public.documents (id, trip_id, title, storage_path, mime_type, size_bytes, uploaded_by) values
     (doc_a, trip_a, 'Ticket', trip_a || '/a.pdf', 'application/pdf', 100, a),
     (gen_random_uuid(), trip_a, 'Hotel', trip_a || '/b.pdf', 'application/pdf', 100, b),
+    (doc_bp, trip_a, 'Passport', trip_a || '/bp.pdf', 'application/pdf', 100, b),
     (gen_random_uuid(), trip_c, 'Visa', trip_c || '/c.pdf', 'application/pdf', 100, c);
+  -- Documents are private to the uploader unless shared; B shares the hotel booking with the trip.
+  update public.documents set shared = true where title = 'Hotel';
+  insert into public.trip_readiness (trip_id, user_id, item_key) values (trip_a, a, 'tickets'), (trip_a, b, 'tickets');
   -- Files as the Storage API records them (owner + owner_id).
   insert into storage.objects (bucket_id, name, owner, owner_id) values
     ('trip-documents', trip_a || '/a.pdf', a, a::text),
     ('trip-documents', trip_a || '/b.pdf', b, b::text),
+    ('trip-documents', trip_a || '/bp.pdf', b, b::text),
     ('trip-documents', trip_c || '/c.pdf', c, c::text),
     ('profile-photos', a || '/a.jpg', a, a::text);
   update public.profiles set avatar_path = a || '/a.jpg' where id = a;
@@ -102,7 +108,7 @@ begin
 
   ids := jsonb_build_object(
     'a', a, 'b', b, 'c', c, 'trip_a', trip_a, 'trip_x', trip_x, 'trip_c', trip_c, 'day_a', day_a,
-    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a, 'rep_a', rep_a, 'alb_a', alb_a, 'alb_b', alb_b,
+    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a, 'rep_a', rep_a, 'doc_bp', doc_bp, 'alb_a', alb_a, 'alb_b', alb_b,
     'tok_a', tok_a, 'tok_c', tok_c, 'tok_x', tok_x);
 
   ---------------------------------------------------------------- checks
@@ -143,6 +149,7 @@ begin
     ('anon', 'reads checklist',              'select count(*) from public.checklist_items', 'blocked'),
     ('anon', 'reads documents',              'select count(*) from public.documents', 'blocked'),
     ('anon', 'reads albums',                 'select count(*) from public.trip_albums', 'blocked'),
+    ('anon', 'reads readiness ticks',       'select count(*) from public.trip_readiness', 'blocked'),
     ('anon', 'reads invite links',           'select count(*) from public.trip_invites', 'blocked'),
     ('anon', 'reads files',                  'select count(*) from storage.objects where bucket_id = ''trip-documents''', 'blocked'),
     ('anon', 'creates a trip for A',         'insert into public.trips (owner_id, destination, start_date, end_date, status, currency) values (@a, ''x'', ''2027-01-01'', ''2027-01-02'', ''planning'', ''INR'')', 'blocked'),
@@ -184,6 +191,24 @@ begin
     ('B', 'adds an album',                  'insert into public.trip_albums (trip_id, url, title) values (@trip_a, ''https://photos.app.goo.gl/x'', ''New'')', 'allowed'),
     ('B', 'deletes own album',              'delete from public.trip_albums where id = @alb_b', 'allowed'),
     ('A', 'removes an album as owner',      'delete from public.trip_albums where id = @alb_a', 'allowed'),
+    ('A', 'reads B''s private document',    'select count(*) from public.documents where id = @doc_bp', 'n=0'),
+    ('A', 'opens B''s private file',        'select count(*) from storage.objects where name = ''#trip_a/bp.pdf''', 'n=0'),
+    ('A', 'sees B''s shared document',      'select count(*) from public.documents where title = ''Hotel''', 'n=1'),
+    ('A', 'opens B''s shared file',         'select count(*) from storage.objects where name = ''#trip_a/b.pdf''', 'n=1'),
+    ('B', 'reads A''s private document',    'select count(*) from public.documents where id = @doc_a', 'n=0'),
+    ('B', 'opens A''s private file',        'select count(*) from storage.objects where name = ''#trip_a/a.pdf''', 'n=0'),
+    ('B', 'shares A''s document',           'update public.documents set shared = true where id = @doc_a', 'blocked'),
+    ('C', 'shares A''s document',           'update public.documents set shared = true where id = @doc_a', 'blocked'),
+    ('A', 'renames a document',             'update public.documents set title = ''x'' where id = @doc_a', 'blocked'),
+    ('A', 'passes a document to B',         'update public.documents set uploaded_by = @b where id = @doc_a', 'blocked'),
+    ('C', 'reads A''s readiness ticks',     'select count(*) from public.trip_readiness where trip_id = @trip_a', 'n=0'),
+    ('C', 'ticks an item on A''s trip',     'insert into public.trip_readiness (trip_id, user_id, item_key) values (@trip_a, @c, ''visa'')', 'blocked'),
+    ('B', 'ticks an item as A',             'insert into public.trip_readiness (trip_id, user_id, item_key) values (@trip_a, @a, ''visa'')', 'blocked'),
+    ('B', 'unticks A''s item',              'delete from public.trip_readiness where trip_id = @trip_a and user_id = @a', 'blocked'),
+    ('B', 'ticks an item with a bad key',   'insert into public.trip_readiness (trip_id, item_key) values (@trip_a, ''Bad Key!'')', 'refused'),
+    ('B', 'sees who is ready',              'select count(*) from public.trip_readiness where trip_id = @trip_a', 'n=2'),
+    ('B', 'ticks an item',                  'insert into public.trip_readiness (trip_id, item_key) values (@trip_a, ''passport-valid'')', 'allowed'),
+    ('B', 'unticks own item',               'delete from public.trip_readiness where trip_id = @trip_a and user_id = @b and item_key = ''tickets''', 'allowed'),
     ('C', 'deletes A''s document record',    'delete from public.documents where id = @doc_a', 'blocked'),
     ('C', 'uploads into A''s folder',        'insert into storage.objects (bucket_id, name, owner, owner_id) values (''trip-documents'', ''#trip_a/evil.pdf'', @c, ''#c'')', 'blocked'),
     ('C', 'overwrites A''s file',            'update storage.objects set metadata = ''{}'' where name = ''#trip_a/a.pdf''', 'blocked'),
@@ -279,6 +304,7 @@ begin
     -- Things that must keep working
     ('A', 'edits an activity',               'update public.itinerary_activities set title = ''y'' where id = @act_a', 'allowed'),
     ('A', 'deletes a day',                   'delete from public.itinerary_days where id = @day_a', 'allowed'),
+    ('A', 'shares own document',            'update public.documents set shared = true where id = @doc_a', 'allowed'),
     ('A', 'deletes own document record',     'delete from public.documents where id = @doc_a', 'allowed'),
     ('A', 'deletes own file',                'delete from storage.objects where name = ''#trip_a/a.pdf''', 'allowed'),
     ('A', 'edits own profile',               'update public.profiles set display_name = ''y'' where id = @a', 'allowed'),

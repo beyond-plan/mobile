@@ -14,7 +14,8 @@ export function isDeleteConfirmed(text: string): boolean {
 /**
  * Deletes the signed-in user's account (supabase/migrations/20261203000500_account_deletion.sql):
  *   1. Removes the stored files of trips that will be deleted, i.e. trips they own that nobody else
- *      has joined, and their profile photo. Supabase doesn't allow deleting stored files from SQL, so
+ *      has joined, their private documents on other trips (nobody else can see those, so they must not
+ *      be left behind), and their profile photo. Supabase doesn't allow deleting stored files from SQL, so
  *      this happens here first.
  *   2. Calls delete_my_account(), which hands over or deletes each owned trip, then the account.
  *   3. Clears the session on this device only (the account no longer exists on the server).
@@ -27,14 +28,23 @@ export async function deleteMyAccount(supabase: SupabaseClient<Database>, userId
     .filter((t) => (t.trip_members ?? []).every((m) => m.user_id === userId))
     .map((t) => t.id);
 
+  const paths: string[] = [];
   if (soloTripIds.length > 0) {
     const docs = await supabase.from('documents').select('storage_path').in('trip_id', soloTripIds);
     if (docs.error) throw docs.error;
-    const paths = (docs.data ?? []).map((d) => d.storage_path);
-    if (paths.length > 0) {
-      const removed = await supabase.storage.from(DOCUMENTS_BUCKET).remove(paths);
-      if (removed.error) throw removed.error;
-    }
+    paths.push(...(docs.data ?? []).map((d) => d.storage_path));
+  }
+  const mine = await supabase.from('documents').select('id, storage_path').eq('uploaded_by', userId).eq('shared', false);
+  if (mine.error) throw mine.error;
+  const privateDocs = mine.data ?? [];
+  paths.push(...privateDocs.map((d) => d.storage_path));
+  if (paths.length > 0) {
+    const removed = await supabase.storage.from(DOCUMENTS_BUCKET).remove([...new Set(paths)]);
+    if (removed.error) throw removed.error;
+  }
+  if (privateDocs.length > 0) {
+    const records = await supabase.from('documents').delete().in('id', privateDocs.map((d) => d.id));
+    if (records.error) throw records.error;
   }
 
   await removeAllPhotos(supabase, userId);

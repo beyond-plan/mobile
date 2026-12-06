@@ -41,7 +41,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
     paragraphs: [
       'Your account: your email address, the display name you choose, a profile photo if you add one, and your password. Passwords are stored only in a scrambled (hashed) form by our sign-in provider; we can never see them.',
       'If you sign in with Google: your name, email address and profile picture link from your Google account. We ask Google for nothing else; we don\'t get access to your Gmail, contacts or files.',
-      'What you add to trips: destinations, dates, budgets and currency, backup-plan notes, itinerary activities, expenses (amounts, descriptions and dates, and who paid and shares them), repayments you record, checklist items, documents you upload (for example tickets, bookings, passport or visa copies), and links to shared photo albums (we store only the link and the name you give it, not the photos), along with who added each item and when.',
+      'What you add to trips: destinations, dates, budgets and currency, backup-plan notes, itinerary activities, expenses (amounts, descriptions and dates, and who paid and shares them), repayments you record, checklist items, documents you upload (for example tickets, bookings, passport or visa copies), the "ready to go" items you tick for a trip, and links to shared photo albums (we store only the link and the name you give it, not the photos), along with who added each item and when.',
       'Trip membership and invites: which trips you belong to, and the invite links created for them.',
       'Technical records: our hosting provider keeps standard server logs, which include IP addresses and the time of sign-ins and requests, to keep the service running and secure.',
     ],
@@ -61,9 +61,9 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'Who can see your trip data',
     paragraphs: [
-      'Everyone who is a member of a trip can see that trip\'s details, itinerary, expenses, checklist, documents and photo album links. People join a trip only through an invite link that a member shares, so only share links with people you trust. An invite link works for 7 days, or until a member resets it or the trip\'s owner removes someone.',
+      'Everyone who is a member of a trip can see that trip\'s details, itinerary, expenses, checklist, photo album links and which "ready to go" items each traveller has ticked (a tick shows only that the item is done, never a document). Documents you upload are private: only you can open them, unless you choose to share one with the trip. People join a trip only through an invite link that a member shares, so only share links with people you trust. An invite link works for 7 days, or until a member resets it or the trip\'s owner removes someone.',
       'Members of a trip can see each other\'s display name and profile photo. They cannot see your email address or your other trips.',
-      'The owner of a trip can remove other members, and you can leave a trip. The expenses and documents you added stay with the trip.',
+      'The owner of a trip can remove other members, and you can leave a trip. The expenses and shared documents you added stay with the trip.',
     ],
   },
   {

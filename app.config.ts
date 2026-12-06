@@ -26,8 +26,8 @@ const config: ExpoConfig = {
   scheme: 'tomo',
   userInterfaceStyle: 'dark',
   backgroundColor: BACKGROUND,
-  // Temporary placeholder images until Tomo brand assets exist.
-  icon: './assets/images/icon.png',
+  // User-supplied Tomo artwork (2026-12-06); see assets/images/README.txt.
+  icon: './assets/images/Tomo-iOS-App-Icon-1024.png',
   ios: {
     bundleIdentifier: BUNDLE_ID,
     supportsTablet: false, // the design is phone-only (user decision 2026-12-04)
@@ -37,22 +37,22 @@ const config: ExpoConfig = {
     blockedPermissions: STANDALONE_BUILD ? UNNEEDED_ANDROID_PERMISSIONS : [],
     adaptiveIcon: {
       backgroundColor: BACKGROUND,
-      foregroundImage: './assets/images/android-icon-foreground.png',
-      monochromeImage: './assets/images/android-icon-monochrome.png',
+      foregroundImage: './assets/images/Tomo-Android-Foreground-432.png',
+      monochromeImage: './assets/images/Tomo-Android-Monochrome-432.png',
     },
     predictiveBackGestureEnabled: false,
   },
   web: {
     bundler: 'metro',
     output: 'static',
-    favicon: './assets/images/favicon.png',
+    favicon: './assets/images/Tomo-iOS-App-Icon-1024.png',
   },
   plugins: [
     'expo-router',
     [
       'expo-splash-screen',
       {
-        image: './assets/images/splash-icon.png',
+        image: './assets/images/Tomo-Android-Foreground-432.png',
         resizeMode: 'contain',
         backgroundColor: BACKGROUND,
       },

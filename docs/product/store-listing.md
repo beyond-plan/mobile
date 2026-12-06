@@ -9,7 +9,7 @@
 | 1 | **(iOS release only) Sign-in rule 4.8:** offering Google sign-in means also offering an equivalent login service that limits data to name and email and lets users hide their email (in practice, Sign in with Apple), or removing Google sign-in on iOS. Email and password alone may not satisfy it | Apple | Not blocking the Android launch. Apple sign-in is currently deferred. [App Review Guidelines 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services) |
 | 2 | **Closed test:** personal developer accounts created after 13 November 2023 need at least 12 testers opted in for 14 days in a row before applying for production access | Google | Plan about three weeks. [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465) |
 | 3 | **Privacy policy and account-deletion web pages** must be live | Both | Blanks unfilled; see `docs/legal/README.md` |
-| 4 | **Artwork:** icon and splash done (T pin, 2026-12-06); no screenshots or feature graphic | Both | See "Artwork" below |
+| 4 | **Artwork:** icon and splash done (user-supplied, 2026-12-06); no screenshots or feature graphic | Both | See "Artwork" below |
 | 5 | **Reviewer login:** a working demo account with a sample trip in production | Both | Create it shortly before submitting |
 
 **Fixed 2026-12-04** (user-approved): the placeholder line on Profile is gone; tablet support is off (`supportsTablet: false`); `preview` and `production` builds remove the external-storage and "display over other apps" permissions (resolved config checked: only Internet and Vibrate remain). **Still to check on a phone:** document upload in a `preview` build.
@@ -114,8 +114,8 @@ Users may upload passport or visa copies (the privacy policy says so). Neither f
 
 | Item | Size / note |
 |---|---|
-| App icon | **Done** 2026-12-06 (T pin, `assets/images/icon.png`; also used to make Play's 512 × 512) |
-| Splash image | **Done** 2026-12-06 (T pin) |
+| App icon | **Done** 2026-12-06 (user-supplied artwork, `assets/images/Tomo-iOS-App-Icon-1024.png`; also used to make Play's 512 × 512) |
+| Splash image | **Done** 2026-12-06 (the Android foreground mark on the app background) |
 | Play feature graphic | 1024 × 500 |
 | Phone screenshots | Play: at least 2. Apple: the largest iPhone size it currently requires (check App Store Connect) |
 | Support URL and contact email | Apple requires a support URL |

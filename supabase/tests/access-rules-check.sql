@@ -101,6 +101,8 @@ begin
     ('trip-documents', trip_c || '/c.pdf', c, c::text),
     ('profile-photos', a || '/a.jpg', a, a::text);
   update public.profiles set avatar_path = a || '/a.jpg' where id = a;
+  -- A has an emergency contact and medical details, and shares ONLY the contact with their trips.
+  update public.profiles set emergency_contact_name = 'Ravi', emergency_contact_phone = '+91 98765 43210', blood_group = 'O+', medical_notes = 'Peanut allergy', share_emergency_contact = true, share_medical_info = false where id = a;
   insert into public.trip_albums (id, trip_id, url, title, added_by) values
     (alb_a, trip_a, 'https://photos.app.goo.gl/a', 'A album', a),
     (alb_b, trip_a, 'https://photos.app.goo.gl/b', 'B album', b);
@@ -366,6 +368,18 @@ begin
     ('B', 'deletes A''s poll',               'delete from public.trip_polls where id = @poll_a', 'blocked'),
     ('C', 'deletes A''s poll',               'delete from public.trip_polls where id = @poll_a', 'blocked'),
     ('A', 'deletes own poll',                'delete from public.trip_polls where id = @poll_a', 'allowed'),
+    -- Emergency info (A shares the contact but not the medical details; B is on A's trip, C is not)
+    ('anon', 'reads shared emergency info',  'select count(*) from public.get_trip_emergency_info(@trip_a)', 'blocked'),
+    ('C', 'reads A''s trip emergency info',  'select count(*) from public.get_trip_emergency_info(@trip_a)', 'n=0'),
+    ('B', 'sees who shared',                 'select count(*) from public.get_trip_emergency_info(@trip_a)', 'n=1'),
+    ('B', 'sees A''s shared contact',        'select count(*) from public.get_trip_emergency_info(@trip_a) where contact_name = ''Ravi'' and contact_phone is not null', 'n=1'),
+    ('B', 'sees A''s unshared blood group',  'select count(*) from public.get_trip_emergency_info(@trip_a) where blood_group is not null or medical_notes is not null', 'n=0'),
+    ('A', 'sees own info in the shared list', 'select count(*) from public.get_trip_emergency_info(@trip_a)', 'n=0'),
+    ('B', 'reads A''s profile directly',     'select count(*) from public.profiles where id = @a and blood_group is not null', 'n=0'),
+    ('B', 'shares own medical details',      'update public.profiles set blood_group = ''A-'', medical_notes = ''Asthma'', share_medical_info = true where id = @b', 'allowed'),
+    ('B', 'saves an invalid blood group',    'update public.profiles set blood_group = ''X+'' where id = @b', 'refused'),
+    ('B', 'saves very long medical notes',   'update public.profiles set medical_notes = repeat(''x'', 501) where id = @b', 'refused'),
+    ('B', 'turns on A''s sharing',           'update public.profiles set share_medical_info = true where id = @a', 'blocked'),
     ('A', 'edits own trip',                  'update public.trips set destination = ''y'' where id = @trip_a', 'allowed'),
     ('A', 'deletes own trip',                'delete from public.trips where id = @trip_a', 'allowed'),
     ('A', 'deletes B''s expense',            'delete from public.expenses where id = @exp_ab', 'allowed'),

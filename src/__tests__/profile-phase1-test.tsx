@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { fetchEmergencyContact, saveEmergencyContact, validateEmergencyContact } from '@/data/emergencyContact';
+import { EMPTY_EMERGENCY_INFO, fetchEmergencyInfo, saveEmergencyInfo, validateEmergencyContact } from '@/data/emergencyContact';
 import { fetchMyDocuments } from '@/data/myDocuments';
 import { computeProfileStats, fetchProfileStats } from '@/data/profileStats';
 import { AboutScreen } from '@/features/legal/AboutScreen';
@@ -48,25 +48,37 @@ describe('emergency contact', () => {
     expect(validateEmergencyContact({ name: 'Asha Rao', phone: '+91 (98765) 43-210' })).toBeNull();
   });
 
-  it('loads, saves trimmed values, and clears when both are empty', async () => {
-    const load = fakeSupabase({ 'profiles.select': [{ data: { emergency_contact_name: 'Asha', emergency_contact_phone: '12345' } }] });
-    expect(await fetchEmergencyContact(load.client, 'u1')).toEqual({ name: 'Asha', phone: '12345' });
-    expect(await fetchEmergencyContact(fakeSupabase({ 'profiles.select': [{ data: { emergency_contact_name: null, emergency_contact_phone: null } }] }).client, 'u1')).toBeNull();
+  it('loads, saves trimmed values, and clears when everything is empty', async () => {
+    const row = { emergency_contact_name: 'Asha', emergency_contact_phone: '12345', blood_group: 'O+', medical_notes: 'Peanut allergy', share_emergency_contact: true, share_medical_info: false };
+    expect(await fetchEmergencyInfo(fakeSupabase({ 'profiles.select': [{ data: row }] }).client, 'u1')).toEqual({
+      name: 'Asha', phone: '12345', bloodGroup: 'O+', medicalNotes: 'Peanut allergy', shareContact: true, shareMedical: false,
+    });
+    expect(
+      await fetchEmergencyInfo(
+        fakeSupabase({ 'profiles.select': [{ data: { emergency_contact_name: null, emergency_contact_phone: null, blood_group: 'Z?', medical_notes: null, share_emergency_contact: false, share_medical_info: false } }] }).client,
+        'u1',
+      ),
+    ).toEqual(EMPTY_EMERGENCY_INFO);
 
     const save = fakeSupabase({ 'profiles.update': [{ data: [{ id: 'u1' }] }, { data: [{ id: 'u1' }] }] });
-    await saveEmergencyContact(save.client, 'u1', { name: ' Asha ', phone: ' 12345 ' });
-    expect(save.calls[0].values).toMatchObject({ emergency_contact_name: 'Asha', emergency_contact_phone: '12345' });
+    await saveEmergencyInfo(save.client, 'u1', { name: ' Asha ', phone: ' 12345 ', bloodGroup: 'A+', medicalNotes: '  Asthma ', shareContact: true, shareMedical: true });
+    expect(save.calls[0].values).toMatchObject({
+      emergency_contact_name: 'Asha', emergency_contact_phone: '12345', blood_group: 'A+', medical_notes: 'Asthma', share_emergency_contact: true, share_medical_info: true,
+    });
     expect(save.calls[0].filters).toEqual([['eq', 'id', 'u1']]);
-    await saveEmergencyContact(save.client, 'u1', { name: ' ', phone: '' });
-    expect(save.calls[1].values).toMatchObject({ emergency_contact_name: null, emergency_contact_phone: null });
+    // Nothing to share: the switches are saved off, whatever they were set to.
+    await saveEmergencyInfo(save.client, 'u1', { ...EMPTY_EMERGENCY_INFO, name: ' ', shareContact: true, shareMedical: true });
+    expect(save.calls[1].values).toMatchObject({
+      emergency_contact_name: null, emergency_contact_phone: null, blood_group: null, medical_notes: null, share_emergency_contact: false, share_medical_info: false,
+    });
 
-    await expect(saveEmergencyContact(fakeSupabase({ 'profiles.update': [{ data: [] }] }).client, 'u1', { name: 'A', phone: '123' })).rejects.toThrow(/not saved/);
+    await expect(saveEmergencyInfo(fakeSupabase({ 'profiles.update': [{ data: [] }] }).client, 'u1', { ...EMPTY_EMERGENCY_INFO, name: 'A', phone: '123' })).rejects.toThrow(/not saved/);
   });
 
   it('shows the form and saves', async () => {
     const onSave = jest.fn();
     await renderScreen(
-      <EmergencyContactScreen name="Asha" phone="123" onNameChange={jest.fn()} onPhoneChange={jest.fn()} errors={{ phone: 'Enter a phone number' }} saving={false} errorMessage={null} onSave={onSave} onBack={jest.fn()} />,
+      <EmergencyContactScreen name="Asha" phone="123" onNameChange={jest.fn()} onPhoneChange={jest.fn()} bloodGroup={null} onBloodGroupChange={jest.fn()} medicalNotes="" onMedicalNotesChange={jest.fn()} shareContact={false} onShareContactChange={jest.fn()} shareMedical={false} onShareMedicalChange={jest.fn()} errors={{ phone: 'Enter a phone number' }} saving={false} errorMessage={null} onSave={onSave} onBack={jest.fn()} />,
     );
     expect(screen.getByText('Enter a phone number')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('emergency-contact-save'));

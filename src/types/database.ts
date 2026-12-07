@@ -394,35 +394,47 @@ export type Database = {
       profiles: {
         Row: {
           avatar_path: string | null
+          blood_group: string | null
           created_at: string
           display_name: string
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
           id: string
           locale: string | null
+          medical_notes: string | null
+          share_emergency_contact: boolean
+          share_medical_info: boolean
           updated_at: string
           upi_id: string | null
         }
         ComputedFields: never
         Insert: {
           avatar_path?: string | null
+          blood_group?: string | null
           created_at?: string
           display_name: string
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           id: string
           locale?: string | null
+          medical_notes?: string | null
+          share_emergency_contact?: boolean
+          share_medical_info?: boolean
           updated_at?: string
           upi_id?: string | null
         }
         Update: {
           avatar_path?: string | null
+          blood_group?: string | null
           created_at?: string
           display_name?: string
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
           id?: string
           locale?: string | null
+          medical_notes?: string | null
+          share_emergency_contact?: boolean
+          share_medical_info?: boolean
           updated_at?: string
           upi_id?: string | null
         }
@@ -595,6 +607,16 @@ export type Database = {
       leave_trip: {
         Args: { p_new_owner?: string; p_trip_id: string }
         Returns: undefined
+      }
+      get_trip_emergency_info: {
+        Args: { p_trip_id: string }
+        Returns: {
+          blood_group: string
+          contact_name: string
+          contact_phone: string
+          medical_notes: string
+          user_id: string
+        }[]
       }
       get_trip_upi_ids: {
         Args: { p_trip_id: string }

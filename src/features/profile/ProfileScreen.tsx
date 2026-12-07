@@ -66,7 +66,7 @@ export function ProfileScreen({
   const groups: { title: string; links: Link[] }[] = [
     {
       title: 'Your travel',
-      links: [link('My documents', onOpenMyDocuments, 'profile-my-documents'), link('Emergency contact', onOpenEmergencyContact, 'profile-emergency-contact'), link('UPI ID', onOpenUpiId, 'profile-upi-id')].filter((l) => l !== null),
+      links: [link('My documents', onOpenMyDocuments, 'profile-my-documents'), link('Emergency info', onOpenEmergencyContact, 'profile-emergency-contact'), link('UPI ID', onOpenUpiId, 'profile-upi-id')].filter((l) => l !== null),
     },
     {
       title: 'Help and about',

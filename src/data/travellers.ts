@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { fetchSharedEmergencyInfo, type SharedEmergencyInfo } from '@/data/emergencyContact';
 import { getPhotoUrl } from '@/data/profile';
 import { formatDateWithYear } from '@/lib/dateFormat';
 import { localIsoDate } from '@/lib/tripStatus';
@@ -22,14 +23,17 @@ export type Traveller = {
   isMe: boolean;
   /** e.g. "Jun 10, 2026" */
   joinedLabel: string;
+  /** Emergency contact and medical details this person chose to share with the trip. Never set for you. */
+  emergency?: SharedEmergencyInfo;
 };
 
 export type TravellersData = { destination: string; travellers: Traveller[] };
 
 export async function fetchTravellers(supabase: Client, tripId: string, userId: string, locale: string): Promise<TravellersData> {
-  const [trip, list] = await Promise.all([
+  const [trip, list, shared] = await Promise.all([
     supabase.from('trips').select('destination').eq('id', tripId).single(),
     supabase.rpc('list_trip_travellers', { p_trip_id: tripId }),
+    fetchSharedEmergencyInfo(supabase, tripId),
   ]);
   if (trip.error) throw trip.error;
   if (list.error) throw list.error;
@@ -41,6 +45,7 @@ export async function fetchTravellers(supabase: Client, tripId: string, userId: 
     isOwner: row.is_owner,
     isMe: row.user_id === userId,
     joinedLabel: formatDateWithYear(localIsoDate(new Date(row.joined_at)), locale),
+    ...(shared[row.user_id] && row.user_id !== userId ? { emergency: shared[row.user_id] } : {}),
   })));
   if (!travellers.some((t) => t.isMe)) throw new Error("You aren't on this trip.");
 

@@ -15,6 +15,8 @@ export type TravellersScreenProps = {
   working: boolean;
   errorMessage: string | null;
   onInvite: () => void;
+  /** Opens the phone's dialler for an emergency contact someone shared. */
+  onCall?: (phone: string) => void;
   onRemove: (traveller: Traveller) => void;
   /** The owner passes who takes over the trip. */
   onLeave: (newOwnerId?: string) => void;
@@ -26,7 +28,7 @@ export type TravellersScreenProps = {
  * can leave only after choosing a new owner; anyone else can simply leave (user decisions
  * 2026-12-04). Removing and leaving each ask for a second tap inline, as deleting an activity does.
  */
-export function TravellersScreen({ destination, travellers, working, errorMessage, onInvite, onRemove, onLeave, onBack }: TravellersScreenProps) {
+export function TravellersScreen({ destination, travellers, working, errorMessage, onInvite, onCall, onRemove, onLeave, onBack }: TravellersScreenProps) {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [newOwnerId, setNewOwnerId] = useState<string | null>(null);
@@ -86,6 +88,39 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
                 </AppText>
               ) : null}
             </View>
+            {t.emergency ? (
+              <View style={{ gap: spacing.grid, paddingLeft: spacing.grid }} testID={`traveller-emergency-${t.id}`}>
+                <AppText variant="caption" tone="secondary">
+                  Emergency info {t.name} shared with this trip
+                </AppText>
+                {t.emergency.contact ? (
+                  <>
+                    <AppText variant="label" testID={`traveller-emergency-contact-${t.id}`}>
+                      Contact: {t.emergency.contact.name}, {t.emergency.contact.phone}
+                    </AppText>
+                    {onCall ? (
+                      <Button
+                        label={`Call ${t.emergency.contact.name}`}
+                        accessibilityLabel={`Call ${t.emergency.contact.name}, ${t.name}'s emergency contact`}
+                        variant="dark"
+                        onPress={() => onCall(t.emergency!.contact!.phone)}
+                        testID={`traveller-call-${t.id}`}
+                      />
+                    ) : null}
+                  </>
+                ) : null}
+                {t.emergency.bloodGroup ? (
+                  <AppText variant="label" testID={`traveller-blood-${t.id}`}>
+                    Blood group: {t.emergency.bloodGroup}
+                  </AppText>
+                ) : null}
+                {t.emergency.medicalNotes ? (
+                  <AppText variant="label" testID={`traveller-medical-${t.id}`}>
+                    Medical notes: {t.emergency.medicalNotes}
+                  </AppText>
+                ) : null}
+              </View>
+            ) : null}
             {iAmOwner && !t.isMe && removingId === t.id ? (
               <View style={{ gap: spacing.grid }}>
                 <AppText variant="label">
@@ -98,6 +133,12 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
           </View>
         ))}
       </CardList>
+
+      {others.length > 0 && !others.some((t) => t.emergency) ? (
+        <AppText variant="caption" tone="secondary" testID="travellers-emergency-hint">
+          Nobody has shared emergency info yet. You can share yours from Profile, Emergency info.
+        </AppText>
+      ) : null}
 
       <Button label="Invite traveller" onPress={onInvite} disabled={working} testID="travellers-invite" />
 

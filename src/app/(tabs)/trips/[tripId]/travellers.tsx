@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+import { Linking } from 'react-native';
 
+import { telLink } from '@/data/emergencyContact';
 import { fetchTravellers, leaveTrip, removeTraveller, type Traveller } from '@/data/travellers';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { TravellersScreen } from '@/features/travellers/TravellersScreen';
@@ -54,6 +56,10 @@ export default function TravellersRoute() {
       working={working}
       errorMessage={errorMessage}
       onBack={onBack}
+      onCall={(phone) => {
+        setErrorMessage(null);
+        Linking.openURL(telLink(phone)).catch(() => setErrorMessage("Couldn't open the phone. You can dial the number yourself."));
+      }}
       onInvite={() => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } })}
       onRemove={(t: Traveller) =>
         run(() => removeTraveller(getSupabaseClient(), tripId, t.id), `Couldn't remove ${t.name}. Please try again.`, refresh)

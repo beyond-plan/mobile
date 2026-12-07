@@ -1,7 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { fetchEmergencyContact, saveEmergencyContact, validateEmergencyContact, type EmergencyContactErrors } from '@/data/emergencyContact';
+import { EMPTY_EMERGENCY_INFO, fetchEmergencyInfo, saveEmergencyInfo, validateEmergencyInfo, type EmergencyInfo, type EmergencyInfoErrors } from '@/data/emergencyContact';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { EmergencyContactScreen } from '@/features/profile/EmergencyContactScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
@@ -15,9 +15,8 @@ export default function EmergencyContactRoute() {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [errors, setErrors] = useState<EmergencyContactErrors>({});
+  const [info, setInfo] = useState<EmergencyInfo>(EMPTY_EMERGENCY_INFO);
+  const [errors, setErrors] = useState<EmergencyInfoErrors>({});
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const busy = useRef(false);
@@ -26,15 +25,14 @@ export default function EmergencyContactRoute() {
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    fetchEmergencyContact(getSupabaseClient(), userId)
-      .then((contact) => {
+    fetchEmergencyInfo(getSupabaseClient(), userId)
+      .then((saved) => {
         if (cancelled) return;
-        setName(contact?.name ?? '');
-        setPhone(contact?.phone ?? '');
+        setInfo(saved);
         setLoaded(true);
       })
       .catch((error) => {
-        console.warn('Failed to load the emergency contact:', error);
+        console.warn('Failed to load the emergency info:', error);
         if (!cancelled) setFailed(true);
       });
     return () => {
@@ -49,17 +47,17 @@ export default function EmergencyContactRoute() {
 
   async function onSave() {
     if (busy.current || !userId) return;
-    const invalid = validateEmergencyContact({ name, phone });
+    const invalid = validateEmergencyInfo(info);
     setErrors(invalid ?? {});
     if (invalid) return;
     busy.current = true;
     setSaving(true);
     setErrorMessage(null);
     try {
-      await saveEmergencyContact(getSupabaseClient(), userId, { name, phone });
+      await saveEmergencyInfo(getSupabaseClient(), userId, info);
       back();
     } catch (error) {
-      console.warn('Failed to save the emergency contact:', error);
+      console.warn('Failed to save the emergency info:', error);
       setErrorMessage("Couldn't save. Please try again.");
       setSaving(false);
     } finally {
@@ -70,15 +68,23 @@ export default function EmergencyContactRoute() {
   if (initializing) return null;
   if (!session) return <Redirect href="/sign-in" />;
   if (failed) {
-    return <ErrorScreen title="Emergency contact" message="Couldn't load your emergency contact. Please try again." actionLabel="Try again" onAction={retry} testID="emergency-contact-load-error" />;
+    return <ErrorScreen title="Emergency info" message="Couldn't load your emergency info. Please try again." actionLabel="Try again" onAction={retry} testID="emergency-contact-load-error" />;
   }
-  if (!loaded) return <LoadingScreen title="Emergency contact" testID="emergency-contact-loading" />;
+  if (!loaded) return <LoadingScreen title="Emergency info" testID="emergency-contact-loading" />;
   return (
     <EmergencyContactScreen
-      name={name}
-      phone={phone}
-      onNameChange={setName}
-      onPhoneChange={setPhone}
+      name={info.name}
+      phone={info.phone}
+      onNameChange={(name) => setInfo((i) => ({ ...i, name }))}
+      onPhoneChange={(phone) => setInfo((i) => ({ ...i, phone }))}
+      bloodGroup={info.bloodGroup}
+      onBloodGroupChange={(bloodGroup) => setInfo((i) => ({ ...i, bloodGroup }))}
+      medicalNotes={info.medicalNotes}
+      onMedicalNotesChange={(medicalNotes) => setInfo((i) => ({ ...i, medicalNotes }))}
+      shareContact={info.shareContact}
+      onShareContactChange={(shareContact) => setInfo((i) => ({ ...i, shareContact }))}
+      shareMedical={info.shareMedical}
+      onShareMedicalChange={(shareMedical) => setInfo((i) => ({ ...i, shareMedical }))}
       errors={errors}
       saving={saving}
       errorMessage={errorMessage}

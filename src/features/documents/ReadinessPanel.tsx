@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AppText, Avatar, Card, CardList, Icon, PressableOpacity, ProgressBar } from '@/components/ui';
-import { Circle, CircleCheck, ExternalLink } from '@/components/ui/icons';
+import { ChevronRight, Circle, CircleCheck, ExternalLink } from '@/components/ui/icons';
 import type { ReadinessItemView, ReadinessView } from '@/data/readiness';
 import { percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
@@ -52,6 +53,14 @@ export function ReadinessPanel({ view, busyKeys, onToggle, onOpenSource }: Readi
   const total = me?.total ?? 0;
   const done = me?.done ?? 0;
   const others = view.progress.filter((p) => !p.isMe);
+  // Sections start closed; tapping a heading opens or closes it.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
 
   return (
     <View style={{ gap: provisional.layout.section }}>
@@ -96,52 +105,69 @@ export function ReadinessPanel({ view, busyKeys, onToggle, onOpenSource }: Readi
 
       {view.sections.map((section) => {
         const sectionDone = section.items.filter((i) => i.done).length;
+        const complete = section.items.length > 0 && sectionDone === section.items.length;
+        const expanded = open.has(section.id);
         return (
           <View key={section.id} style={{ gap: provisional.layout.group }} testID={`readiness-section-${section.id}`}>
-            <View style={{ gap: 4 }}>
-              <View className="flex-row items-baseline justify-between">
-                <AppText variant="sectionHeading" accessibilityRole="header" className="flex-1">
+            <PressableOpacity
+              onPress={() => toggle(section.id)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded }}
+              accessibilityLabel={`${section.title}, ${complete ? 'all ready' : `${sectionDone} of ${section.items.length} ready`}, ${expanded ? 'open' : 'closed'}`}
+              testID={`readiness-section-toggle-${section.id}`}
+              className="min-h-touch flex-row items-center"
+              style={{ gap: provisional.layout.group }}>
+              <View className="flex-1" style={{ gap: 4 }}>
+                <AppText variant="sectionHeading" accessibilityRole="header">
                   {section.title}
                 </AppText>
-                <AppText variant="caption" tone="secondary">
-                  {sectionDone} of {section.items.length}
-                </AppText>
+                {expanded && section.subtitle ? (
+                  <AppText variant="caption" tone="secondary">
+                    {section.subtitle}
+                  </AppText>
+                ) : null}
               </View>
-              {section.subtitle ? (
-                <AppText variant="caption" tone="secondary">
-                  {section.subtitle}
+              <View className="flex-row items-center" style={{ gap: spacing.grid }}>
+                {complete ? <Icon icon={CircleCheck} tone="positive" size={provisional.icon.smallSize} /> : null}
+                <AppText variant="caption" tone={complete ? 'positive' : 'secondary'} testID={`readiness-section-status-${section.id}`}>
+                  {complete ? 'Done' : `${sectionDone} of ${section.items.length}`}
                 </AppText>
-              ) : null}
-            </View>
-            <CardList>
-              {section.items.map((item) => {
-                const busy = busyKeys.has(item.key);
-                return (
-                  <PressableOpacity
-                    key={item.key}
-                    onPress={busy ? undefined : () => onToggle(item.key)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: item.done, disabled: busy }}
-                    accessibilityLabel={rowLabel(item, view.travellerCount)}
-                    testID={`readiness-item-${item.key}`}
-                    className="min-h-touch flex-row items-center"
-                    style={{ gap: provisional.layout.group, paddingVertical: provisional.layout.group }}>
-                    <Icon icon={item.done ? CircleCheck : Circle} tone={item.done ? 'ivoryPrimary' : 'secondaryText'} size={provisional.icon.size} />
-                    <View className="flex-1" style={{ gap: 2 }}>
-                      <AppText variant="body" tone={item.done ? 'secondary' : 'white'} className={item.done ? 'line-through' : ''}>
-                        {item.label}
-                      </AppText>
-                      {item.hint ? (
-                        <AppText variant="caption" tone="secondary">
-                          {item.hint}
+                <View style={{ transform: [{ rotate: expanded ? '90deg' : '0deg' }] }}>
+                  <Icon icon={ChevronRight} tone="secondaryText" size={provisional.icon.smallSize} />
+                </View>
+              </View>
+            </PressableOpacity>
+            {expanded ? (
+              <CardList>
+                {section.items.map((item) => {
+                  const busy = busyKeys.has(item.key);
+                  return (
+                    <PressableOpacity
+                      key={item.key}
+                      onPress={busy ? undefined : () => onToggle(item.key)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: item.done, disabled: busy }}
+                      accessibilityLabel={rowLabel(item, view.travellerCount)}
+                      testID={`readiness-item-${item.key}`}
+                      className="min-h-touch flex-row items-center"
+                      style={{ gap: provisional.layout.group, paddingVertical: provisional.layout.group }}>
+                      <Icon icon={item.done ? CircleCheck : Circle} tone={item.done ? 'ivoryPrimary' : 'secondaryText'} size={provisional.icon.size} />
+                      <View className="flex-1" style={{ gap: 2 }}>
+                        <AppText variant="body" tone={item.done ? 'secondary' : 'white'} className={item.done ? 'line-through' : ''}>
+                          {item.label}
                         </AppText>
-                      ) : null}
+                        {item.hint ? (
+                          <AppText variant="caption" tone="secondary">
+                            {item.hint}
+                          </AppText>
+                        ) : null}
                     </View>
                     {view.travellerCount > 1 ? <ReadyFaces item={item} /> : null}
                   </PressableOpacity>
                 );
               })}
             </CardList>
+            ) : null}
           </View>
         );
       })}

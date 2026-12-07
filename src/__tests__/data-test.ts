@@ -239,12 +239,13 @@ describe('assembleBudgetProps', () => {
     expect(result.selectedFilter).toBe('all');
   });
 
-  it('a "planning" trip is only counted in "All Trips" (BudgetFilterKey has no planning option)', () => {
+  it('a "planning" trip that has not started is listed under Upcoming as well as All Trips', () => {
     const trips = [makeTrip({ status: 'planning' })];
     const result = assembleBudgetProps({ trips, expenses: [], insight: null }, LOCALE, TODAY);
     expect(result.filters.find((f) => f.key === 'all')?.label).toBe('All Trips');
     expect(result.filters.find((f) => f.key === 'active')?.label).toBe('Active (0)');
-    expect(result.filters.find((f) => f.key === 'upcoming')?.label).toBe('Upcoming (0)');
+    expect(result.filters.find((f) => f.key === 'upcoming')?.label).toBe('Upcoming (1)');
+    expect(result.trips[0].status).toBe('upcoming');
     expect(result.filters.find((f) => f.key === 'completed')?.label).toBe('Completed (0)');
   });
 

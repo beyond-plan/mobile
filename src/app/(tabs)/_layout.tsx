@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 
 import { AppTabBar } from '@/components/navigation/AppTabBar';
+import { UnderTabsContext } from '@/lib/underTabs';
 import { peekPendingInvite } from '@/lib/pendingInvite';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 
@@ -16,11 +17,13 @@ export default function TabLayout() {
   if (pendingInvite) return <Redirect href={{ pathname: '/invite/[token]', params: { token: pendingInvite } }} />;
 
   return (
-    <Tabs tabBar={(props) => <AppTabBar {...props} />} screenOptions={{ headerShown: false }}>
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="trips" options={{ title: 'Trips' }} />
-      <Tabs.Screen name="budget" options={{ title: 'Budget' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
-    </Tabs>
+    <UnderTabsContext.Provider value>
+      <Tabs tabBar={(props) => <AppTabBar {...props} />} screenOptions={{ headerShown: false }}>
+        <Tabs.Screen name="index" options={{ title: 'Home' }} />
+        <Tabs.Screen name="trips" options={{ title: 'Trips' }} />
+        <Tabs.Screen name="budget" options={{ title: 'Budget' }} />
+        <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      </Tabs>
+    </UnderTabsContext.Provider>
   );
 }

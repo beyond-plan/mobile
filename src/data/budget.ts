@@ -21,6 +21,9 @@ export type BudgetSourceData = {
   insight: { title: string; body: string } | null;
 };
 
+/** A trip still being planned hasn't started, so it sits under Upcoming (user report 2026-12-07: new trips showed under no filter). */
+const filterStatus = (status: string) => (status === 'planning' ? 'upcoming' : status);
+
 function toBudgetTrip(row: TripRow, locale: string, spentMinor: number, today: string): BudgetTrip {
   return {
     id: row.id,
@@ -29,7 +32,7 @@ function toBudgetTrip(row: TripRow, locale: string, spentMinor: number, today: s
     actualMinor: spentMinor,
     allocatedMinor: row.budget_allocated_minor,
     currency: row.currency,
-    status: effectiveTripStatus(row, today),
+    status: filterStatus(effectiveTripStatus(row, today)) as BudgetTrip['status'],
   };
 }
 
@@ -41,7 +44,7 @@ function toBudgetTrip(row: TripRow, locale: string, spentMinor: number, today: s
  */
 function countByFilter(trips: readonly TripRow[], key: BudgetFilterKey, today: string): number {
   if (key === 'all') return trips.length;
-  return trips.filter((t) => effectiveTripStatus(t, today) === key).length;
+  return trips.filter((t) => filterStatus(effectiveTripStatus(t, today)) === key).length;
 }
 
 /** Pure — maps already-fetched rows to BudgetScreen's props. `today` is YYYY-MM-DD. */

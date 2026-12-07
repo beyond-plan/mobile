@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
 
 import { describeSavedAt, useStaleSince } from '@/lib/offlineStatus';
+import { UnderTabsContext } from '@/lib/underTabs';
 import { provisional } from '@/theme/provisional';
+import { spacing } from '@/theme/tokens';
 
 import { AnnouncedText } from './AnnouncedText';
 
@@ -39,13 +41,17 @@ type Props = {
  */
 export function Screen({ header, footer, growContent, sectionGap = provisional.layout.stack, edgeToEdge = false, children, testID }: Props) {
   const staleSince = useStaleSince();
+  // Under the tab bar the bar leaves the room; anywhere else the phone's own buttons would sit on top of the content.
+  const underTabs = useContext(UnderTabsContext);
+  const insets = useContext(SafeAreaInsetsContext);
+  const bottomInset = underTabs ? 0 : (insets?.bottom ?? 0);
   const body = (
     <>
       {header ? <View className="px-screen">{header}</View> : null}
-      <ScrollView
+      <ScrollView testID="screen-scroll"
         className="flex-1"
         contentContainerClassName={`${edgeToEdge ? '' : 'px-screen'} ${footer ? '' : 'pb-screen'}`}
-        contentContainerStyle={{ gap: sectionGap, ...(growContent ? { flexGrow: 1 } : null) }}
+        contentContainerStyle={{ gap: sectionGap, ...(growContent ? { flexGrow: 1 } : null), ...(!footer && bottomInset > 0 ? { paddingBottom: spacing.screenMargin + bottomInset } : null) }}
         keyboardShouldPersistTaps={footer ? 'handled' : undefined}>
         {staleSince !== null ? (
           <AnnouncedText variant="caption" tone="secondary" testID="offline-notice" className={edgeToEdge ? 'px-screen' : undefined}>
@@ -55,7 +61,7 @@ export function Screen({ header, footer, growContent, sectionGap = provisional.l
         {children}
       </ScrollView>
       {footer ? (
-        <View className="px-screen pb-screen" style={{ paddingTop: provisional.stackGap }}>
+        <View testID="screen-footer" className="px-screen pb-screen" style={{ paddingTop: provisional.stackGap, ...(bottomInset > 0 ? { paddingBottom: spacing.screenMargin + bottomInset } : null) }}>
           {footer}
         </View>
       ) : null}

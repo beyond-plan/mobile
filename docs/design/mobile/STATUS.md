@@ -78,3 +78,5 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 - Expenses were already tied to itinerary days by date (the day budget card), so no new link was added. Not built yet from the Phase 2 list: an optional cost per activity feeding a forecast, destination cost estimates, and a "save per month until departure" countdown.
 - Migration `20261211000000_budget_plan_and_categories.sql` (adds `expenses.category` and `trip_budget_plan`); dry-run shown, **not yet applied**. No approved design: existing components only, for your review.
 
+
+- Bug-fix pass (2026-12-07, uncommitted): screens keep clear of the phone back/home/tabs buttons (Screen bottom inset, skipped under the tab bar); Budget trip filters now show planning trips under Upcoming; Documents checklist sections are collapsed by default with a Done / "N of M" status; the visa section now has country-specific arrival items with a generic fallback.

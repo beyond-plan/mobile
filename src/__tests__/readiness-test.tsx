@@ -146,6 +146,7 @@ describe('ReadinessPanel', () => {
     await renderUi(<ReadinessPanel view={sampleReadiness()} busyKeys={new Set()} onToggle={onToggle} onOpenSource={jest.fn()} />);
     expect(screen.getByTestId('readiness-progress').props.children.join('')).toMatch(/^1 of \d+ ready$/);
     expect(screen.getByTestId('readiness-person-u2')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('readiness-section-toggle-identity'));
     await fireEvent.press(screen.getByTestId('readiness-item-tickets'));
     expect(onToggle).toHaveBeenCalledWith('tickets');
     expect(screen.getByTestId('readiness-item-passport-valid').props.accessibilityState.checked).toBe(true);
@@ -156,15 +157,67 @@ describe('ReadinessPanel', () => {
     const onToggle = jest.fn();
     const onOpenSource = jest.fn();
     await renderUi(<ReadinessPanel view={sampleReadiness()} busyKeys={new Set(['tickets'])} onToggle={onToggle} onOpenSource={onOpenSource} />);
+    await fireEvent.press(screen.getByTestId('readiness-section-toggle-identity'));
     await fireEvent.press(screen.getByTestId('readiness-item-tickets'));
     expect(onToggle).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('readiness-source'));
     expect(onOpenSource).toHaveBeenCalled();
   });
 
+  it('starts with every section closed, opens one on tap, and closes it again', async () => {
+    await renderUi(<ReadinessPanel view={sampleReadiness()} busyKeys={new Set()} onToggle={jest.fn()} onOpenSource={jest.fn()} />);
+    expect(screen.queryByTestId('readiness-item-tickets')).toBeNull();
+    expect(screen.getByTestId('readiness-section-toggle-identity').props.accessibilityState.expanded).toBe(false);
+    await fireEvent.press(screen.getByTestId('readiness-section-toggle-identity'));
+    expect(screen.getByTestId('readiness-item-tickets')).toBeTruthy();
+    expect(screen.getByTestId('readiness-section-toggle-identity').props.accessibilityState.expanded).toBe(true);
+    await fireEvent.press(screen.getByTestId('readiness-section-toggle-identity'));
+    expect(screen.queryByTestId('readiness-item-tickets')).toBeNull();
+  });
+
+  it('shows which sections are finished and which are not, even while closed', async () => {
+    const identityKeys = readinessList('Paris').sections.find((s) => s.id === 'identity')!.items.map((i) => i.key);
+    const view = buildReadinessView('Paris', [SAMPLE_TRAVELLERS[0]], identityKeys.map((itemKey) => ({ userId: SAMPLE_TRAVELLERS[0].id, itemKey })));
+    await renderUi(<ReadinessPanel view={view} busyKeys={new Set()} onToggle={jest.fn()} onOpenSource={jest.fn()} />);
+    expect(screen.getByTestId('readiness-section-status-identity').props.children).toBe('Done');
+    expect(screen.getByTestId('readiness-section-toggle-identity').props.accessibilityLabel).toMatch(/all ready, closed$/);
+    expect(screen.getByTestId('readiness-section-status-money').props.children).toMatch(/^0 of [0-9]+$/);
+    expect(screen.getByTestId('readiness-section-toggle-money').props.accessibilityLabel).toMatch(/0 of [0-9]+ ready, closed$/);
+  });
+
   it('explains that others appear once they join, when you are alone', async () => {
     const solo = buildReadinessView('Paris', [SAMPLE_TRAVELLERS[0]], []);
     await renderUi(<ReadinessPanel view={solo} busyKeys={new Set()} onToggle={jest.fn()} onOpenSource={jest.fn()} />);
     expect(screen.getByText(/Only the ticks are shared, never your documents/)).toBeTruthy();
+  });
+});
+
+describe('entry items by country', () => {
+  const keys = (destination: string) => readinessList(destination).sections.flatMap((s) => s.items.map((i) => i.key));
+
+  it('asks for the arrival paperwork of the country, not one general line', () => {
+    expect(keys('Bangkok')).toContain('entry-thailand');
+    expect(keys('Singapore')).toContain('entry-singapore');
+    expect(keys('Tokyo')).toContain('entry-japan');
+    expect(keys('Maldives')).toContain('entry-maldives');
+    expect(keys('Bangkok')).not.toContain('arrival-card');
+    expect(keys('Bangkok')).not.toContain('entry-singapore');
+  });
+
+  it('keeps the general line for countries without specific entry items, and none for Indian places', () => {
+    expect(keys('Paris')).toContain('arrival-card');
+    expect(keys('Somewhere Else')).toContain('arrival-card');
+    expect(keys('Jaipur').some((k) => k.startsWith('entry-') || k === 'arrival-card' || k === 'visa')).toBe(false);
+  });
+
+  it('gives different lists for different countries, and every key is unique within a list', () => {
+    const countries = [...new Set(DESTINATIONS.map((d) => d.country))];
+    const lists = new Set(DESTINATIONS.filter((d, i, all) => all.findIndex((x) => x.country === d.country) === i).map((d) => keys(d.name).join(',')));
+    expect(lists.size).toBeGreaterThan(countries.length / 3);
+    for (const d of DESTINATIONS) {
+      const k = keys(d.name);
+      expect(new Set(k).size).toBe(k.length);
+      expect(k.every((key) => /^[a-z0-9._-]{1,60}$/.test(key))).toBe(true);
+    }
   });
 });

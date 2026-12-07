@@ -43,6 +43,39 @@ const PERMIT_PLACES = new Set(['Itanagar', 'Tawang', 'Aizawl', 'Kohima', 'Imphal
 
 const item = (key: string, label: string, hint?: string): ReadinessItem => ({ key, label, hint });
 
+/**
+ * What is specific to getting into a country, in place of the general "arrival card" line. Written from
+ * general knowledge of how entry works in 2026; rules change often, so every list still sends people to the
+ * official site. Which of these applies to someone also depends on their passport, which we don't ask for.
+ */
+const ENTRY_BY_COUNTRY: Record<string, ReadinessItem[]> = {
+  Thailand: [item('entry-thailand', 'Thailand Digital Arrival Card', 'Fill it in online a few days before you land. Immigration asks for the QR code.')],
+  Singapore: [item('entry-singapore', 'SG Arrival Card', 'Submit it online within 3 days before you arrive.')],
+  Malaysia: [item('entry-malaysia', 'Malaysia Digital Arrival Card (MDAC)', 'Submit it online within 3 days before you arrive.')],
+  Japan: [item('entry-japan', 'Visit Japan Web (optional)', 'Register immigration and customs on your phone beforehand to move through arrival faster.')],
+  Indonesia: [item('entry-indonesia', 'Visa on arrival or e-visa, and the Bali tourist levy', 'Many visitors can get a visa on arrival or apply online. Bali also charges a one-time tourist levy.')],
+  Maldives: [item('entry-maldives', 'Traveller declaration', 'Complete the online declaration shortly before you fly, and keep your stay booking confirmation ready.')],
+  'Sri Lanka': [item('entry-sri-lanka', 'Electronic Travel Authorisation (ETA)', 'Apply online before you fly.')],
+  Vietnam: [item('entry-vietnam', 'e-Visa', 'Apply on the official site before you fly and print the approval.')],
+  Cambodia: [item('entry-cambodia', 'e-Visa or visa on arrival', 'Check which applies to your passport. Keep a passport photo handy.')],
+  Laos: [item('entry-laos', 'e-Visa or visa on arrival', 'Check which applies to your passport. Keep a passport photo handy.')],
+  Philippines: [item('entry-philippines', 'eTravel registration', 'Complete the online form within 72 hours before you arrive.')],
+  Turkey: [item('entry-turkey', 'e-Visa, if your passport needs one', 'Check on the official site. Apply only through it.')],
+  Egypt: [item('entry-egypt', 'e-Visa or visa on arrival', 'Check which applies to your passport.')],
+  'United Arab Emirates': [item('entry-uae', 'Visa, arranged in advance if needed', 'Rules depend on your passport. Keep your return ticket and hotel booking ready to show.')],
+  Qatar: [item('entry-qatar', 'Visa or visa-free entry', 'Check what your passport needs. Hayya or similar registration may apply.')],
+  Oman: [item('entry-oman', 'e-Visa, if needed', 'Check on the official site what your passport needs.')],
+  Jordan: [item('entry-jordan', 'Visa on arrival or Jordan Pass', 'The Jordan Pass can cover the visa fee and many sites if you stay long enough.')],
+  'United Kingdom': [item('entry-uk', 'UK visa or ETA', 'Check on the official site whether you need a visa or an Electronic Travel Authorisation.')],
+  'United States': [item('entry-us', 'US visa, or ESTA if your country qualifies', 'Most visitors need a visa with an interview, so book the appointment early.')],
+  Canada: [item('entry-canada', 'Canada visa or eTA', 'Check on the official site which one you need.')],
+  Australia: [item('entry-australia', 'Australia visa or ETA', 'Check on the official site which one you need.')],
+  'New Zealand': [item('entry-new-zealand', 'New Zealand visa or NZeTA', 'Check on the official site which one you need.')],
+  'South Korea': [item('entry-south-korea', 'Visa or K-ETA, if needed', 'Check on the official site what your passport needs.')],
+  Nepal: [item('entry-nepal', 'Visa on arrival or online visa', 'Indian citizens do not need a visa. Others usually get one on arrival or apply online.')],
+  Bhutan: [item('entry-bhutan', 'Entry permit and daily fee', 'Visitors need a permit and pay a Sustainable Development Fee per night. The amount differs for Indian and other visitors.')],
+};
+
 function identitySection(domestic: boolean): ReadinessSection {
   return domestic
     ? {
@@ -90,7 +123,7 @@ function visaSection(country: string, destination: string, domestic: boolean): {
   const source = SCHENGEN.has(country) ? OFFICIAL.Schengen : (OFFICIAL[country] ?? { label: `Official immigration site for ${country}`, url: null });
   const entry: ReadinessItem[] = [
     item('visa', 'Visa or e-visa, if you need one', note),
-    item('arrival-card', 'Arrival card or travel authorisation', 'Some countries want an online arrival card or an authorisation (like an ETA) before you fly.'),
+    ...(ENTRY_BY_COUNTRY[country] ?? [item('arrival-card', 'Arrival card or travel authorisation', 'Some countries want an online arrival card or an authorisation (like an ETA) before you fly.')]),
   ];
   if (SCHENGEN.has(country) || VISA_HEAVY.has(country)) {
     entry.push(

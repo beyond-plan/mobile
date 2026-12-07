@@ -320,6 +320,7 @@ export type Database = {
           id: string
           locale: string | null
           updated_at: string
+          upi_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -331,6 +332,7 @@ export type Database = {
           id: string
           locale?: string | null
           updated_at?: string
+          upi_id?: string | null
         }
         Update: {
           avatar_path?: string | null
@@ -341,6 +343,7 @@ export type Database = {
           id?: string
           locale?: string | null
           updated_at?: string
+          upi_id?: string | null
         }
         Relationships: []
       }
@@ -508,6 +511,13 @@ export type Database = {
       leave_trip: {
         Args: { p_new_owner?: string; p_trip_id: string }
         Returns: undefined
+      }
+      get_trip_upi_ids: {
+        Args: { p_trip_id: string }
+        Returns: {
+          upi_id: string
+          user_id: string
+        }[]
       }
       list_trip_travellers: {
         Args: { p_trip_id: string }

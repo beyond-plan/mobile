@@ -1,6 +1,7 @@
 /** Who owes whom on a trip, and recording repayments made outside the app. */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { fetchTripUpiIds } from '@/data/upi';
 import { namePeople, type Person } from '@/data/people';
 import { balances, suggestedPayments, type Payment, type SplitExpense } from '@/data/splits';
 import type { Database } from '@/types/database';
@@ -18,14 +19,17 @@ export type BalancesData = {
   /** Newest first. */
   repayments: RecordedRepayment[];
   hasSplits: boolean;
+  /** UPI IDs people on the trip have saved, by person. */
+  upiIds: Record<string, string>;
 };
 
 export async function fetchBalances(supabase: Client, tripId: string, userId: string): Promise<BalancesData> {
-  const [trip, members, expenses, repayments] = await Promise.all([
+  const [trip, members, expenses, repayments, upiIds] = await Promise.all([
     supabase.from('trips').select('destination, currency').eq('id', tripId).single(),
     supabase.rpc('list_trip_travellers', { p_trip_id: tripId }),
     supabase.from('expenses').select('amount_minor, paid_by, split_between').eq('trip_id', tripId),
     supabase.from('repayments').select('*').eq('trip_id', tripId).order('created_at', { ascending: false }),
+    fetchTripUpiIds(supabase, tripId),
   ]);
   if (trip.error) throw trip.error;
   if (members.error) throw members.error;
@@ -51,6 +55,7 @@ export async function fetchBalances(supabase: Client, tripId: string, userId: st
     payments: suggestedPayments(net),
     repayments: recorded,
     hasSplits: split.length > 0,
+    upiIds,
   };
 }
 

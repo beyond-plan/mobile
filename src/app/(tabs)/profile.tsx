@@ -48,6 +48,7 @@ export default function ProfileRoute() {
       stats={statsState.status === 'ready' ? statsState.data : null}
       onOpenMyDocuments={() => router.push('/my-documents')}
       onOpenEmergencyContact={() => router.push('/emergency-contact')}
+      onOpenUpiId={() => router.push('/upi-id')}
       onOpenHelp={() => router.push('/help')}
       onOpenAbout={() => router.push('/about')}
       onSignOut={handleSignOut}

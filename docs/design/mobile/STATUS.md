@@ -80,3 +80,5 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 
 
 - Bug-fix pass (2026-12-07, uncommitted): screens keep clear of the phone back/home/tabs buttons (Screen bottom inset, skipped under the tab bar); Budget trip filters now show planning trips under Upcoming; Documents checklist sections are collapsed by default with a Done / "N of M" status; the visa section now has country-specific arrival items with a generic fallback.
+
+- **UPI settle-up** (2026-12-07): Profile > UPI ID; "Pay with UPI" on Balances for rupee trips when the person to pay has saved one (opens the payer's own UPI app; "Mark paid" stays manual). Migration `20261212000000_upi_id.sql` applied to dev; access check 219/0. Not tried on a real phone yet. No approved design: existing components.

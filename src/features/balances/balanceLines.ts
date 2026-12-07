@@ -1,5 +1,6 @@
 import type { BalancesData } from '@/data/balances';
 import { formatDateWithYear } from '@/lib/dateFormat';
+import { upiPayLink } from '@/data/upi';
 import { formatMoney } from '@/lib/money';
 import { localIsoDate } from '@/lib/tripStatus';
 
@@ -38,7 +39,18 @@ export function balanceLines(
       const tone = p.netMinor > 0 ? ('positive' as const) : p.netMinor < 0 ? ('negative' as const) : undefined;
       return { id: p.id, name: p.name, summary, ...(tone ? { tone } : {}) };
     }),
-    payments: data.payments.map((p) => ({ key: paymentKey(p), text: sentence(p, false), canMark: involved(p) })),
+    payments: data.payments.map((p) => {
+      // UPI is rupees only, and only the person who pays sees the button.
+      const upiId = p.fromId === userId && data.currency === 'INR' ? data.upiIds[p.toId] : undefined;
+      const noUpi = p.fromId === userId && data.currency === 'INR' && !upiId;
+      return {
+        key: paymentKey(p),
+        text: sentence(p, false),
+        canMark: involved(p),
+        ...(upiId ? { upiLink: upiPayLink(upiId, name(p.toId), p.amountMinor) } : {}),
+        ...(noUpi ? { upiHint: `${name(p.toId)} hasn’t added a UPI ID yet.` } : {}),
+      };
+    }),
     repayments: data.repayments.map((r) => ({
       id: r.id,
       text: sentence(r, true),

@@ -25,6 +25,10 @@ export type PaymentLine = {
   text: string;
   /** Only the two people involved can record it. */
   canMark: boolean;
+  /** Opens the payer's UPI app with this amount ready. Only when the person to pay has saved a UPI ID. */
+  upiLink?: string;
+  /** Why there is no UPI button, when the payer is in rupees. */
+  upiHint?: string;
 };
 export type RepaymentLine = { id: string; text: string; dateLabel: string; canUndo: boolean };
 
@@ -37,6 +41,7 @@ export type BalancesScreenProps = {
   repayments: readonly RepaymentLine[];
   working: boolean;
   errorMessage: string | null;
+  onPayUpi?: (link: string) => void;
   onMarkPaid: (key: string) => void;
   onUndo: (repaymentId: string) => void;
   onBack: () => void;
@@ -44,10 +49,10 @@ export type BalancesScreenProps = {
 
 /**
  * Who owes whom on a trip. No approved design exists; Create Trip style (user decisions 2026-12-05).
- * No money moves here: "Mark paid" records a payment made outside the app. Marking and undoing each
+ * No money moves here: "Pay with UPI" only opens the payer's own UPI app, and "Mark paid" records a payment made outside the app. Marking and undoing each
  * ask for a second tap.
  */
-export function BalancesScreen({ destination, started, people, payments, repayments, working, errorMessage, onMarkPaid, onUndo, onBack }: BalancesScreenProps) {
+export function BalancesScreen({ destination, started, people, payments, repayments, working, errorMessage, onPayUpi, onMarkPaid, onUndo, onBack }: BalancesScreenProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
 
   const action = (key: string, label: string, spoken: string, confirm: string, question: string, run: () => void, testID: string) =>
@@ -115,6 +120,14 @@ export function BalancesScreen({ destination, started, people, payments, repayme
                 <Card key={p.key} surface="dark" testID={`payment-${p.key}`}>
                   <View style={{ gap: spacing.grid }}>
                     <AppText variant="body">{p.text}</AppText>
+                    {p.upiLink && onPayUpi ? (
+                      <Button label="Pay with UPI" accessibilityLabel={`Pay with UPI: ${p.text}`} onPress={() => onPayUpi(p.upiLink!)} disabled={working} testID={`payment-upi-${p.key}`} />
+                    ) : null}
+                    {p.upiHint ? (
+                      <AppText variant="caption" tone="secondary" testID={`payment-upi-hint-${p.key}`}>
+                        {p.upiHint}
+                      </AppText>
+                    ) : null}
                     {p.canMark
                       ? action(p.key, 'Mark paid', `Mark paid: ${p.text}`, 'Yes, it was paid', 'Record this as paid? No money moves in the app.', () => onMarkPaid(p.key), `payment-mark-${p.key}`)
                       : null}

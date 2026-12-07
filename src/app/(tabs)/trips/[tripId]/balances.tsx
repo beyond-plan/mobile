@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+import { Linking } from 'react-native';
 
 import { BalancesChangedError, fetchBalances, recordRepayment, undoRepayment } from '@/data/balances';
 import { balanceLines, paymentKey } from '@/features/balances/balanceLines';
@@ -54,6 +55,10 @@ export default function BalancesRoute() {
       working={working}
       errorMessage={errorMessage}
       onBack={onBack}
+      onPayUpi={(link) => {
+        setErrorMessage(null);
+        Linking.openURL(link).catch(() => setErrorMessage('No UPI app was found on this phone. Pay another way, then tap Mark paid.'));
+      }}
       onMarkPaid={(key) => {
         const payment = data.payments.find((p) => paymentKey(p) === key);
         if (payment) run(() => recordRepayment(getSupabaseClient(), tripId, userId!, payment), "Couldn't record that. Please try again.");

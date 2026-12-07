@@ -166,15 +166,36 @@ export async function fetchExpenseFormData(
   };
 }
 
-export async function addExpense(supabase: SupabaseClient<Database>, tripId: string, currency: string, input: ExpenseInput): Promise<string> {
+/** `id` is given for an expense saved later from the offline queue, so sending it twice can't add it twice. */
+export async function addExpense(supabase: SupabaseClient<Database>, tripId: string, currency: string, input: ExpenseInput, id?: string): Promise<string> {
   // created_by defaults to the signed-in user in the database; the insert policy requires exactly that.
   const { data, error } = await supabase
     .from('expenses')
-    .insert({ trip_id: tripId, ...toExpenseValues(input, currency) })
+    .insert({ trip_id: tripId, ...(id ? { id } : {}), ...toExpenseValues(input, currency) })
     .select('id')
     .single();
   if (error) throw error;
   return data.id;
+}
+
+/** An expense added offline and not yet sent, shaped like a saved one so lists and totals can include it. */
+export function pendingExpenseRow(p: { expenseId: string; currency: string; input: ExpenseInput; queuedAt: number }, tripId: string, userId: string | null): ExpenseRow {
+  const values = toExpenseValues(p.input, p.currency);
+  return {
+    id: p.expenseId,
+    trip_id: tripId,
+    amount_minor: values.amount_minor,
+    description: values.description,
+    spent_on: values.spent_on,
+    category: 'category' in values ? (values.category ?? null) : null,
+    paid_by: 'paid_by' in values ? (values.paid_by ?? null) : null,
+    split_between: 'split_between' in values ? (values.split_between ?? null) : null,
+    original_amount_minor: 'original_amount_minor' in values ? (values.original_amount_minor ?? null) : null,
+    original_currency: 'original_currency' in values ? (values.original_currency ?? null) : null,
+    exchange_rate: 'exchange_rate' in values ? (values.exchange_rate ?? null) : null,
+    created_by: userId,
+    created_at: new Date(p.queuedAt).toISOString(),
+  };
 }
 
 /** Only the author may edit (row-level security); "no row back" means it wasn't changed. */

@@ -9,6 +9,10 @@ import {
   setChecklistItemDone,
   validateChecklistLabel,
 } from '@/data/checklist';
+import { enqueue, withPendingChecklist } from '@/lib/outbox';
+import { isConnectionError } from '@/lib/offlineCache';
+import { usePendingChanges } from '@/lib/outboxStatus';
+import { useAuth } from '@/lib/supabase/AuthProvider';
 import { ChecklistScreen } from '@/features/checklist/ChecklistScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -18,6 +22,8 @@ import { useFocusLoad } from '@/lib/useFocusLoad';
 /** A trip's checklist. Ticks and removals show immediately and are rolled back if saving fails. */
 export default function ChecklistRoute() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
+  const userId = useAuth().session?.user.id ?? null;
+  const waiting = usePendingChanges();
   const load = useCallback(() => fetchChecklistData(getSupabaseClient(), tripId), [tripId]);
   const { state, retry, update } = useFocusLoad(tripId ? load : null, "Couldn't load this checklist. Please try again.", useCacheKey(`trip:${tripId}:checklist`));
 
@@ -33,7 +39,9 @@ export default function ChecklistRoute() {
   if (state.status === 'error') {
     return <ErrorScreen title="Trip checklist" message={state.message} actionLabel="Try again" onAction={retry} testID="checklist-load-error" />;
   }
-  const { trip, items } = state.data;
+  const { trip } = state.data;
+  // Ticks made offline show straight away, before they are sent.
+  const items = withPendingChecklist(state.data.items, waiting);
 
   const setBusy = (id: string, busy: boolean) =>
     setBusyIds((prev) => {
@@ -75,9 +83,14 @@ export default function ChecklistRoute() {
     try {
       await setChecklistItemDone(getSupabaseClient(), id, done);
     } catch (e) {
-      console.warn('Failed to update checklist item:', e);
-      setDone(id, !done);
-      setErrorMessage("Couldn't save that change. Please try again.");
+      if (userId && isConnectionError(e)) {
+        // No connection: keep the tick and send it later.
+        await enqueue(userId, { type: 'checklist.done', itemId: id, done });
+      } else {
+        console.warn('Failed to update checklist item:', e);
+        setDone(id, !done);
+        setErrorMessage("Couldn't save that change. Please try again.");
+      }
     } finally {
       setBusy(id, false);
     }

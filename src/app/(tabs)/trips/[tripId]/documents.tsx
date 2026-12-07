@@ -17,6 +17,9 @@ import {
 } from '@/data/documents';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { DocumentsScreen } from '@/features/documents/DocumentsScreen';
+import { isConnectionError } from '@/lib/offlineCache';
+import { enqueue, withPendingTicks } from '@/lib/outbox';
+import { usePendingChanges } from '@/lib/outboxStatus';
 import { buildReadinessView, fetchDocumentsPageData, setReady } from '@/data/readiness';
 import { formatShortDate } from '@/lib/dateFormat';
 import { listSavedFiles, offlineFilesSupported, openSavedFile, removeSavedFile, saveFileOffline, type SavedFiles } from '@/lib/offlineFiles';
@@ -41,6 +44,7 @@ export default function DocumentsRoute() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
   const load = useCallback(() => fetchDocumentsPageData(getSupabaseClient(), tripId, userId ?? '', LOCALE), [tripId, userId]);
+  const waiting = usePendingChanges();
   const { state, retry, update } = useFocusLoad(tripId && userId ? load : null, "Couldn't load this trip's documents. Please try again.", useCacheKey(`trip:${tripId}:documents`));
 
   const [pending, setPending] = useState<Pending | null>(null);
@@ -67,7 +71,9 @@ export default function DocumentsRoute() {
   if (state.status === 'error') {
     return <ErrorScreen title="Trip documents" message={state.message} actionLabel="Try again" onAction={retry} testID="documents-load-error" />;
   }
-  const { documents: source, travellers, ticks } = state.data;
+  const { documents: source, travellers } = state.data;
+  // Ticks made offline show straight away, before they are sent.
+  const ticks = withPendingTicks(state.data.ticks, tripId, userId ?? '', waiting);
   const { trip, documents } = source;
   const readiness = buildReadinessView(trip.destination, travellers, ticks);
 
@@ -214,9 +220,14 @@ export default function DocumentsRoute() {
     try {
       await setReady(getSupabaseClient(), trip.id, userId, itemKey, ready);
     } catch (e) {
-      console.warn('Failed to save a ready tick:', e);
-      apply(!ready);
-      setErrorMessage("Couldn't save that. Please try again.");
+      if (isConnectionError(e)) {
+        // No connection: keep the tick and send it later.
+        await enqueue(userId, { type: 'ready.set', tripId: trip.id, itemKey, ready });
+      } else {
+        console.warn('Failed to save a ready tick:', e);
+        apply(!ready);
+        setErrorMessage("Couldn't save that. Please try again.");
+      }
     } finally {
       setReadyBusyKeys((prev) => {
         const next = new Set(prev);

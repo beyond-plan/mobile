@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { PHOTO_CREDITS } from '@/content/photoCredits';
 import { useCallback, useState } from 'react';
 
+import { executeOutboxOp } from '@/data/outboxExecute';
+import { flushOutbox } from '@/lib/outbox';
 import { fetchProfile } from '@/data/profile';
 import { fetchProfileStats } from '@/data/profileStats';
 import { ProfileScreen } from '@/features/profile/ProfileScreen';
@@ -27,6 +29,15 @@ export default function ProfileRoute() {
     setErrorMessage(null);
     setSigningOut(true);
     try {
+      // Changes made offline would be lost on sign-out, so send them first; if they can't be sent, stay signed in.
+      if (userId) {
+        const left = await flushOutbox(userId, (op) => executeOutboxOp(getSupabaseClient(), userId, op));
+        if (left.remaining > 0) {
+          setErrorMessage(`${left.remaining} ${left.remaining === 1 ? 'change' : 'changes'} made offline haven’t been sent yet. Connect to the internet and try again, so nothing is lost.`);
+          setSigningOut(false);
+          return;
+        }
+      }
       await signOut();
     } catch (error) {
       console.warn('Sign-out failed:', error);

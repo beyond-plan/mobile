@@ -8,14 +8,15 @@
 2. **Budget planner** and expenses tied to the itinerary.
 3. **Starter plan** (AI draft itinerary) and **"This fell through"** (alternatives).
 4. **UPI settle-up**, multi-currency trips, polls.
-5. **Offline B**: add expenses and tick items offline, sync later.
+5. **Offline B** (built): add expenses and tick items offline, sent later.
 
 ## 1. Offline (built: A and C)
 
 - Every screen that loads trip data keeps the last copy it loaded (`src/lib/offlineCache.ts`, per signed-in person, in the app's storage). With **no connection** the screen shows that copy and a one-line notice ("No connection. Showing what was saved today at 9:05 AM. Changes need a connection."). Errors that are not connection problems (not allowed, server errors) still show the normal error, never an old copy.
 - Not saved: invite links (they are secrets), and anything that needs the network by nature (photos, uploads).
 - Documents: **Save on phone** / **Remove from phone** per file (Android and iOS only, not the web). Files go in the app's private storage and open through the phone's "Open with" sheet, with or without signal. They are not encrypted beyond what the phone's own storage does. Everything saved is deleted on sign-out and on account deletion.
-- Known limits: writes still need a connection (Offline B); a saved copy of a file stays on the phone if its owner later makes it private or someone removes it from the trip, until the person removes it or signs out; profile photo links in saved copies expire, so initials show offline.
+- **Offline B (built):** with no connection, ticking a checklist item, ticking a "ready to go" item and adding an expense are kept on the phone (`src/lib/outbox.ts`, per person) and sent in order when the phone is back online: when the app opens or returns to the front, and every 20 seconds while anything waits. They show at once, expenses marked "Waiting to send", and every screen says how many changes are waiting. Safe to send late or twice: ticks say "set to X", an expense has its own id. A change the server refuses (item removed, no longer on the trip) is dropped and the person is told. Signing out first tries to send them and stays signed in if it can't. Editing or deleting, adding itinerary items, documents and everything else still need a connection. The Add expense form opens offline from a copy saved the last time it was opened with a connection.
+- Known limits: a saved copy of a file stays on the phone if its owner later makes it private or someone removes it from the trip, until the person removes it or signs out; profile photo links in saved copies expire, so initials show offline.
 
 ## 2. AI: scope, cost and free plan
 

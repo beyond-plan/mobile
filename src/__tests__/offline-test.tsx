@@ -98,7 +98,7 @@ describe('useFocusLoad with a saved copy', () => {
     await saveCache(KEY, 'Day 1 (saved)');
     await mountAndFocus(() => Promise.reject(new TypeError('Network request failed')));
     expect(screen.getByTestId('state').props.children).toBe('ready:Day 1 (saved):saved');
-    expect(screen.getByTestId('offline-notice').props.children).toMatch(/^No connection\. Showing what was saved .* Changes need a connection\.$/);
+    expect(screen.getByTestId('offline-notice').props.children).toMatch(/^No connection\. Showing what was saved .* other changes need a connection\.$/);
   });
 
   it('still shows an error with no saved copy, or when the failure is not about the connection', async () => {

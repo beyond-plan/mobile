@@ -1,8 +1,9 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { isConnectionError, loadCache, saveCache } from '@/lib/offlineCache';
 import { setStale } from '@/lib/offlineStatus';
+import { useSyncedVersion } from '@/lib/outboxStatus';
 
 export type LoadState<T> =
   | { status: 'loading' }
@@ -23,6 +24,8 @@ export type LoadState<T> =
 export function useFocusLoad<T>(load: (() => Promise<T>) | null, errorMessage: string, cacheKey?: string | null) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' });
   const id = useId();
+  const synced = useSyncedVersion();
+  const lastSynced = useRef(synced);
 
   const run = useCallback(
     (isCancelled: () => boolean) => {
@@ -67,6 +70,13 @@ export function useFocusLoad<T>(load: (() => Promise<T>) | null, errorMessage: s
 
   /** Reloads in the background, keeping the current data on screen (e.g. after saving a change). */
   const refresh = useCallback(() => run(() => false), [run]);
+
+  // Changes made offline were just sent: show what the server now has.
+  useEffect(() => {
+    if (synced === lastSynced.current) return;
+    lastSynced.current = synced;
+    run(() => false);
+  }, [synced, run]);
 
   /** Changes the loaded data on screen right away (e.g. an instant tick), before or after saving it. */
   const update = useCallback((change: (data: T) => T) => {

@@ -2,10 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { budgetPace, summariseByCategory } from '@/data/budgetPlan';
-import { fetchTripBudgetData, updateTripBudget, validateBudgetAmount } from '@/data/expenses';
+import { pendingExpenseRow, fetchTripBudgetData, updateTripBudget, validateBudgetAmount } from '@/data/expenses';
 import { foreignSummary } from '@/data/foreignExpense';
 import { TripBudgetScreen } from '@/features/budget/TripBudgetScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
+import { pendingExpenses } from '@/lib/outbox';
+import { usePendingChanges } from '@/lib/outboxStatus';
 import { formatShortDate } from '@/lib/dateFormat';
 import { formatAmountInput, parseAmountToMinor } from '@/lib/money';
 import { localIsoDate } from '@/lib/tripStatus';
@@ -23,6 +25,7 @@ export default function TripBudgetRoute() {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
 
+  const waiting = usePendingChanges();
   const load = useCallback(() => fetchTripBudgetData(getSupabaseClient(), tripId), [tripId]);
   const { state, retry, refresh } = useFocusLoad(tripId ? load : null, "Couldn't load this trip's budget. Please try again.", useCacheKey(`trip:${tripId}:budget`));
 
@@ -38,7 +41,12 @@ export default function TripBudgetRoute() {
     return <ErrorScreen title="Trip budget" message={state.message} actionLabel="Try again" onAction={retry} testID="trip-budget-error" />;
   }
 
-  const { trip, expenses, travellerCount, plan } = state.data;
+  const { trip, travellerCount, plan } = state.data;
+  // Expenses added offline show straight away, marked, until they are sent.
+  const sentIds = new Set(state.data.expenses.map((e) => e.id));
+  const unsent = pendingExpenses(tripId, waiting).filter((p) => !sentIds.has(p.expenseId));
+  const unsentIds = new Set(unsent.map((p) => p.expenseId));
+  const expenses = [...unsent.map((p) => pendingExpenseRow(p, tripId, userId)).reverse(), ...state.data.expenses];
   const canSplit = travellerCount > 1 || expenses.some((e) => e.split_between);
 
   async function onSaveBudget() {
@@ -75,7 +83,8 @@ export default function TripBudgetRoute() {
           ? { paidNote: foreignSummary({ originalAmountMinor: e.original_amount_minor, originalCurrency: e.original_currency, exchangeRate: e.exchange_rate }, trip.currency, LOCALE) }
           : {}),
         splitCount: e.split_between?.length ?? 0,
-        canOpen: e.created_by === userId || trip.ownerId === userId,
+        canOpen: !unsentIds.has(e.id) && (e.created_by === userId || trip.ownerId === userId),
+        ...(unsentIds.has(e.id) ? { pending: true } : {}),
       }))}
       onBack={onBack}
       onAddExpense={() => router.push({ pathname: '/trips/[tripId]/expense/new', params: { tripId } })}

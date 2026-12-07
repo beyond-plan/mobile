@@ -14,6 +14,8 @@ import {
 import { convertToTripMinor } from '@/data/foreignExpense';
 import { shares } from '@/data/splits';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
+import { cacheKey, isConnectionError, loadCache, saveCache } from '@/lib/offlineCache';
+import { enqueue, newId } from '@/lib/outbox';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { formatMoney, parseAmountToMinor } from '@/lib/money';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -36,13 +38,19 @@ export function ExpenseFormContainer({ tripId, expenseId }: { tripId: string; ex
   useEffect(() => {
     let cancelled = false;
     if (!userId) return;
+    // A saved copy lets you add an expense with no connection; it is sent later (src/lib/outbox.ts).
+    const saveKey = cacheKey(userId, `expense-form:${tripId}:${expenseId ?? 'new'}`);
     fetchExpenseFormData(getSupabaseClient(), tripId, expenseId, userId)
       .then((source) => {
-        if (!cancelled) setState({ status: 'ready', source });
+        if (cancelled) return;
+        setState({ status: 'ready', source });
+        void saveCache(saveKey, source);
       })
-      .catch((error) => {
+      .catch(async (error) => {
         console.warn('Failed to load expense form:', error);
-        if (!cancelled) setState({ status: 'error' });
+        const saved = isConnectionError(error) ? await loadCache<ExpenseFormSource>(saveKey) : null;
+        if (cancelled) return;
+        setState(saved ? { status: 'ready', source: saved.data } : { status: 'error' });
       });
     return () => {
       cancelled = true;
@@ -134,8 +142,14 @@ function ExpenseForm({
       else await addExpense(getSupabaseClient(), trip.id, trip.currency, input);
       onDone();
     } catch (error) {
+      if (!existing && userId && isConnectionError(error)) {
+        // No connection: keep it and send it when back online. It shows on the budget marked as waiting.
+        await enqueue(userId, { type: 'expense.add', tripId: trip.id, currency: trip.currency, expenseId: newId(), input });
+        onDone();
+        return;
+      }
       console.warn('Failed to save expense:', error);
-      setErrorMessage("Couldn't save this expense. Please try again.");
+      setErrorMessage(existing && isConnectionError(error) ? 'No connection. Editing an expense needs one.' : "Couldn't save this expense. Please try again.");
       setSubmitting(false);
     }
   }

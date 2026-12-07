@@ -15,6 +15,8 @@ export type TripBudgetExpense = {
   amountMinor: number;
   /** When paid in another currency: what was paid and the rate, e.g. "US$50 · 1 USD = 83.5 INR". */
   paidNote?: string;
+  /** Added with no connection and not sent yet. */
+  pending?: boolean;
   /** How many share it; 0 or omitted when not split. */
   splitCount?: number;
   /** Opens for its author (to edit) and for the trip's owner (to delete); others only see it. */
@@ -216,7 +218,7 @@ export function TripBudgetScreen({
               <PressableOpacity
                 key={e.id}
                 onPress={e.canOpen ? () => onOpenExpense(e.id) : undefined}
-                accessibilityLabel={`${e.description}, ${e.dateLabel}, ${fmt(e.amountMinor)}${e.paidNote ? `, paid ${e.paidNote}` : ''}`}
+                accessibilityLabel={`${e.description}, ${e.dateLabel}, ${fmt(e.amountMinor)}${e.paidNote ? `, paid ${e.paidNote}` : ''}${e.pending ? ', waiting to send' : ''}`}
                 testID={`trip-budget-expense-${e.id}`}
                 className="min-h-touch flex-row items-center"
                 style={{ gap: provisional.layout.group, paddingVertical: provisional.layout.group }}>
@@ -226,6 +228,7 @@ export function TripBudgetScreen({
                   </AppText>
                   <AppText variant="caption" tone="secondary">
                     {e.dateLabel}
+                    {e.pending ? ' · Waiting to send' : ''}
                     {e.paidNote ? ` · ${e.paidNote}` : ''}
                     {e.splitCount ? ` · Split between ${e.splitCount}` : ''}
                   </AppText>

@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
 
 import { describeSavedAt, useStaleSince } from '@/lib/offlineStatus';
+import { clearDropped, useDroppedChanges, usePendingChanges } from '@/lib/outboxStatus';
 import { UnderTabsContext } from '@/lib/underTabs';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -41,6 +42,8 @@ type Props = {
  */
 export function Screen({ header, footer, growContent, sectionGap = provisional.layout.stack, edgeToEdge = false, children, testID }: Props) {
   const staleSince = useStaleSince();
+  const waiting = usePendingChanges().length;
+  const dropped = useDroppedChanges();
   // Under the tab bar the bar leaves the room; anywhere else the phone's own buttons would sit on top of the content.
   const underTabs = useContext(UnderTabsContext);
   const insets = useContext(SafeAreaInsetsContext);
@@ -55,7 +58,17 @@ export function Screen({ header, footer, growContent, sectionGap = provisional.l
         keyboardShouldPersistTaps={footer ? 'handled' : undefined}>
         {staleSince !== null ? (
           <AnnouncedText variant="caption" tone="secondary" testID="offline-notice" className={edgeToEdge ? 'px-screen' : undefined}>
-            {`No connection. Showing what was saved ${describeSavedAt(staleSince)}. Changes need a connection.`}
+            {`No connection. Showing what was saved ${describeSavedAt(staleSince)}. Ticks and new expenses will send when you’re back online; other changes need a connection.`}
+          </AnnouncedText>
+        ) : null}
+        {waiting > 0 ? (
+          <AnnouncedText variant="caption" tone="secondary" testID="pending-notice" className={edgeToEdge ? 'px-screen' : undefined}>
+            {`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} waiting to send. ${waiting === 1 ? 'It' : 'They'} will go when you’re back online.`}
+          </AnnouncedText>
+        ) : null}
+        {dropped > 0 ? (
+          <AnnouncedText variant="caption" tone="negative" testID="dropped-notice" accessibilityRole="button" accessibilityHint="Dismisses this message" onPress={clearDropped} className={edgeToEdge ? 'px-screen' : undefined}>
+            {`${dropped} ${dropped === 1 ? 'change' : 'changes'} made offline couldn’t be saved (for example, the item was removed or you no longer have access). Tap to dismiss.`}
           </AnnouncedText>
         ) : null}
         {children}

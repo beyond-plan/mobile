@@ -9,6 +9,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { OutboxRunner } from '@/lib/OutboxRunner';
 import { AuthProvider, useAuth } from '@/lib/supabase/AuthProvider';
 import { navigationTheme } from '@/theme/navigation';
 import { fonts } from '@/theme/tokens';
@@ -69,6 +70,7 @@ function RootLayoutNav() {
 
   return (
     <ThemeProvider value={navigationTheme}>
+      <OutboxRunner />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />

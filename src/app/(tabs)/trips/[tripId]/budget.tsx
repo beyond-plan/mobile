@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { budgetPace, summariseByCategory } from '@/data/budgetPlan';
 import { fetchTripBudgetData, updateTripBudget, validateBudgetAmount } from '@/data/expenses';
+import { foreignSummary } from '@/data/foreignExpense';
 import { TripBudgetScreen } from '@/features/budget/TripBudgetScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { formatShortDate } from '@/lib/dateFormat';
@@ -70,6 +71,9 @@ export default function TripBudgetRoute() {
         description: e.description,
         dateLabel: formatShortDate(e.spent_on, LOCALE),
         amountMinor: e.amount_minor,
+        ...(e.original_amount_minor && e.original_currency && e.exchange_rate
+          ? { paidNote: foreignSummary({ originalAmountMinor: e.original_amount_minor, originalCurrency: e.original_currency, exchangeRate: e.exchange_rate }, trip.currency, LOCALE) }
+          : {}),
         splitCount: e.split_between?.length ?? 0,
         canOpen: e.created_by === userId || trip.ownerId === userId,
       }))}

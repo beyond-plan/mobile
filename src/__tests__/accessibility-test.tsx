@@ -154,6 +154,7 @@ const screens: [string, () => ReactElement][] = [
   ['Trip budget: planned', () => <TripBudgetScreen {...tripBudget({ onOpenPlan: fn(), categories: [{ key: 'food', label: 'Food', spentMinor: 150000, plannedMinor: 100000 }, { key: 'stay', label: 'Stay', spentMinor: 50000, plannedMinor: 300000 }, { key: 'uncategorised', label: 'Not categorised', spentMinor: 20000, plannedMinor: 0 }], pace: { state: 'during', day: 3, days: 7, daysLeft: 5, leftMinor: 5000000, dailyAllowanceMinor: 1000000, status: 'fast' } })} />],
   ['Trip budget: editing the budget', () => <TripBudgetScreen {...tripBudget({ budgetEdit: { ...tripBudget().budgetEdit!, editing: true } })} />],
   ['Expense: add', () => <ExpenseFormScreen {...expenseForm()} />],
+  ['Expense: paid in another currency', () => <ExpenseFormScreen {...expenseForm({ amount: '50', foreign: { value: { currency: 'USD', rate: '83.5' }, onToggle: fn(), onCurrencyChange: fn(), onRateChange: fn(), convertedLabel: '₹4,175' } })} />],
   ['Expense: add with category', () => <ExpenseFormScreen {...expenseForm({ category: 'food', onCategoryChange: fn() })} />],
   ['Expense: edit', () => <ExpenseFormScreen {...expenseForm({ mode: 'edit', amount: '100', description: 'Taxi', onDelete: fn() })} />],
   [

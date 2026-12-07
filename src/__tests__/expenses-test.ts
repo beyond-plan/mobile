@@ -126,7 +126,7 @@ describe('expense reads', () => {
       'expenses.select': [{ data: { id: 'e1', trip_id: 'trip-1', amount_minor: 150_050, description: 'Tea', spent_on: '2026-06-10' } }],
     });
     const result = await fetchExpenseFormData(client, 'trip-1', 'e1', 'user-1');
-    expect(result.existing).toEqual({ id: 'e1', input: { amount: '1500.50', description: 'Tea', spentOn: '2026-06-10', split: null } });
+    expect(result.existing).toEqual({ id: 'e1', input: { amount: '1500.50', foreign: null, description: 'Tea', spentOn: '2026-06-10', split: null } });
   });
 
   it('passes on the trip owner and the expense author, so the form knows who may edit or delete', async () => {

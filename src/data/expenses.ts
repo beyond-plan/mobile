@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { convertToTripMinor, parseRate, type ForeignInput } from '@/data/foreignExpense';
 import { isBudgetCategory, type BudgetPlan } from '@/data/budgetPlan';
 import { namePeople, type Person } from '@/data/people';
 import type { ExpenseSplit } from '@/data/splits';
@@ -75,15 +76,25 @@ export function validateBudgetAmount(text: string, currency: string): string | n
 
 // ─── Expense form ───────────────────────────────────────────────────────────────
 
-/** Form values as typed. */
-export type ExpenseInput = { amount: string; description: string; spentOn: string; split?: ExpenseSplit | null; /** Optional: stay, food, transport, activities, shopping or other. */ category?: string | null };
-export type ExpenseFieldErrors = { amount?: string; description?: string; spentOn?: string; split?: string };
+/**
+ * Form values as typed. With `foreign`, `amount` is what was paid in that currency and the trip-currency amount is
+ * worked out from the rate; null clears it, undefined leaves it alone.
+ */
+export type ExpenseInput = { amount: string; foreign?: ForeignInput | null; description: string; spentOn: string; split?: ExpenseSplit | null; /** Optional: stay, food, transport, activities, shopping or other. */ category?: string | null };
+export type ExpenseFieldErrors = { amount?: string; currency?: string; rate?: string; description?: string; spentOn?: string; split?: string };
 
 export function validateExpenseInput(input: ExpenseInput, currency: string): ExpenseFieldErrors | null {
   const errors: ExpenseFieldErrors = {};
-  const amount = parseAmountToMinor(input.amount, currency);
+  const paidIn = input.foreign?.currency ?? currency;
+  const amount = parseAmountToMinor(input.amount, paidIn);
   if (!input.amount.trim()) errors.amount = 'Enter an amount.';
   else if (amount === null || amount <= 0) errors.amount = 'Enter an amount above 0, e.g. 1500.';
+  if (input.foreign) {
+    if (input.foreign.currency === currency) errors.currency = `Pick a currency other than ${currency}.`;
+    if (!input.foreign.rate.trim()) errors.rate = 'Enter the exchange rate.';
+    else if (parseRate(input.foreign.rate) === null) errors.rate = 'Enter a rate above 0 with up to 6 decimals, e.g. 83.5.';
+    else if (!errors.amount && convertToTripMinor(input.amount, input.foreign, currency) === null) errors.amount = 'That comes to nothing in the trip’s currency. Check the amount and rate.';
+  }
   if (!input.description.trim()) errors.description = 'Enter what it was for.';
   if (!input.spentOn.trim()) errors.spentOn = 'Select a date.';
   else if (!isValidCalendarDate(input.spentOn.trim())) errors.spentOn = 'Enter a valid date (YYYY-MM-DD).';
@@ -93,7 +104,13 @@ export function validateExpenseInput(input: ExpenseInput, currency: string): Exp
 
 function toExpenseValues(input: ExpenseInput, currency: string) {
   return {
-    amount_minor: parseAmountToMinor(input.amount, currency)!, // validated before any write
+    // Validated before any write. With a foreign currency the stored amount is the converted one.
+    amount_minor: input.foreign ? convertToTripMinor(input.amount, input.foreign, currency)! : parseAmountToMinor(input.amount, currency)!,
+    ...(input.foreign === undefined
+      ? {}
+      : input.foreign
+        ? { original_amount_minor: parseAmountToMinor(input.amount, input.foreign.currency)!, original_currency: input.foreign.currency, exchange_rate: parseRate(input.foreign.rate)! }
+        : { original_amount_minor: null, original_currency: null, exchange_rate: null }),
     description: input.description.trim(),
     spent_on: input.spentOn.trim(),
     // null clears it; left out when the form had nothing to say about it.
@@ -136,6 +153,7 @@ export async function fetchExpenseFormData(
   const e = expenseResult.data;
   if (e.trip_id !== tripId) throw new Error('Expense does not belong to this trip.');
   const split = e.paid_by && e.split_between ? { paidBy: e.paid_by, between: e.split_between } : null;
+  const foreign = e.original_amount_minor && e.original_currency && e.exchange_rate ? { currency: e.original_currency, rate: String(e.exchange_rate), amountMinor: e.original_amount_minor } : null;
   return {
     trip,
     people: namePeople(split ? [split.paidBy, ...split.between] : [], travellers, userId),
@@ -143,7 +161,7 @@ export async function fetchExpenseFormData(
     existing: {
       id: e.id,
       createdBy: e.created_by,
-      input: { amount: formatAmountInput(e.amount_minor, trip.currency), description: e.description, spentOn: e.spent_on, split, category: e.category },
+      input: { amount: formatAmountInput(foreign ? foreign.amountMinor : e.amount_minor, foreign ? foreign.currency : trip.currency), foreign: foreign ? { currency: foreign.currency, rate: foreign.rate } : null, description: e.description, spentOn: e.spent_on, split, category: e.category },
     },
   };
 }

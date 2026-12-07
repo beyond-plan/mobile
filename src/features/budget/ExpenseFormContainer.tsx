@@ -11,6 +11,7 @@ import {
   type ExpenseFormSource,
   type ExpenseInput,
 } from '@/data/expenses';
+import { convertToTripMinor } from '@/data/foreignExpense';
 import { shares } from '@/data/splits';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { useAuth } from '@/lib/supabase/AuthProvider';
@@ -89,7 +90,10 @@ function ExpenseForm({
   const set = (patch: Partial<ExpenseInput>) => setInput((prev) => ({ ...prev, ...patch }));
 
   const split = input.split ?? null;
-  const amount = parseAmountToMinor(input.amount, trip.currency);
+  const foreignInput = input.foreign ?? null;
+  const converted = foreignInput ? convertToTripMinor(input.amount, foreignInput, trip.currency) : null;
+  // What the trip is charged: the converted amount when paid in another currency.
+  const amount = foreignInput ? converted : parseAmountToMinor(input.amount, trip.currency);
   const shareLabels = new Map(
     split && split.between.length > 0 && amount !== null && amount > 0
       ? [...shares(amount, split.between)].map(([id, minor]) => [id, formatMoney(minor, trip.currency, LOCALE)] as const)
@@ -108,6 +112,14 @@ function ExpenseForm({
             split && set({ split: { ...split, between: split.between.includes(id) ? split.between.filter((x) => x !== id) : [...split.between, id] } }),
         }
       : undefined;
+
+  const foreignFields = {
+    value: foreignInput,
+    onToggle: () => set({ foreign: foreignInput ? null : { currency: trip.currency === 'USD' ? 'EUR' : 'USD', rate: '' } }),
+    onCurrencyChange: (currency: string) => foreignInput && set({ foreign: { ...foreignInput, currency } }),
+    onRateChange: (rate: string) => foreignInput && set({ foreign: { ...foreignInput, rate } }),
+    convertedLabel: converted === null ? null : formatMoney(converted, trip.currency, LOCALE),
+  };
 
   async function onSubmit() {
     if (submitting || deleting) return;
@@ -161,6 +173,7 @@ function ExpenseForm({
       onSubmit={onSubmit}
       onBack={onBack}
       split={splitFields}
+      foreign={foreignFields}
       onInviteFriends={() => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId: trip.id } })}
       onDelete={existing && (isAuthor || isOwner) ? onDelete : undefined}
       deleting={deleting}

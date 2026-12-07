@@ -82,3 +82,5 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 - Bug-fix pass (2026-12-07, uncommitted): screens keep clear of the phone back/home/tabs buttons (Screen bottom inset, skipped under the tab bar); Budget trip filters now show planning trips under Upcoming; Documents checklist sections are collapsed by default with a Done / "N of M" status; the visa section now has country-specific arrival items with a generic fallback.
 
 - **UPI settle-up** (2026-12-07): Profile > UPI ID; "Pay with UPI" on Balances for rupee trips when the person to pay has saved one (opens the payer's own UPI app; "Mark paid" stays manual). Migration `20261212000000_upi_id.sql` applied to dev; access check 219/0. Not tried on a real phone yet. No approved design: existing components.
+
+- **Multi-currency expenses** (2026-12-07): an expense can be paid in another currency with a typed, locked exchange rate; stored amount stays in the trip currency so totals, budgets and splits are unchanged. Migrations `20261213000000` and `20261213000100` applied to dev; access check 223/0. Rates are typed by hand (no rate service). Existing components, no approved design.

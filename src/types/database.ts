@@ -200,7 +200,10 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string
+          exchange_rate: number | null
           id: string
+          original_amount_minor: number | null
+          original_currency: string | null
           paid_by: string | null
           spent_on: string
           split_between: string[] | null
@@ -213,7 +216,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description: string
+          exchange_rate?: number | null
           id?: string
+          original_amount_minor?: number | null
+          original_currency?: string | null
           paid_by?: string | null
           spent_on: string
           split_between?: string[] | null
@@ -225,7 +231,10 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
+          exchange_rate?: number | null
           id?: string
+          original_amount_minor?: number | null
+          original_currency?: string | null
           paid_by?: string | null
           spent_on?: string
           split_between?: string[] | null

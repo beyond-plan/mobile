@@ -7,6 +7,7 @@ import { BUDGET_CATEGORIES } from '@/data/budgetPlan';
 import type { ExpenseFieldErrors } from '@/data/expenses';
 import { spacing } from '@/theme/tokens';
 
+import { ForeignFields, type ForeignFieldsProps } from './ForeignFields';
 import { SplitFields, type SplitFieldsProps } from './SplitFields';
 
 export type ExpenseFormScreenProps = {
@@ -30,6 +31,8 @@ export type ExpenseFormScreenProps = {
   submitting: boolean;
   onSubmit: () => void;
   onBack: () => void;
+  /** Paying in another currency. Omit to hide it. */
+  foreign?: Omit<ForeignFieldsProps, 'tripCurrency' | 'currencyError' | 'rateError' | 'readOnly'>;
   /** Omit on a trip with nobody to split with. */
   split?: Omit<SplitFieldsProps, 'error'>;
   /** Opens the trip's invite screen; shown where splitting is offered. */
@@ -58,6 +61,7 @@ export function ExpenseFormScreen({
   onSubmit,
   onBack,
   split,
+  foreign,
   onInviteFriends,
   onDelete,
   deleting = false,
@@ -100,7 +104,7 @@ export function ExpenseFormScreen({
       ) : null}
 
       <TextField
-        label={`Amount (${currency})`}
+        label={`Amount (${foreign?.value?.currency ?? currency})`}
         labelVariant="labelEmphasis"
         labelTone="white"
         placeholder="e.g. 1500"
@@ -111,6 +115,10 @@ export function ExpenseFormScreen({
         error={fieldErrors?.amount}
         testID="expense-form-amount"
       />
+
+      {foreign ? (
+        <ForeignFields {...foreign} tripCurrency={currency} currencyError={fieldErrors?.currency} rateError={fieldErrors?.rate} readOnly={busy || viewOnly} />
+      ) : null}
 
       <TextField
         label="What was it for?"

@@ -30,6 +30,7 @@ import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import House from 'lucide-react-native/icons/house';
 import Layers2 from 'lucide-react-native/icons/layers-2';
 import MapPin from 'lucide-react-native/icons/map-pin';
+import Phone from 'lucide-react-native/icons/phone';
 import Mountain from 'lucide-react-native/icons/mountain';
 import Plane from 'lucide-react-native/icons/plane';
 import Sparkles from 'lucide-react-native/icons/sparkles';
@@ -49,6 +50,7 @@ export {
   ExternalLink,
   Images,
   ListChecks,
+  Phone,
   BriefcaseBusiness,
   Calendar,
   CalendarDays,

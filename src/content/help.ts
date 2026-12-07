@@ -24,7 +24,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     question: 'Who can see my emergency info?',
     answer:
-      'Only you, unless you turn on sharing. Under Profile, Emergency info, you can save a contact, your blood group and medical notes, and choose to share the contact and the medical details separately with the people on your trips. They appear on the Travellers screen. Both are off until you turn them on, and turning one off stops it at once. If you travel alone, nobody else can see it, so also fill in your phone’s own Medical ID (Emergency information), which works from the lock screen.',
+      'Only you, unless you turn on sharing. Under Profile, Emergency info, you can save a contact, your blood group and medical notes, and choose to share the contact and the medical details separately with the people on your trips. They appear on the Travellers screen. Both are off until you turn them on, and turning one off stops it at once. The Emergency card (on a trip, or under Emergency info) shows local emergency numbers, your contact and, after a tap, your medical details, to whoever is helping you; it needs your phone unlocked. If you travel alone, nobody else can see your info in the app, so also fill in your phone’s own Medical ID (Emergency information), which works from the lock screen.',
   },
   {
     question: 'How do I share trip photos?',

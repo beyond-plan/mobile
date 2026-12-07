@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { EMPTY_EMERGENCY_INFO, fetchEmergencyInfo, saveEmergencyInfo, validateEmergencyInfo, type EmergencyInfo, type EmergencyInfoErrors } from '@/data/emergencyContact';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { EmergencyContactScreen } from '@/features/profile/EmergencyContactScreen';
+import { loadCardDetails, saveCardDetails } from '@/lib/emergencyCardStore';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
@@ -55,6 +56,9 @@ export default function EmergencyContactRoute() {
     setErrorMessage(null);
     try {
       await saveEmergencyInfo(getSupabaseClient(), userId, info);
+      // Keep the emergency card's offline copy current, even if the card hasn't been opened yet.
+      const card = await loadCardDetails(userId);
+      await saveCardDetails(userId, { name: card?.name ?? '', info });
       back();
     } catch (error) {
       console.warn('Failed to save the emergency info:', error);
@@ -89,6 +93,7 @@ export default function EmergencyContactRoute() {
       saving={saving}
       errorMessage={errorMessage}
       onSave={onSave}
+      onShowCard={() => router.push('/emergency-card')}
       onBack={back}
     />
   );

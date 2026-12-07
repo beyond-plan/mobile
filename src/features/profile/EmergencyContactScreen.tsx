@@ -24,6 +24,8 @@ export type EmergencyContactScreenProps = {
   saving: boolean;
   errorMessage: string | null;
   onSave: () => void;
+  /** Opens the emergency card. */
+  onShowCard?: () => void;
   onBack: () => void;
 };
 
@@ -69,6 +71,7 @@ export function EmergencyContactScreen({
   saving,
   errorMessage,
   onSave,
+  onShowCard,
   onBack,
 }: EmergencyContactScreenProps) {
   return (
@@ -82,6 +85,8 @@ export function EmergencyContactScreen({
           {errorMessage}
         </AnnouncedText>
       ) : null}
+
+      {onShowCard ? <Button label="Show emergency card" variant="dark" onPress={onShowCard} disabled={saving} testID="emergency-show-card" /> : null}
 
       <TextField
         label="Emergency contact name"

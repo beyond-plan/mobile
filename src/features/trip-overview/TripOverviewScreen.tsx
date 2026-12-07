@@ -22,6 +22,7 @@ import {
   BookText,
   Images,
   ListChecks,
+  Phone,
   Calendar,
   CalendarDays,
   ClipboardCheck,
@@ -86,6 +87,8 @@ export type TripOverviewScreenProps = {
   onOpenPhotos?: () => void;
   /** Opens the trip's polls. */
   onOpenPolls?: () => void;
+  /** Opens the emergency card with this trip's local numbers. */
+  onOpenEmergencyCard?: () => void;
   /** The Travellers row. */
   onOpenTravellers?: () => void;
   /** Invite Traveller quick action. */
@@ -122,6 +125,7 @@ export function TripOverviewScreen({
   onOpenDocuments,
   onOpenPhotos,
   onOpenPolls,
+  onOpenEmergencyCard,
   onOpenTravellers,
   onInvite,
   onEditTrip,
@@ -229,6 +233,12 @@ export function TripOverviewScreen({
               <>
                 <Divider />
                 <ListRow icon={ListChecks} title="Polls" detail="Ask the group to decide" testID="essential-polls" onPress={onOpenPolls} />
+              </>
+            ) : null}
+            {onOpenEmergencyCard ? (
+              <>
+                <Divider />
+                <ListRow icon={Phone} title="Emergency card" detail="Local numbers and your contact" testID="essential-emergency" onPress={onOpenEmergencyCard} />
               </>
             ) : null}
           </Card>

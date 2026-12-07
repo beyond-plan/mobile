@@ -11,6 +11,7 @@ import Bell from 'lucide-react-native/icons/bell';
 import BookText from 'lucide-react-native/icons/book-text';
 import ExternalLink from 'lucide-react-native/icons/external-link';
 import Images from 'lucide-react-native/icons/images';
+import ListChecks from 'lucide-react-native/icons/list-checks';
 import BriefcaseBusiness from 'lucide-react-native/icons/briefcase-business';
 import Calendar from 'lucide-react-native/icons/calendar';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
@@ -47,6 +48,7 @@ export {
   BookText,
   ExternalLink,
   Images,
+  ListChecks,
   BriefcaseBusiness,
   Calendar,
   CalendarDays,

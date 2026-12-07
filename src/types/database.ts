@@ -157,6 +157,78 @@ export type Database = {
           },
         ]
       }
+      trip_polls: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          question: string
+          trip_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          question: string
+          trip_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          question?: string
+          trip_id?: string
+        }
+        Relationships: []
+      }
+      trip_poll_options: {
+        Row: {
+          id: string
+          label: string
+          poll_id: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          label: string
+          poll_id: string
+          position: number
+        }
+        Update: {
+          id?: string
+          label?: string
+          poll_id?: string
+          position?: number
+        }
+        Relationships: []
+      }
+      trip_poll_votes: {
+        Row: {
+          option_id: string
+          poll_id: string
+          user_id: string
+          voted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          option_id: string
+          poll_id: string
+          user_id: string
+          voted_at?: string
+        }
+        Update: {
+          option_id?: string
+          poll_id?: string
+          user_id?: string
+          voted_at?: string
+        }
+        Relationships: []
+      }
       trip_albums: {
         Row: {
           added_by: string | null
@@ -512,6 +584,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      close_trip_poll: { Args: { p_poll_id: string }; Returns: undefined }
+      create_trip_poll: { Args: { p_trip_id: string; p_question: string; p_options: string[] }; Returns: string }
+      vote_in_trip_poll: { Args: { p_poll_id: string; p_option_id: string }; Returns: undefined }
       delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined

@@ -36,6 +36,9 @@ declare
   doc_bp uuid := gen_random_uuid(); -- B's private document
   alb_a uuid := gen_random_uuid(); -- album link added by A
   alb_b uuid := gen_random_uuid(); -- album link added by B
+  poll_a uuid := gen_random_uuid(); -- poll on A's trip, started by A
+  opt_1 uuid := gen_random_uuid();
+  opt_2 uuid := gen_random_uuid();
   tok_a uuid := gen_random_uuid();
   tok_c uuid := gen_random_uuid();
   tok_x uuid := gen_random_uuid();
@@ -101,6 +104,8 @@ begin
   insert into public.trip_albums (id, trip_id, url, title, added_by) values
     (alb_a, trip_a, 'https://photos.app.goo.gl/a', 'A album', a),
     (alb_b, trip_a, 'https://photos.app.goo.gl/b', 'B album', b);
+  insert into public.trip_polls (id, trip_id, question, created_by) values (poll_a, trip_a, 'Dinner?', a);
+  insert into public.trip_poll_options (id, poll_id, label, position) values (opt_1, poll_a, 'Thai', 1), (opt_2, poll_a, 'Pizza', 2);
   insert into public.trip_budget_plan (trip_id, category, amount_minor) values (trip_a, 'food', 1000);
   insert into public.trip_invites (trip_id, token, created_by, expires_at) values
     (trip_a, tok_a, a, now() + interval '7 days'),
@@ -109,7 +114,7 @@ begin
 
   ids := jsonb_build_object(
     'a', a, 'b', b, 'c', c, 'trip_a', trip_a, 'trip_x', trip_x, 'trip_c', trip_c, 'day_a', day_a,
-    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a, 'rep_a', rep_a, 'doc_bp', doc_bp, 'alb_a', alb_a, 'alb_b', alb_b,
+    'day_c', day_c, 'act_a', act_a, 'exp_aa', exp_aa, 'exp_ab', exp_ab, 'chk_a', chk_a, 'doc_a', doc_a, 'rep_a', rep_a, 'doc_bp', doc_bp, 'alb_a', alb_a, 'alb_b', alb_b, 'poll_a', poll_a, 'opt_1', opt_1, 'opt_2', opt_2,
     'tok_a', tok_a, 'tok_c', tok_c, 'tok_x', tok_x);
 
   ---------------------------------------------------------------- checks
@@ -337,6 +342,30 @@ begin
     ('A', 'saves an empty Plan B',            'update public.trips set plan_b_body = '''' where id = @trip_a', 'refused'),
     ('B', 'writes the Plan B',                'update public.trips set plan_b_body = ''x'' where id = @trip_a', 'blocked'),
     ('C', 'writes A''s Plan B',               'update public.trips set plan_b_body = ''x'' where id = @trip_a', 'blocked'),
+    -- Polls (B is on A's trip, C is not)
+    ('anon', 'reads polls',                  'select count(*) from public.trip_polls', 'blocked'),
+    ('C', 'reads A''s polls',                'select count(*) from public.trip_polls where trip_id = @trip_a', 'n=0'),
+    ('C', 'reads A''s poll options',         'select count(*) from public.trip_poll_options where poll_id = @poll_a', 'n=0'),
+    ('B', 'reads the trip''s polls',         'select count(*) from public.trip_polls where trip_id = @trip_a', 'n=1'),
+    ('B', 'reads the options',               'select count(*) from public.trip_poll_options where poll_id = @poll_a', 'n=2'),
+    ('anon', 'starts a poll',                'select public.create_trip_poll(@trip_a, ''Q'', array[''a'', ''b''])', 'blocked'),
+    ('C', 'starts a poll on A''s trip',      'select public.create_trip_poll(@trip_a, ''Q'', array[''a'', ''b''])', 'blocked'),
+    ('B', 'starts a poll',                   'select count(*) from (select public.create_trip_poll(@trip_a, ''Q'', array[''a'', ''b''])) s', 'n=1'),
+    ('B', 'starts a poll with one option',   'select public.create_trip_poll(@trip_a, ''Q'', array[''a''])', 'refused'),
+    ('B', 'starts a poll with seven options', 'select public.create_trip_poll(@trip_a, ''Q'', array[''a'',''b'',''c'',''d'',''e'',''f'',''g''])', 'refused'),
+    ('B', 'starts a poll with repeated options', 'select public.create_trip_poll(@trip_a, ''Q'', array[''a'', ''A''])', 'refused'),
+    ('B', 'inserts a poll directly',         'insert into public.trip_polls (trip_id, question) values (@trip_a, ''Q'')', 'blocked'),
+    ('B', 'adds an option directly',         'insert into public.trip_poll_options (poll_id, label, position) values (@poll_a, ''Sushi'', 3)', 'blocked'),
+    ('B', 'votes',                           'select count(*) from (select public.vote_in_trip_poll(@poll_a, @opt_1)) s', 'n=1'),
+    ('C', 'votes in A''s poll',              'select public.vote_in_trip_poll(@poll_a, @opt_1)', 'blocked'),
+    ('anon', 'votes',                        'select public.vote_in_trip_poll(@poll_a, @opt_1)', 'blocked'),
+    ('B', 'writes a vote directly',          'insert into public.trip_poll_votes (poll_id, user_id, option_id) values (@poll_a, @b, @opt_1)', 'blocked'),
+    ('B', 'closes A''s poll',                'select public.close_trip_poll(@poll_a)', 'blocked'),
+    ('C', 'closes A''s poll',                'select public.close_trip_poll(@poll_a)', 'blocked'),
+    ('A', 'closes own poll',                 'select count(*) from (select public.close_trip_poll(@poll_a)) s', 'n=1'),
+    ('B', 'deletes A''s poll',               'delete from public.trip_polls where id = @poll_a', 'blocked'),
+    ('C', 'deletes A''s poll',               'delete from public.trip_polls where id = @poll_a', 'blocked'),
+    ('A', 'deletes own poll',                'delete from public.trip_polls where id = @poll_a', 'allowed'),
     ('A', 'edits own trip',                  'update public.trips set destination = ''y'' where id = @trip_a', 'allowed'),
     ('A', 'deletes own trip',                'delete from public.trips where id = @trip_a', 'allowed'),
     ('A', 'deletes B''s expense',            'delete from public.expenses where id = @exp_ab', 'allowed'),

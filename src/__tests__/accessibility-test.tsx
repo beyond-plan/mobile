@@ -32,6 +32,7 @@ import { BudgetPlanScreen } from '@/features/budget/BudgetPlanScreen';
 import { AboutScreen } from '@/features/legal/AboutScreen';
 import { HelpScreen } from '@/features/legal/HelpScreen';
 import { EmergencyContactScreen } from '@/features/profile/EmergencyContactScreen';
+import { PollsScreen } from '@/features/polls/PollsScreen';
 import { UpiIdScreen } from '@/features/profile/UpiIdScreen';
 import { MyDocumentsScreen } from '@/features/profile/MyDocumentsScreen';
 import { PhotoCreditsScreen } from '@/features/legal/PhotoCreditsScreen';
@@ -213,6 +214,7 @@ const screens: [string, () => ReactElement][] = [
   ['Profile with sections', () => <ProfileScreen profile={{ name: 'Asha Rao', email: 'asha@example.invalid', photoUrl: null }} stats={{ trips: 2, places: 2, daysAway: 9 }} onEditProfile={fn()} onSignOut={fn()} signingOut={false} errorMessage={null} onOpenMyDocuments={fn()} onOpenEmergencyContact={fn()} onOpenIntro={fn()} onOpenHelp={fn()} onOpenAbout={fn()} onOpenPrivacy={fn()} onDeleteAccount={fn()} />],
   ['My documents', () => <MyDocumentsScreen trips={[{ tripId: 't1', destination: 'Goa', dates: 'Jun 1 – Jun 5', done: 3, total: 12, files: 1 }]} onOpenTrip={fn()} onBack={fn()} />],
   ['Emergency contact', () => <EmergencyContactScreen name="Asha" phone="123" onNameChange={fn()} onPhoneChange={fn()} errors={{}} saving={false} errorMessage={null} onSave={fn()} onBack={fn()} />],
+  ['Polls', () => <PollsScreen destination="Goa" polls={[{ id: 'p1', question: 'Dinner?', closed: false, summary: '3 votes', canManage: true, options: [{ id: 'o1', label: 'Thai', detail: '1 vote', selected: false, winner: false }, { id: 'o2', label: 'Pizza', detail: '2 votes', selected: true, winner: false }] }, { id: 'p2', question: 'Boat trip?', closed: true, summary: 'Closed · 2 votes', canManage: true, options: [{ id: 'o3', label: 'Yes', detail: '2 votes', selected: true, winner: true }, { id: 'o4', label: 'No', detail: '0 votes', selected: false, winner: false }] }]} question="" onQuestionChange={fn()} options={['', '']} onOptionChange={fn()} onAddOption={fn()} errors={null} creating={false} busyIds={new Set()} errorMessage={null} onCreate={fn()} onVote={fn()} onClose={fn()} onDelete={fn()} onAddToItinerary={fn()} onBack={fn()} />],
   ['UPI ID', () => <UpiIdScreen value="asha@okbank" onChange={fn()} saving={false} errorMessage={null} onSave={fn()} onBack={fn()} />],
   ['Budget plan', () => <BudgetPlanScreen locale="en-IN" destination="Goa" currency="INR" totalMinor={7000000} plannedMinor={3000000} values={{ stay: '30000' }} errors={null} canEdit saving={false} errorMessage={null} onChange={fn()} onSuggest={fn()} onSave={fn()} onBack={fn()} />],
   ['Help', () => <HelpScreen onBack={fn()} onEmailSupport={fn()} supportEmail="help@example.invalid" />],

@@ -28,6 +28,8 @@ type Props = {
   /** Add mode: preselected type and date (e.g. from Add Flight, or the Itinerary's selected day). */
   initialKind?: ActivityKind;
   initialDate?: string;
+  /** Add mode: a name to start with (e.g. a poll's winner). */
+  initialTitle?: string;
   /** Called after a successful save or delete. */
   onDone: () => void;
 };
@@ -38,7 +40,7 @@ type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'
  * Loads once on mount (not on focus), so a background refresh can never overwrite what the user is
  * typing.
  */
-export function ActivityFormContainer({ tripId, activityId, initialKind, initialDate, onDone }: Props) {
+export function ActivityFormContainer({ tripId, activityId, initialKind, initialDate, initialTitle, onDone }: Props) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const onBack = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/trips/[tripId]', params: { tripId } }));
 
@@ -70,7 +72,7 @@ export function ActivityFormContainer({ tripId, activityId, initialKind, initial
       />
     );
   }
-  return <ActivityForm source={state.source} initialKind={initialKind} initialDate={initialDate} onBack={onBack} onDone={onDone} />;
+  return <ActivityForm source={state.source} initialKind={initialKind} initialDate={initialDate} initialTitle={initialTitle} onBack={onBack} onDone={onDone} />;
 }
 
 function defaultDate(source: ActivityFormSource, initialDate: string | undefined): string {
@@ -83,18 +85,20 @@ function ActivityForm({
   source,
   initialKind,
   initialDate,
+  initialTitle,
   onBack,
   onDone,
 }: {
   source: ActivityFormSource;
   initialKind?: ActivityKind;
   initialDate?: string;
+  initialTitle?: string;
   onBack: () => void;
   onDone: () => void;
 }) {
   const { trip, existing } = source;
   const [input, setInput] = useState<ActivityInput>(
-    existing?.input ?? { kind: initialKind ?? 'activity', title: '', subtitle: '', date: defaultDate(source, initialDate), time: '' },
+    existing?.input ?? { kind: initialKind ?? 'activity', title: initialTitle?.slice(0, 120) ?? '', subtitle: '', date: defaultDate(source, initialDate), time: '' },
   );
   const [fieldErrors, setFieldErrors] = useState<ActivityFieldErrors | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

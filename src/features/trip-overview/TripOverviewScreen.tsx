@@ -21,6 +21,7 @@ import {
   BedDouble,
   BookText,
   Images,
+  ListChecks,
   Calendar,
   CalendarDays,
   ClipboardCheck,
@@ -83,6 +84,8 @@ export type TripOverviewScreenProps = {
   /** The Documents row. */
   onOpenDocuments?: () => void;
   onOpenPhotos?: () => void;
+  /** Opens the trip's polls. */
+  onOpenPolls?: () => void;
   /** The Travellers row. */
   onOpenTravellers?: () => void;
   /** Invite Traveller quick action. */
@@ -118,6 +121,7 @@ export function TripOverviewScreen({
   onOpenChecklist,
   onOpenDocuments,
   onOpenPhotos,
+  onOpenPolls,
   onOpenTravellers,
   onInvite,
   onEditTrip,
@@ -221,6 +225,12 @@ export function TripOverviewScreen({
             <ListRow icon={BookText} title="Documents" detail={plural(essentials.documents.itemCount, 'document')} testID="essential-documents" onPress={onOpenDocuments} />
             <Divider />
             <ListRow icon={Images} title="Photos" detail={essentials.photos.albumCount === 0 ? "Share an album with the group" : plural(essentials.photos.albumCount, "album")} testID="essential-photos" onPress={onOpenPhotos} />
+            {onOpenPolls ? (
+              <>
+                <Divider />
+                <ListRow icon={ListChecks} title="Polls" detail="Ask the group to decide" testID="essential-polls" onPress={onOpenPolls} />
+              </>
+            ) : null}
           </Card>
         </View>
 

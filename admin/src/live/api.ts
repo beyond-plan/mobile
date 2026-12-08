@@ -33,3 +33,20 @@ export const rolePermissions = () => call<{ role: ServerRole; permission: string
 export const addStaff = (email: string, role: ServerRole, reason: string) => call<void>('admin_add_staff', { p_email: email, p_role: role, p_reason: reason });
 export const setStaff = (userId: string, role: ServerRole, active: boolean, reason: string) => call<void>('admin_set_staff', { p_user: userId, p_role: role, p_active: active, p_reason: reason });
 export const auditLog = () => call<LogRow[]>('admin_audit_log', { p_limit: 200 });
+
+export type Report = { id: string; created_at: string; status: 'open' | 'resolved'; message: string; screen: string | null; app_version: string | null; platform: string | null; last_error: string | null; masked_email: string };
+export type ErrorGroup = { kind: 'crash' | 'request'; name: string; code: string | null; screen: string | null; detail: string | null; occurrences: number; people: number; versions: string | null; last_seen: string };
+export type Settings = { invites_enabled: boolean; uploads_enabled: boolean; polls_enabled: boolean; banner_message: string | null; banner_ends_at: string | null; min_version: string | null };
+
+export const listReports = () => call<Report[]>('admin_list_reports');
+export const errorSummary = () => call<ErrorGroup[]>('admin_error_summary');
+export const reporterEmail = (report: string, reason: string) => call<string>('admin_reporter_email', { p_report: report, p_reason: reason });
+export const setReportStatus = (report: string, status: Report['status']) => call<void>('admin_set_report_status', { p_report: report, p_status: status });
+export const updateSettings = (changes: Partial<Settings>, reason: string) => call<void>('admin_update_settings', { p_changes: changes, p_reason: reason });
+
+/** The settings are public (the app reads them), so no function is needed. */
+export async function readSettings(): Promise<Settings> {
+  const { data, error } = await client().from('app_settings').select('invites_enabled, uploads_enabled, polls_enabled, banner_message, banner_ends_at, min_version').single();
+  if (error) throw new Error(error.message);
+  return data as Settings;
+}

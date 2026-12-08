@@ -10,7 +10,7 @@ This prototype uses the selected **Operational Briefing** direction. Its product
 
 ## Staff sign-in (live mode)
 
-Copy `.env.example` to `.env.local` and fill in the project's URL and **public** key. The portal then asks staff to sign in with their Tomo email and password, followed by a code from an authenticator app. **Team & access** and **Audit log** show real data; every other screen is still sample data and says so. Without `.env.local` the portal is the sample demo described below.
+Copy `.env.example` to `.env.local` and fill in the project's URL and **public** key. The portal then asks staff to sign in with their Tomo email and password, followed by a code from an authenticator app. **Support**, **Controls**, **Team & access** and **Audit log** show real data (migrations `20261217000000` and `20261218000000`); Home, Users, Analytics and Finance are still sample data and say so. Replies open your own email program; the portal sends nothing. Switches do not turn themselves back on; only the banner can have an end time. Without `.env.local` the portal is the sample demo described below.
 
 Access is enforced by the database (`supabase/migrations/20261217000000_admin_staff_access.sql`), not by these screens. The session ends when the tab closes.
 

@@ -6,6 +6,7 @@ import { HomePage } from './pages/Home';
 import { AuditPage, SupportPage, TeamPage, UsersPage } from './pages/Operate';
 import { AnalyticsPage, ControlsPage, FinancePage } from './pages/Insights';
 import type { Me } from './live/api';
+import { LiveControlsPage, LiveSupportPage } from './live/Operations';
 import { LiveAuditPage, LiveTeamPage, roleName } from './live/Pages';
 
 const nav: { label: Page; icon: typeof Home }[] = [
@@ -64,7 +65,7 @@ export default function App({ live }: { live?: Me & { signOut: () => void } }) {
 
   // Hiding things here is only tidiness: for real data the database makes the same checks itself.
   const can = (c: Capability) => (live ? live.permissions.includes(c) : matrix[role].includes(c));
-  const isReal = (p: Page) => !!live && (p === 'Team & access' || p === 'Audit log');
+  const isReal = (p: Page) => !!live && (p === 'Support' || p === 'Controls' || p === 'Team & access' || p === 'Audit log');
   const allowed = (p: Page) => { const need = PAGE_NEEDS[p]; return need === null || can(need); };
   // A page the current role may not open is never rendered, however it was reached.
   const current: Page = allowed(page) ? page : 'Home';
@@ -160,6 +161,8 @@ export default function App({ live }: { live?: Me & { signOut: () => void } }) {
   function body() {
     if (live && current === 'Team & access') return <LiveTeamPage myName={live.name} askRisk={askRisk} toast={setToast} />;
     if (live && current === 'Audit log') return <LiveAuditPage />;
+    if (live && current === 'Support') return <LiveSupportPage canReply={can('reply')} canReveal={can('reveal')} askRisk={askRisk} toast={setToast} />;
+    if (live && current === 'Controls') return <LiveControlsPage askRisk={askRisk} toast={setToast} />;
     if (current === 'Home') return <HomePage view={view} retry={() => setView('Ready')} can={can} go={go} clusters={clusters} content={content} audit={audit} invitesPaused={invitesPaused} resumeInvites={() => resumeInvites()} />;
     if (view === 'Loading') return <LoadingState label={`Loading ${current.toLowerCase()}…`} />;
     if (view === 'Error') return <ErrorState title={`We couldn’t load ${current.toLowerCase()}`} onRetry={() => setView('Ready')} />;
@@ -181,8 +184,8 @@ export default function App({ live }: { live?: Me & { signOut: () => void } }) {
       <aside className={cx('fixed inset-y-0 left-0 z-40 flex w-[232px] shrink-0 flex-col overflow-y-auto border-r border-line bg-[#101010] px-4 py-5 transition-transform lg:visible lg:sticky lg:top-0 lg:h-screen lg:translate-x-0', mobileNav ? 'visible translate-x-0' : 'invisible -translate-x-full')}>
         <div className="mb-8 flex items-center justify-between px-2"><div><div className="font-display text-[22px] font-extrabold tracking-[-.06em]">tomo<span className="text-coral">.</span></div><div className="text-[11px] tracking-[.14em] text-muted">COMMAND CENTRE</div></div><button type="button" className="text-muted lg:hidden" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X size={19} /></button></div>
         <div className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-[.18em] text-[#9a9a9a]">Operate</div>
-        <nav className="space-y-1" aria-label="Main navigation">{nav.filter((n) => allowed(n.label)).map(({ label, icon: Icon }) => <button type="button" key={label} onClick={() => go(label)} className={cx('flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[12px] font-medium transition', current === label ? 'bg-[#26231f] text-ivory' : 'text-[#9c9c9c] hover:bg-[#1d1d1d] hover:text-ivory')} aria-current={current === label ? 'page' : undefined}><Icon size={16} strokeWidth={1.8} />{label}{label === 'Support' && openReports > 0 && <span className="ml-auto rounded-full bg-[#38231f] px-2 py-0.5 text-[11px] text-coral">{openReports}</span>}</button>)}</nav>
-        <div className="mt-auto space-y-3 pt-6"><Panel className="p-3"><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-leaf" /><span className="text-[11px] font-semibold">No outages</span></div><p className="mt-1 pl-4 text-[11px] text-muted">Sample status</p></Panel><div className="flex items-center gap-2 rounded-lg border border-line bg-[#161616] p-2.5"><div className="grid h-8 w-8 place-items-center rounded-full bg-[#312922] font-display text-xs font-bold">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div><div className="min-w-0 flex-1"><div className="truncate text-[11px] font-semibold">{name}</div><div className="text-[11px] text-muted">{role}{live ? '' : ' · Demo view'}</div></div>{live && <button type="button" onClick={live.signOut} className="rounded p-1 text-muted hover:text-ivory" aria-label="Sign out"><LogOut size={14} /></button>}</div></div>
+        <nav className="space-y-1" aria-label="Main navigation">{nav.filter((n) => allowed(n.label)).map(({ label, icon: Icon }) => <button type="button" key={label} onClick={() => go(label)} className={cx('flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[12px] font-medium transition', current === label ? 'bg-[#26231f] text-ivory' : 'text-[#9c9c9c] hover:bg-[#1d1d1d] hover:text-ivory')} aria-current={current === label ? 'page' : undefined}><Icon size={16} strokeWidth={1.8} />{label}{!live && label === 'Support' && openReports > 0 && <span className="ml-auto rounded-full bg-[#38231f] px-2 py-0.5 text-[11px] text-coral">{openReports}</span>}</button>)}</nav>
+        <div className="mt-auto space-y-3 pt-6">{!live && <Panel className="p-3"><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-leaf" /><span className="text-[11px] font-semibold">No outages</span></div><p className="mt-1 pl-4 text-[11px] text-muted">Sample status</p></Panel>}<div className="flex items-center gap-2 rounded-lg border border-line bg-[#161616] p-2.5"><div className="grid h-8 w-8 place-items-center rounded-full bg-[#312922] font-display text-xs font-bold">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div><div className="min-w-0 flex-1"><div className="truncate text-[11px] font-semibold">{name}</div><div className="text-[11px] text-muted">{role}{live ? '' : ' · Demo view'}</div></div>{live && <button type="button" onClick={live.signOut} className="rounded p-1 text-muted hover:text-ivory" aria-label="Sign out"><LogOut size={14} /></button>}</div></div>
       </aside>
       {mobileNav && <button type="button" className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setMobileNav(false)} aria-label="Close menu overlay" />}
       <main className="min-w-0 flex-1" id="content">
@@ -196,7 +199,7 @@ export default function App({ live }: { live?: Me & { signOut: () => void } }) {
           {live && !isReal(current) && <div className="mb-5 rounded-lg border border-[#514737] bg-[#211e18] px-3 py-2 text-[11px] text-[#d9c99f]">This screen is not connected yet. Its figures are made up and its buttons change nothing.</div>}
           {!live && role !== 'Owner' && <div className="mb-5 flex items-start gap-2 rounded-lg border border-[#514737] bg-[#211e18] px-3 py-2 text-[11px] text-[#d9c99f]"><Eye size={14} className="mt-0.5 shrink-0" />Role preview: {role}. This only changes what the screen shows. Real enforcement must come from database policies.</div>}
           {body()}
-          <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-[#9a9a9a]"><span>{live ? 'Team and audit log are live; other screens use sample data.' : 'Prototype uses sample data'} · No private trip content is displayed.</span><button type="button" onClick={() => setPalette(true)} className="inline-flex items-center gap-1.5 hover:text-ivory"><CommandIcon size={11} /> Command palette</button></footer>
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-[#9a9a9a]"><span>{live ? 'Support, Controls, Team and Audit log are live; other screens use sample data.' : 'Prototype uses sample data'} · No private trip content is displayed.</span><button type="button" onClick={() => setPalette(true)} className="inline-flex items-center gap-1.5 hover:text-ivory"><CommandIcon size={11} /> Command palette</button></footer>
         </div>
       </main>
     </div>

@@ -546,7 +546,24 @@ begin
     ('A', 'aal2', 'log rows cannot be deleted at all', 'insert into admin.audit_log (actor_id, action, reason) values (@a, ''x'', ''test row''); delete from admin.audit_log', 'select count(*) from public.admin_audit_log()', '42501'),
     ('B', 'aal2', 'admin reads the audit log', 'update admin.staff set role = ''admin'' where user_id = @b', 'select case when count(*) >= 0 then 1 else 0 end from public.admin_audit_log()', 'n=1'),
     ('B', 'aal2', 'admin lists the team', 'update admin.staff set role = ''admin'' where user_id = @b', 'select count(*) from public.admin_list_staff()', '42501'),
-    ('B', 'aal2', 'switched-off admin reads the log', 'update admin.staff set role = ''admin'', active = false where user_id = @b', 'select count(*) from public.admin_audit_log()', '42501')
+    ('B', 'aal2', 'switched-off admin reads the log', 'update admin.staff set role = ''admin'', active = false where user_id = @b', 'select count(*) from public.admin_audit_log()', '42501'),
+    ('C', 'aal2', 'non-staff lists reports', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select count(*) from public.admin_list_reports() where id = @exp_aa', '42501'),
+    ('C', 'aal2', 'non-staff reads error summary', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select count(*) from public.admin_error_summary() where name = ''RlsTestError''', '42501'),
+    ('C', 'aal2', 'non-staff reveals a reporter', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select public.admin_reporter_email(@exp_aa, ''Replying'')', '42501'),
+    ('C', 'aal2', 'non-staff resolves a report', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select public.admin_set_report_status(@exp_aa, ''resolved'')', '42501'),
+    ('C', 'aal2', 'non-staff changes settings', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select public.admin_update_settings(''{"polls_enabled": false}'', ''Testing'')', '42501'),
+    ('B', 'aal1', 'support, no factor, lists reports', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select count(*) from public.admin_list_reports() where id = @exp_aa', '42501'),
+    ('B', 'aal2', 'support lists reports', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select count(*) from public.admin_list_reports() where id = @exp_aa', 'n=1'),
+    ('B', 'aal2', 'support reads error summary', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select count(*) from public.admin_error_summary() where name = ''RlsTestError''', 'n=1'),
+    ('B', 'aal2', 'support reveals, and it is logged', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select public.admin_reporter_email(@exp_aa, ''Replying''); reset role; select count(*) from admin.audit_log where action = ''Revealed reporter email'' and target_id = @c', 'n=1'),
+    ('B', 'aal2', 'support resolves, and it is logged', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select public.admin_set_report_status(@exp_aa, ''resolved''); reset role; select count(*) from public.problem_reports r join admin.audit_log l on l.target_id = r.user_id where r.id = @exp_aa and r.status = ''resolved'' and l.after_value = ''resolved''', 'n=1'),
+    ('B', 'aal2', 'support changes settings', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x'')', 'select public.admin_update_settings(''{"polls_enabled": false}'', ''Testing'')', '42501'),
+    ('B', 'aal2', 'viewer lists reports', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x''); update admin.staff set role = ''viewer'' where user_id = @b', 'select count(*) from public.admin_list_reports() where id = @exp_aa', '42501'),
+    ('B', 'aal2', 'finance reads error summary', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x''); update admin.staff set role = ''finance'' where user_id = @b', 'select count(*) from public.admin_error_summary() where name = ''RlsTestError''', '42501'),
+    ('B', 'aal2', 'admin pauses polls, logged', 'insert into public.problem_reports (id, user_id, message) values (@exp_aa, @c, ''Broken''); insert into public.app_errors (user_id, kind, name, screen) values (@c, ''crash'', ''RlsTestError'', ''x''); update admin.staff set role = ''admin'' where user_id = @b', 'select public.admin_update_settings(''{"polls_enabled": false}'', ''Testing''); reset role; select count(*) from public.app_settings s, admin.audit_log l where not s.polls_enabled and l.reason = ''Testing'' and l.after_value like ''%false%''', 'n=1'),
+    ('A', 'aal2', 'settings change without a reason', '', 'select public.admin_update_settings(''{"polls_enabled": false}'', '''')', '23514'),
+    ('A', 'aal2', 'unknown setting', '', 'select public.admin_update_settings(''{"id": false}'', ''Testing'')', '22023'),
+    ('A', 'aal2', 'badly written minimum version', '', 'select public.admin_update_settings(''{"min_version": "two"}'', ''Testing'')', '23514')
   ) as v(who, aal, label, setup, sql, expect)
   loop
     q := r.sql;
@@ -570,7 +587,12 @@ begin
       -- Two statements: do the first, then count with the second.
       if position('; ' in q) > 0 then
         execute split_part(q, '; ', 1);
-        execute split_part(q, '; ', 2) into n;
+        if split_part(q, '; ', 3) <> '' then
+          perform set_config('role', me, true); -- the middle statement is always "reset role"
+          execute split_part(q, '; ', 3) into n;
+        else
+          execute split_part(q, '; ', 2) into n;
+        end if;
       elsif q like 'select count%' or q like 'select case%' or q like 'select jsonb%' then
         execute q into n;
       else

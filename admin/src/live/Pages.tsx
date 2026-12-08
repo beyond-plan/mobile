@@ -1,24 +1,14 @@
 // Team & access and Audit log with real data. The other screens are still samples.
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { ArrowRight, Check, X } from 'lucide-react';
 import { CAPABILITIES, ROLES, type Capability } from '../sample';
 import { Badge, Button, EmptyState, ErrorState, LoadingState, Panel, cx, type AskRisk } from '../ui';
 import { addStaff, auditLog, listStaff, rolePermissions, setStaff, type ServerRole } from './api';
+import { useSave, useServer } from './useServer';
 
 export const roleName = (r: ServerRole) => ROLES.find((x) => x.toLowerCase() === r)!;
 const ASSIGNABLE: ServerRole[] = ['admin', 'support', 'finance', 'viewer'];
 const field = 'h-9 rounded-md border border-line bg-[#111] px-2 text-xs';
-
-function useServer<T>(load: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState('');
-  const reload = useCallback(() => {
-    setError('');
-    load().then(setData, (e: Error) => setError(e.message));
-  }, [load]);
-  useEffect(reload, [reload]);
-  return { data, error, reload };
-}
 
 const loadTeam = async () => {
   const [members, permissions] = await Promise.all([listStaff(), rolePermissions()]);
@@ -30,25 +20,8 @@ export function LiveTeamPage({ myName, askRisk, toast }: { myName: string; askRi
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<ServerRole>('viewer');
   const [reason, setReason] = useState('');
-  const [problem, setProblem] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { save, busy, problem } = useSave(toast, reload);
 
-  async function save(task: () => Promise<void>, done: string) {
-    if (busy) return false;
-    setBusy(true);
-    setProblem('');
-    try {
-      await task();
-      toast(done);
-      reload();
-      return true;
-    } catch (e) {
-      setProblem((e as Error).message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
   async function add(e: FormEvent) {
     e.preventDefault();
     if (await save(() => addStaff(email.trim(), role, reason.trim()), 'Added to the team.')) { setEmail(''); setReason(''); }

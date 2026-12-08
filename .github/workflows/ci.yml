@@ -45,3 +45,28 @@ jobs:
       # Fails on high or critical advisories in what the app ships; moderate dev-tool findings are reported only.
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high
+
+  # The Command Centre web app in admin/ has its own dependencies and build (admin/README.md).
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: admin
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: admin/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck and build
+        run: npm run build
+
+      - name: Dependency audit
+        run: npm audit --omit=dev --audit-level=high

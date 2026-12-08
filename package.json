@@ -61,6 +61,13 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "modulePathIgnorePatterns": [
+      "<rootDir>/admin/"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/admin/"
+    ],
     "setupFiles": [
       "<rootDir>/jest.setup.js"
     ],

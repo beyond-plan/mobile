@@ -7,7 +7,8 @@ const colorMessage =
   'Colour literals are not allowed. Use approved tokens from src/theme (tokens.ts or Tailwind token classes).';
 
 module.exports = defineConfig([
-  globalIgnores(['dist/*', '.expo/*']),
+  // admin/ is a separate web app with its own build (admin/README.md).
+  globalIgnores(['dist/*', '.expo/*', 'admin/**']),
   expoConfig,
   {
     // Test-only helpers run in Node under Jest.

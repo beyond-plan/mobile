@@ -72,15 +72,17 @@ Items 2 and 3 are usage data. The privacy policy currently says the app collects
 
 | Permission | Owner | Admin | Support | Finance | Viewer |
 |---|:-:|:-:|:-:|:-:|:-:|
+| Product figures | yes | yes | | yes | yes |
 | Read reports, reply | yes | yes | yes | | |
-| Look up accounts, reveal email, sign a person out | yes | yes | yes | | |
-| Pause uploads or invites; suspend or delete | yes | yes | | | |
-| Product figures | yes | yes | yes | yes | yes |
+| Look up accounts, reveal email | yes | yes | yes | | |
+| Sign out, pause, suspend or delete accounts | yes | yes | | | |
+| Export account data | yes | | | | |
 | Costs | yes | yes | | yes | |
-| Switches | yes | yes | | | |
-| Content | yes | yes | yes | | |
-| History | yes | yes | | | |
+| Switches and content | yes | yes | | | |
+| Audit log | yes | yes | | | |
 | Team and roles | yes | | | | |
+
+Revised 2026-12-08 when staff sign-in was built: where this document and the prototype differed, the stricter answer was taken. Roles are fixed in the database; there is no permission editor. Owners are added or removed only in the database.
 
 **How it is enforced (in the database, not the screens):**
 
@@ -91,7 +93,6 @@ Items 2 and 3 are usage data. The privacy policy currently says the app collects
 - Functions that act on accounts re-check the permission, require a reason and write the audit row in the same transaction.
 - The audit table has no update or delete grant for any portal role. The database owner can still alter it.
 - At least one active Owner must always exist. Staff cannot change their own role.
-- The Owner column cannot be edited.
 
 **Account controls need care:** suspension and sign-out go through an Edge Function using Supabase's admin API, and a token already issued stays valid until it expires, so suspension must also be checked in the app tables' access rules. Terms of service need a suspension clause. "Pause uploads and invites" needs new rules on those tables.
 

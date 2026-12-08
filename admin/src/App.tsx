@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Activity, CheckCircle2, Command as CommandIcon, Eye, Headphones, History, Home, Menu, Search, ShieldCheck, SlidersHorizontal, Users, Wallet, X, Zap } from 'lucide-react';
+import { Activity, CheckCircle2, Command as CommandIcon, Eye, Headphones, History, Home, LogOut, Menu, Search, ShieldCheck, SlidersHorizontal, Users, Wallet, X, Zap } from 'lucide-react';
 import { ACCOUNTS, AUDIT, CLUSTERS, CONTENT, DEFAULT_MATRIX, FLAGS, MEMBERS, PAGE_NEEDS, PRODUCT, ROLES, type Capability, type Page, type Role } from './sample';
 import { Badge, CommandPalette, EmptyState, ErrorState, LoadingState, Panel, RiskModal, cx, type AskRisk, type Command, type RiskRequest, type ViewState } from './ui';
 import { HomePage } from './pages/Home';
 import { AuditPage, SupportPage, TeamPage, UsersPage } from './pages/Operate';
 import { AnalyticsPage, ControlsPage, FinancePage } from './pages/Insights';
+import type { Me } from './live/api';
+import { LiveAuditPage, LiveTeamPage, roleName } from './live/Pages';
 
 const nav: { label: Page; icon: typeof Home }[] = [
   { label: 'Home', icon: Home }, { label: 'Support', icon: Headphones }, { label: 'Users', icon: Users },
@@ -36,9 +38,12 @@ const emptyCopy: Record<Exclude<Page, 'Home'>, [string, string]> = {
 const HALF_HOUR = 30 * 60 * 1000;
 const nextView: Record<ViewState, ViewState> = { Ready: 'Loading', Loading: 'Empty', Empty: 'Error', Error: 'Ready' };
 
-export default function App() {
+/** `live` is a signed-in staff member; without it this is the sample-data demo. */
+export default function App({ live }: { live?: Me & { signOut: () => void } }) {
   const [page, setPage] = useState<Page>('Home');
-  const [role, setRole] = useState<Role>('Owner');
+  const [previewRole, setRole] = useState<Role>('Owner');
+  const role = live ? roleName(live.role) : previewRole;
+  const name = live?.name ?? 'Sam Patel';
   const [matrix, setMatrix] = useState(DEFAULT_MATRIX);
   const [view, setView] = useState<ViewState>('Ready');
   const [palette, setPalette] = useState(false);
@@ -57,7 +62,9 @@ export default function App() {
   const [invitesPaused, setInvitesPaused] = useState(false);
   const timers = useRef<Record<string, number>>({});
 
-  const can = (c: Capability) => matrix[role].includes(c);
+  // Hiding things here is only tidiness: for real data the database makes the same checks itself.
+  const can = (c: Capability) => (live ? live.permissions.includes(c) : matrix[role].includes(c));
+  const isReal = (p: Page) => !!live && (p === 'Team & access' || p === 'Audit log');
   const allowed = (p: Page) => { const need = PAGE_NEEDS[p]; return need === null || can(need); };
   // A page the current role may not open is never rendered, however it was reached.
   const current: Page = allowed(page) ? page : 'Home';
@@ -147,10 +154,12 @@ export default function App() {
 
   const commands: Command[] = [
     ...nav.filter((n) => allowed(n.label)).map((n) => ({ label: n.label, kind: 'page' as const, run: () => go(n.label) })),
-    ...(can('controls') ? [invitesPaused ? { label: 'Resume new invites', kind: 'action' as const, run: () => resumeInvites() } : { label: 'Pause new invites', kind: 'action' as const, run: pauseInvites }] : []),
+    ...(can('controls') && !live ? [invitesPaused ? { label: 'Resume new invites', kind: 'action' as const, run: () => resumeInvites() } : { label: 'Pause new invites', kind: 'action' as const, run: pauseInvites }] : []),
   ];
 
   function body() {
+    if (live && current === 'Team & access') return <LiveTeamPage myName={live.name} askRisk={askRisk} toast={setToast} />;
+    if (live && current === 'Audit log') return <LiveAuditPage />;
     if (current === 'Home') return <HomePage view={view} retry={() => setView('Ready')} can={can} go={go} clusters={clusters} content={content} audit={audit} invitesPaused={invitesPaused} resumeInvites={() => resumeInvites()} />;
     if (view === 'Loading') return <LoadingState label={`Loading ${current.toLowerCase()}…`} />;
     if (view === 'Error') return <ErrorState title={`We couldn’t load ${current.toLowerCase()}`} onRetry={() => setView('Ready')} />;
@@ -173,20 +182,21 @@ export default function App() {
         <div className="mb-8 flex items-center justify-between px-2"><div><div className="font-display text-[22px] font-extrabold tracking-[-.06em]">tomo<span className="text-coral">.</span></div><div className="text-[11px] tracking-[.14em] text-muted">COMMAND CENTRE</div></div><button type="button" className="text-muted lg:hidden" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X size={19} /></button></div>
         <div className="mb-3 px-2 text-[11px] font-semibold uppercase tracking-[.18em] text-[#9a9a9a]">Operate</div>
         <nav className="space-y-1" aria-label="Main navigation">{nav.filter((n) => allowed(n.label)).map(({ label, icon: Icon }) => <button type="button" key={label} onClick={() => go(label)} className={cx('flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-[12px] font-medium transition', current === label ? 'bg-[#26231f] text-ivory' : 'text-[#9c9c9c] hover:bg-[#1d1d1d] hover:text-ivory')} aria-current={current === label ? 'page' : undefined}><Icon size={16} strokeWidth={1.8} />{label}{label === 'Support' && openReports > 0 && <span className="ml-auto rounded-full bg-[#38231f] px-2 py-0.5 text-[11px] text-coral">{openReports}</span>}</button>)}</nav>
-        <div className="mt-auto space-y-3 pt-6"><Panel className="p-3"><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-leaf" /><span className="text-[11px] font-semibold">No outages</span></div><p className="mt-1 pl-4 text-[11px] text-muted">Sample status</p></Panel><div className="flex items-center gap-2 rounded-lg border border-line bg-[#161616] p-2.5"><div className="grid h-8 w-8 place-items-center rounded-full bg-[#312922] font-display text-xs font-bold">SP</div><div className="min-w-0 flex-1"><div className="truncate text-[11px] font-semibold">Sam Patel</div><div className="text-[11px] text-muted">{role} · Demo view</div></div></div></div>
+        <div className="mt-auto space-y-3 pt-6"><Panel className="p-3"><div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-leaf" /><span className="text-[11px] font-semibold">No outages</span></div><p className="mt-1 pl-4 text-[11px] text-muted">Sample status</p></Panel><div className="flex items-center gap-2 rounded-lg border border-line bg-[#161616] p-2.5"><div className="grid h-8 w-8 place-items-center rounded-full bg-[#312922] font-display text-xs font-bold">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div><div className="min-w-0 flex-1"><div className="truncate text-[11px] font-semibold">{name}</div><div className="text-[11px] text-muted">{role}{live ? '' : ' · Demo view'}</div></div>{live && <button type="button" onClick={live.signOut} className="rounded p-1 text-muted hover:text-ivory" aria-label="Sign out"><LogOut size={14} /></button>}</div></div>
       </aside>
       {mobileNav && <button type="button" className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setMobileNav(false)} aria-label="Close menu overlay" />}
       <main className="min-w-0 flex-1" id="content">
         <header className="sticky top-0 z-20 flex h-[62px] items-center gap-3 border-b border-line bg-[#0D0D0D]/95 px-4 backdrop-blur-xl sm:px-7">
           <button type="button" onClick={() => setMobileNav(true)} className="rounded-md p-2 text-muted hover:bg-[#222] lg:hidden" aria-label="Open navigation"><Menu size={18} /></button>
           <button type="button" onClick={() => setPalette(true)} aria-label="Open command palette" className="flex h-9 min-w-0 max-w-[420px] flex-1 items-center gap-2 rounded-lg border border-line bg-[#141414] px-3 text-left text-xs text-muted hover:border-[#625b53] hover:text-ivory"><Search size={15} className="shrink-0" /><span className="truncate">Search pages and actions…</span><span className="ml-auto hidden rounded border border-line px-1.5 py-0.5 text-[11px] sm:inline-flex">Ctrl K</span></button>
-          <label className="ml-auto flex items-center gap-2 text-[11px] text-muted"><span className="hidden md:inline">Preview as</span><select aria-label="Preview permissions as role" value={role} onChange={(e) => changeRole(e.target.value as Role)} className="h-9 rounded-md border border-line bg-[#151515] px-2 text-[11px] text-ivory">{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>
+          {!live && <label className="ml-auto flex items-center gap-2 text-[11px] text-muted"><span className="hidden md:inline">Preview as</span><select aria-label="Preview permissions as role" value={role} onChange={(e) => changeRole(e.target.value as Role)} className="h-9 rounded-md border border-line bg-[#151515] px-2 text-[11px] text-ivory">{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>}
         </header>
         <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-7 lg:px-9">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><div className="mb-1 text-[11px] font-semibold uppercase tracking-[.19em] text-[#9a9a9a]">Tomo / {current}</div><h1 className="font-display text-[26px] font-bold tracking-[-.05em] sm:text-[30px]">{current === 'Home' ? 'Good morning, Sam' : current}</h1><p className="mt-1 text-xs text-muted">{subtitles[current]}</p></div><div className="flex items-center gap-2"><Badge tone="ivory">DEMO · SAMPLE DATA</Badge><button type="button" title="Prototype only: cycle through loading, empty and error states" onClick={() => setView(nextView[view])} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-2.5 text-[11px] text-muted hover:text-ivory"><Zap size={12} />State: {view}</button></div></div>
-          {role !== 'Owner' && <div className="mb-5 flex items-start gap-2 rounded-lg border border-[#514737] bg-[#211e18] px-3 py-2 text-[11px] text-[#d9c99f]"><Eye size={14} className="mt-0.5 shrink-0" />Role preview: {role}. This only changes what the screen shows. Real enforcement must come from database policies.</div>}
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><div className="mb-1 text-[11px] font-semibold uppercase tracking-[.19em] text-[#9a9a9a]">Tomo / {current}</div><h1 className="font-display text-[26px] font-bold tracking-[-.05em] sm:text-[30px]">{current === 'Home' ? `Good morning, ${name.split(' ')[0]}` : current}</h1><p className="mt-1 text-xs text-muted">{subtitles[current]}</p></div>{!isReal(current) && <div className="flex items-center gap-2"><Badge tone="ivory">DEMO · SAMPLE DATA</Badge><button type="button" title="Prototype only: cycle through loading, empty and error states" onClick={() => setView(nextView[view])} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-2.5 text-[11px] text-muted hover:text-ivory"><Zap size={12} />State: {view}</button></div>}</div>
+          {live && !isReal(current) && <div className="mb-5 rounded-lg border border-[#514737] bg-[#211e18] px-3 py-2 text-[11px] text-[#d9c99f]">This screen is not connected yet. Its figures are made up and its buttons change nothing.</div>}
+          {!live && role !== 'Owner' && <div className="mb-5 flex items-start gap-2 rounded-lg border border-[#514737] bg-[#211e18] px-3 py-2 text-[11px] text-[#d9c99f]"><Eye size={14} className="mt-0.5 shrink-0" />Role preview: {role}. This only changes what the screen shows. Real enforcement must come from database policies.</div>}
           {body()}
-          <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-[#9a9a9a]"><span>Prototype uses sample data · No private trip content is displayed.</span><button type="button" onClick={() => setPalette(true)} className="inline-flex items-center gap-1.5 hover:text-ivory"><CommandIcon size={11} /> Command palette</button></footer>
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-[#9a9a9a]"><span>{live ? 'Team and audit log are live; other screens use sample data.' : 'Prototype uses sample data'} · No private trip content is displayed.</span><button type="button" onClick={() => setPalette(true)} className="inline-flex items-center gap-1.5 hover:text-ivory"><CommandIcon size={11} /> Command palette</button></footer>
         </div>
       </main>
     </div>

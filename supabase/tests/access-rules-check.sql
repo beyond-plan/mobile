@@ -515,6 +515,79 @@ begin
   if verdict <> 'PASS' then failed := failed + 1; end if;
   report := report || E'\n' || verdict || ' | C    | daily limits on reports and errors      | got ' || err;
 
+  ---------------------------------------------------------------- Command Centre staff access
+  -- A is made Owner and B Support for these cases only; C is not staff. Each case is undone.
+  for r in select * from (values
+    ('C', 'aal2', 'is told nothing about being staff', '', 'select case when public.admin_whoami() is null then 1 else 0 end', 'n=1'),
+    ('C', 'aal2', 'non-staff lists the team', '', 'select count(*) from public.admin_list_staff()', '42501'),
+    ('C', 'aal2', 'non-staff reads the audit log', '', 'select count(*) from public.admin_audit_log()', '42501'),
+    ('C', 'aal2', 'non-staff adds themselves', '', 'select public.admin_add_staff(''rls-test-c@example.invalid'', ''admin'', ''Let me in'')', '42501'),
+    ('C', 'aal2', 'non-staff changes a role', '', 'select public.admin_set_staff(@b, ''viewer'', true, ''Testing a change'')', '42501'),
+    ('C', 'aal2', 'non-staff reads role permissions', '', 'select count(*) from public.admin_role_permissions()', '42501'),
+    ('anon', 'aal1', 'signed out calls whoami', '', 'select case when public.admin_whoami() is null then 1 else 0 end', '42501'),
+    ('anon', 'aal1', 'signed out lists the team', '', 'select count(*) from public.admin_list_staff()', '42501'),
+    ('A', 'aal1', 'owner without second factor', '', 'select count(*) from public.admin_list_staff()', '42501'),
+    ('A', 'aal1', 'owner, no factor: no permissions', '', 'select jsonb_array_length(public.admin_whoami() -> ''permissions'')', 'n=0'),
+    ('A', 'aal2', 'owner gets all permissions', '', 'select jsonb_array_length(public.admin_whoami() -> ''permissions'')', 'n=11'),
+    ('A', 'aal2', 'owner lists the team', '', 'select count(*) from public.admin_list_staff() where user_id in (@a, @b)', 'n=2'),
+    ('A', 'aal2', 'owner changes a role, logged', '', 'select public.admin_set_staff(@b, ''viewer'', true, ''Testing a change''); select count(*) from public.admin_audit_log() where before_value = ''support'' and after_value = ''viewer''', 'n=1'),
+    ('A', 'aal2', 'owner adds an unconfirmed account', '', 'select public.admin_add_staff(''rls-test-c@example.invalid'', ''viewer'', ''New helper'')', 'P0002'),
+    ('A', 'aal2', 'owner adds a member', 'update auth.users set email_confirmed_at = now() where id = @c', 'select public.admin_add_staff(''RLS-test-c@example.invalid'', ''viewer'', ''New helper''); select count(*) from public.admin_list_staff() where user_id in (@a, @b, @c)', 'n=3'),
+    ('A', 'aal2', 'owner adds another owner', '', 'select public.admin_add_staff(''rls-test-c@example.invalid'', ''owner'', ''New owner'')', '22023'),
+    ('A', 'aal2', 'owner changes own access', '', 'select public.admin_set_staff(@a, ''viewer'', true, ''Testing a change'')', '42501'),
+    ('A', 'aal2', 'owner changes another owner', 'update admin.staff set role = ''owner'' where user_id = @b', 'select public.admin_set_staff(@b, ''viewer'', true, ''Testing a change'')', '42501'),
+    ('A', 'aal2', 'change without a reason', '', 'select public.admin_set_staff(@b, ''viewer'', true, '' '')', '23514'),
+    ('A', 'aal2', 'staff cannot read others’ trips', '', 'select count(*) from public.trips where id = @trip_c', 'n=0'),
+    ('A', 'aal2', 'owner reads staff table directly', '', 'select count(*) from admin.staff', '42501'),
+    ('A', 'aal2', 'owner edits audit log directly', '', 'update admin.audit_log set reason = ''rewritten''', '42501'),
+    ('B', 'aal2', 'support lists the team', '', 'select count(*) from public.admin_list_staff()', '42501'),
+    ('B', 'aal2', 'support reads the audit log', '', 'select count(*) from public.admin_audit_log()', '42501'),
+    ('B', 'aal2', 'support promotes themselves', '', 'select public.admin_set_staff(@b, ''admin'', true, ''Promote me'')', '42501'),
+    ('A', 'aal2', 'log rows cannot be deleted at all', 'insert into admin.audit_log (actor_id, action, reason) values (@a, ''x'', ''test row''); delete from admin.audit_log', 'select count(*) from public.admin_audit_log()', '42501'),
+    ('B', 'aal2', 'admin reads the audit log', 'update admin.staff set role = ''admin'' where user_id = @b', 'select case when count(*) >= 0 then 1 else 0 end from public.admin_audit_log()', 'n=1'),
+    ('B', 'aal2', 'admin lists the team', 'update admin.staff set role = ''admin'' where user_id = @b', 'select count(*) from public.admin_list_staff()', '42501'),
+    ('B', 'aal2', 'switched-off admin reads the log', 'update admin.staff set role = ''admin'', active = false where user_id = @b', 'select count(*) from public.admin_audit_log()', '42501')
+  ) as v(who, aal, label, setup, sql, expect)
+  loop
+    q := r.sql;
+    k := r.setup;
+    for verdict in select key from jsonb_each_text(ids) order by length(key) desc loop
+      q := replace(q, '@' || verdict, quote_literal(ids ->> verdict) || '::uuid');
+      k := replace(k, '@' || verdict, quote_literal(ids ->> verdict) || '::uuid');
+    end loop;
+    n := null;
+    err := null;
+    begin
+      insert into admin.staff (user_id, role) values (a, 'owner'), (b, 'support');
+      if k <> '' then execute k; end if;
+      if r.who = 'anon' then
+        perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+        perform set_config('role', 'anon', true);
+      else
+        perform set_config('request.jwt.claims', json_build_object('sub', ids ->> lower(r.who), 'role', 'authenticated', 'aal', r.aal)::text, true);
+        perform set_config('role', 'authenticated', true);
+      end if;
+      -- Two statements: do the first, then count with the second.
+      if position('; ' in q) > 0 then
+        execute split_part(q, '; ', 1);
+        execute split_part(q, '; ', 2) into n;
+      elsif q like 'select count%' or q like 'select case%' or q like 'select jsonb%' then
+        execute q into n;
+      else
+        execute q;
+      end if;
+      raise exception using errcode = 'PT001';
+    exception
+      when sqlstate 'PT001' then null;
+      when others then err := sqlstate;
+    end;
+    perform set_config('role', me, true);
+    total := total + 1;
+    verdict := case when coalesce(err, 'n=' || n) = r.expect then 'PASS' else 'FAIL' end;
+    if verdict <> 'PASS' then failed := failed + 1; end if;
+    report := report || E'\n' || verdict || ' | ' || rpad(r.who, 4) || ' | ' || rpad(r.label, 36) || ' | expect ' || rpad(r.expect, 7) || ' | got ' || coalesce(err, 'n=' || n, 'ok');
+  end loop;
+
   ---------------------------------------------------------------- joining, then reading
   begin
     perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);

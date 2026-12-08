@@ -8,6 +8,21 @@ This prototype uses the selected **Operational Briefing** direction. Its product
 2. From the `admin/` folder of this repository, run `npm ci`.
 3. Run `npm run dev` and open the local address Vite prints.
 
+## Staff sign-in (live mode)
+
+Copy `.env.example` to `.env.local` and fill in the project's URL and **public** key. The portal then asks staff to sign in with their Tomo email and password, followed by a code from an authenticator app. **Team & access** and **Audit log** show real data; every other screen is still sample data and says so. Without `.env.local` the portal is the sample demo described below.
+
+Access is enforced by the database (`supabase/migrations/20261217000000_admin_staff_access.sql`), not by these screens. The session ends when the tab closes.
+
+**First owner.** The portal cannot create one. Sign up in the Tomo app, then run this once in the Supabase SQL editor with your own address, and set up the authenticator straight away:
+
+```sql
+insert into admin.staff (user_id, role)
+select id, 'owner' from auth.users where email = 'you@example.com';
+```
+
+A Google-only account has no password: set one with "Forgot password" in the app. If the authenticator is lost, delete the factor under Authentication in the Supabase dashboard.
+
 ## Prototype interactions
 
 - Navigate between Home, Support, Users, Analytics, Finance, Controls, Team & access, and Audit log.

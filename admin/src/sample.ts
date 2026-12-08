@@ -1,3 +1,4 @@
+// DEFAULT_MATRIX matches admin.role_permissions in the database.
 // All sample data and the prototype's permission model. Nothing here is real or comes from a server.
 // Figures shared between screens live here so that two screens can never disagree.
 
@@ -24,8 +25,8 @@ export type Matrix = Record<Role, Capability[]>;
 export const DEFAULT_MATRIX: Matrix = {
   Owner: Object.keys(CAPABILITIES) as Capability[],
   Admin: ['health', 'reports', 'reply', 'accounts', 'reveal', 'manage', 'costs', 'controls', 'audit'],
-  Support: ['reports', 'reply', 'accounts', 'reveal', 'audit'],
-  Finance: ['health', 'costs', 'audit'],
+  Support: ['reports', 'reply', 'accounts', 'reveal'],
+  Finance: ['health', 'costs'],
   Viewer: ['health'],
 };
 

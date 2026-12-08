@@ -27,6 +27,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       'Only you, unless you turn on sharing. Under Profile, Emergency info, you can save a contact, your blood group and medical notes, and choose to share the contact and the medical details separately with the people on your trips. They appear on the Travellers screen. Both are off until you turn them on, and turning one off stops it at once. The Emergency card (on a trip, or under Emergency info) shows local emergency numbers, your contact and, after a tap, your medical details, to whoever is helping you; it needs your phone unlocked. If you travel alone, nobody else can see your info in the app, so also fill in your phone’s own Medical ID (Emergency information), which works from the lock screen.',
   },
   {
+    question: 'Something isn’t working. What do I do?',
+    answer: 'Tap Report a problem below and tell us what happened. We get your message with the app version, phone type and the last error, not your trips or documents.',
+  },
+  {
     question: 'How do I share trip photos?',
     answer: 'Open the trip, then Photos, and add a link to a shared album from Google Photos, iCloud, Dropbox, OneDrive or similar. Tomo stores the link, not the pictures.',
   },

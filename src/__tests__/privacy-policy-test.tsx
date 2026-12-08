@@ -21,7 +21,8 @@ describe('privacy policy text', () => {
     expect(fullText).toContain('Mumbai, India (ap-south-1)');
     expect(fullText).toContain('expire after one minute');
     expect(fullText).toContain('An invite link works for 7 days');
-    expect(fullText).toContain('does not currently use crash reporting or usage analytics');
+    expect(fullText).toContain('We do not track how you use the app');
+    expect(fullText).toContain('deleted after 90 days');
     expect(fullText).toContain('Profile → Delete account');
     expect(fullText).toContain('handed to the member who joined first');
   });

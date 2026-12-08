@@ -30,6 +30,8 @@ import { ActivityFormScreen, type ActivityFormScreenProps } from '@/features/iti
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
 import { BudgetPlanScreen } from '@/features/budget/BudgetPlanScreen';
 import { AboutScreen } from '@/features/legal/AboutScreen';
+import { ReportProblemScreen } from '@/features/legal/ReportProblemScreen';
+import { UpdateRequiredScreen } from '@/features/common/UpdateRequiredScreen';
 import { HelpScreen } from '@/features/legal/HelpScreen';
 import { EmergencyContactScreen } from '@/features/profile/EmergencyContactScreen';
 import { EmergencyCardScreen } from '@/features/emergency/EmergencyCardScreen';
@@ -220,6 +222,10 @@ const screens: [string, () => ReactElement][] = [
   ['UPI ID', () => <UpiIdScreen value="asha@okbank" onChange={fn()} saving={false} errorMessage={null} onSave={fn()} onBack={fn()} />],
   ['Budget plan', () => <BudgetPlanScreen locale="en-IN" destination="Goa" currency="INR" totalMinor={7000000} plannedMinor={3000000} values={{ stay: '30000' }} errors={null} canEdit saving={false} errorMessage={null} onChange={fn()} onSuggest={fn()} onSave={fn()} onBack={fn()} />],
   ['Help', () => <HelpScreen onBack={fn()} onEmailSupport={fn()} supportEmail="help@example.invalid" />],
+  ['Help: report a problem', () => <HelpScreen onBack={fn()} onReportProblem={fn()} />],
+  ['Report a problem', () => <ReportProblemScreen message="" onChange={fn()} error="Tell us what happened." sending={false} sent={false} errorMessage="Couldn't send." onSend={fn()} onBack={fn()} />],
+  ['Report a problem: sent', () => <ReportProblemScreen message="x" onChange={fn()} sending={false} sent errorMessage={null} onSend={fn()} onBack={fn()} />],
+  ['Update required', () => <UpdateRequiredScreen onUpdate={fn()} onEmergencyCard={fn()} />],
   ['About', () => <AboutScreen version="1.0.0" onBack={fn()} onOpenPrivacy={fn()} onOpenCredits={fn()} />],
   ['Photo credits', () => <PhotoCreditsScreen onBack={fn()} onOpenSource={fn()} credits={[{ place: 'Jaipur', author: 'A. Photographer', license: 'CC BY 4.0', url: 'https://commons.wikimedia.org/wiki/File:X.jpg' }]} />],
   ['Loading', () => <LoadingScreen title="Trip" testID="loading" />],

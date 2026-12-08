@@ -76,9 +76,12 @@ Note on the product itself: About 205 suggested cities (about 105 in India) have
 | Financial info: Other financial info | Trip budgets and expenses the user types | Yes | Optional | App functionality |
 | Photos and videos: Photos | Profile photo, and photos uploaded as documents | Yes | Optional | App functionality |
 | Files and docs | PDFs uploaded as documents | Yes | Optional | App functionality |
-| App activity: Other user-generated content | Trips, itinerary, checklist | Yes | Optional | App functionality |
+| App activity: Other user-generated content | Trips, itinerary, checklist, problem reports | Yes | Optional | App functionality |
+| App info and performance: Crash logs | Error type, code, screen, app version (our own database) | Yes | Required | App functionality, Analytics |
+| App info and performance: Diagnostics | Refused requests: status and code | Yes | Required | App functionality, Analytics |
+| Health and fitness: Health info | Blood group and medical notes, if the user adds them | Yes | Optional | App functionality |
 
-Not collected: location, contacts, messages, audio, calendar, health, web history, device or advertising IDs, crash logs, analytics.
+Not collected: location, contacts, messages, audio, calendar, web history, device or advertising IDs, usage analytics.
 
 ## Apple: App Privacy answers
 
@@ -93,12 +96,15 @@ All items below are **linked to the user**, **not used for tracking**, purpose *
 | User Content | Photos or Videos | Profile photo, and photos uploaded as documents |
 | User Content | Other User Content | Trips, itinerary, checklist, uploaded PDFs |
 | Other Data | Other Data Types | Google profile picture link |
+| Health & Fitness | Health | Blood group and medical notes, if added |
+| Diagnostics | Crash Data | Error type, code and screen |
+| Diagnostics | Other Diagnostic Data | Refused requests: status and code |
 
 Tracking: **No**. Privacy policy URL: the published `privacy.html`.
 
 Users may upload passport or visa copies (the privacy policy says so). Neither form has a separate "government ID" file type; they're covered by files and photos.
 
-**Before adding crash reporting or analytics**, update both tables and the privacy policy.
+**Before adding a crash-reporting service or analytics**, update both tables and the privacy policy.
 
 ## Content rating and audience
 

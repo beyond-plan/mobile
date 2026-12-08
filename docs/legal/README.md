@@ -24,7 +24,8 @@ Fill each in once, in `POLICY_DETAILS` at the top of `src/content/privacyPolicy.
 - **Account data:** Supabase Auth (email/password, Google with `openid`/`email`/`profile` scopes only) and `public.profiles` (display name, optional locale).
 - **Trip data:** `trips`, `itinerary_days`/`itinerary_activities`, `expenses`, `checklist_items`, `documents` plus the private `trip-documents` Storage bucket, `trip_members`, `trip_invites` (see `supabase/migrations/`).
 - **Who can see it:** every trip table is limited to trip members by row-level security; `profiles` only to its owner; documents open only via one-minute signed links.
-- **No analytics, ads or crash reporting:** none of these SDKs is in `package.json`. **Update the policy before adding any** (crash reporting is a planned launch item).
+- **No analytics or ads, no third-party crash reporting:** none of these SDKs is in `package.json`. **Update the policy before adding any.**
+- **Problem reports and error records (2026-12-08):** `problem_reports` and `app_errors` (`supabase/migrations/20261216000000_app_support_and_settings.sql`); what is recorded is in `src/lib/errorLog.ts`. A daily job deletes error records older than 90 days; both are deleted with the account. **Needs legal review** (notice and consent under DPDP/GDPR).
 - **Hosting region:** Supabase projects `beyond-plan` (dev) and `prava-production` are both in `ap-south-1` (Mumbai).
 - **Deletion:** in-app under Profile → Delete account (`src/data/account.ts`, `delete_my_account()` in `supabase/migrations/20261203000500_account_deletion.sql`). Owned trips others joined pass to the earliest-joined member; owned trips nobody else joined are deleted with their files; `expenses.created_by` and `documents.uploaded_by` become null on shared trips, and trip owners can remove those items.
 

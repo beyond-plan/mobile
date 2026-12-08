@@ -13,6 +13,7 @@ import {
   IconWell,
 } from '@/components/ui';
 import { ArrowLeft, UserRoundPlus } from '@/components/ui/icons';
+import { useAppSettings } from '@/lib/appSettingsStore';
 import { spacing } from '@/theme/tokens';
 
 export type InviteScreenProps = {
@@ -36,12 +37,20 @@ export type InviteScreenProps = {
  */
 export function InviteScreen({ destination, link, expiresLabel, working, errorMessage, onCreate, onShare, onReset, onBack }: InviteScreenProps) {
   const [confirmingReset, setConfirmingReset] = useState(false);
+  // Resetting deletes the old link before making a new one, so it must be off too.
+  const paused = !useAppSettings().invitesEnabled;
 
   return (
     <Screen
       testID="invite-screen"
       header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="invite-back" />} />}>
       <TitleBlock title="Invite travellers" subtitle={`Share a link to let others join your ${destination} trip.`} />
+
+      {paused ? (
+        <AnnouncedText variant="caption" tone="negative" testID="invite-paused">
+          Invites are paused for the moment. Links can’t be created or used until we turn them back on.
+        </AnnouncedText>
+      ) : null}
 
       {errorMessage ? (
         <AnnouncedText variant="caption" tone="negative" testID="invite-error">
@@ -65,13 +74,13 @@ export function InviteScreen({ destination, link, expiresLabel, working, errorMe
               </AppText>
             </View>
           </Card>
-          <Button label="Share invite link" onPress={onShare} disabled={working} testID="invite-share" />
+          <Button label="Share invite link" onPress={onShare} disabled={working || paused} testID="invite-share" />
           <AppText
             variant="labelEmphasis"
             tone="negative"
             accessibilityRole="button"
             onPress={
-              working
+              working || paused
                 ? undefined
                 : () => {
                     if (confirmingReset) {
@@ -87,7 +96,7 @@ export function InviteScreen({ destination, link, expiresLabel, working, errorMe
           </AppText>
         </>
       ) : (
-        <Button label="Create invite link" onPress={onCreate} loading={working} testID="invite-create" />
+        <Button label="Create invite link" onPress={onCreate} loading={working} disabled={paused} testID="invite-create" />
       )}
     </Screen>
   );

@@ -2,6 +2,8 @@ import { useContext, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
 
+import { visibleBanner } from '@/data/appSettings';
+import { useAppSettings } from '@/lib/appSettingsStore';
 import { describeSavedAt, useStaleSince } from '@/lib/offlineStatus';
 import { clearDropped, useDroppedChanges, usePendingChanges } from '@/lib/outboxStatus';
 import { UnderTabsContext } from '@/lib/underTabs';
@@ -44,6 +46,7 @@ export function Screen({ header, footer, growContent, sectionGap = provisional.l
   const staleSince = useStaleSince();
   const waiting = usePendingChanges().length;
   const dropped = useDroppedChanges();
+  const banner = visibleBanner(useAppSettings());
   // Under the tab bar the bar leaves the room; anywhere else the phone's own buttons would sit on top of the content.
   const underTabs = useContext(UnderTabsContext);
   const insets = useContext(SafeAreaInsetsContext);
@@ -56,6 +59,11 @@ export function Screen({ header, footer, growContent, sectionGap = provisional.l
         contentContainerClassName={`${edgeToEdge ? '' : 'px-screen'} ${footer ? '' : 'pb-screen'}`}
         contentContainerStyle={{ gap: sectionGap, ...(growContent ? { flexGrow: 1 } : null), ...(!footer && bottomInset > 0 ? { paddingBottom: spacing.screenMargin + bottomInset } : null) }}
         keyboardShouldPersistTaps={footer ? 'handled' : undefined}>
+        {banner ? (
+          <AnnouncedText variant="caption" tone="ivory" testID="app-banner" className={edgeToEdge ? 'px-screen' : undefined}>
+            {banner}
+          </AnnouncedText>
+        ) : null}
         {staleSince !== null ? (
           <AnnouncedText variant="caption" tone="secondary" testID="offline-notice" className={edgeToEdge ? 'px-screen' : undefined}>
             {`No connection. Showing what was saved ${describeSavedAt(staleSince)}. Ticks and new expenses will send when you’re back online; other changes need a connection.`}

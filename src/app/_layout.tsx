@@ -4,11 +4,14 @@ import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { Manrope_600SemiBold } from '@expo-google-fonts/manrope/600SemiBold';
 import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { useFonts } from 'expo-font';
-import { Stack, ThemeProvider } from 'expo-router';
+import { ErrorBoundary as RouterErrorBoundary, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import 'react-native-reanimated';
 
+import { UpdateGate } from '@/features/common/UpdateGate';
+import { AppServices } from '@/lib/AppServices';
+import { noteCrash } from '@/lib/errorLog';
 import { OutboxRunner } from '@/lib/OutboxRunner';
 import { AuthProvider, useAuth } from '@/lib/supabase/AuthProvider';
 import { navigationTheme } from '@/theme/navigation';
@@ -16,10 +19,11 @@ import { fonts } from '@/theme/tokens';
 
 import '../../global.css';
 
-export {
-  // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
-} from 'expo-router';
+/** Expo Router's own error screen, after noting what failed. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  useEffect(() => noteCrash(props.error), [props.error]);
+  return <RouterErrorBoundary {...props} />;
+}
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -70,6 +74,7 @@ function RootLayoutNav() {
 
   return (
     <ThemeProvider value={navigationTheme}>
+      <AppServices />
       <OutboxRunner />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -86,7 +91,9 @@ function RootLayoutNav() {
         <Stack.Screen name="emergency-card" options={{ headerShown: false }} />
         <Stack.Screen name="help" options={{ headerShown: false }} />
         <Stack.Screen name="about" options={{ headerShown: false }} />
+        <Stack.Screen name="report-problem" options={{ headerShown: false }} />
       </Stack>
+      <UpdateGate />
     </ThemeProvider>
   );
 }

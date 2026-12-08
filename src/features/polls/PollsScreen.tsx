@@ -5,6 +5,7 @@ import { AnnouncedText, AppText, Button, Card, EmptyState, Icon, IconButton, Pre
 import { ArrowLeft, Circle, CircleCheck, ListChecks } from '@/components/ui/icons';
 import type { PollErrors } from '@/data/polls';
 import { MAX_OPTIONS } from '@/data/polls';
+import { useAppSettings } from '@/lib/appSettingsStore';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -75,6 +76,7 @@ export function PollsScreen({
 }: PollsScreenProps) {
   // Closing and deleting each ask for a second tap.
   const [confirming, setConfirming] = useState<string | null>(null);
+  const paused = !useAppSettings().pollsEnabled;
 
   return (
     <Screen
@@ -112,7 +114,12 @@ export function PollsScreen({
               Add another option
             </AppText>
           ) : null}
-          <Button label="Start poll" onPress={onCreate} loading={creating} testID="polls-create" />
+          {paused ? (
+            <AnnouncedText variant="caption" tone="negative" testID="polls-paused">
+              New polls are paused for the moment. You can still vote.
+            </AnnouncedText>
+          ) : null}
+          <Button label="Start poll" onPress={onCreate} loading={creating} disabled={paused} testID="polls-create" />
         </View>
       </Card>
 

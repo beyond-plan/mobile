@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Platform } from 'react-native';
 
+import { loggingFetch } from '@/lib/errorLog';
 import type { Database } from '@/types/database';
 
 import { readSupabaseEnv } from './env';
@@ -29,6 +30,8 @@ export function getSupabaseClient(): SupabaseClient<Database> {
     );
   }
   client = createClient<Database>(env.url, env.publishableKey, {
+    // Notes refused requests (status and code only) so faults can be fixed.
+    global: { fetch: loggingFetch((input, init) => fetch(input, init)) },
     auth: {
       storage: AsyncStorage,
       autoRefreshToken: true,

@@ -63,6 +63,8 @@ export async function joinTripWithInvite(supabase: SupabaseClient<Database>, tok
   if (error) {
     // P0002 is raised by the function for an unknown or expired token.
     if (error.code === 'P0002') throw new InviteJoinError('This invite link is invalid or has expired. Ask for a new one.');
+    // Invites are switched off for everyone (app settings).
+    if (error.code === 'TM001') throw new InviteJoinError('Invites are paused for the moment. Please try again later.');
     throw error;
   }
   return data;

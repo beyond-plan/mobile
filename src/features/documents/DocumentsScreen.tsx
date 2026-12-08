@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AnnouncedText, AppText, Button, Card, CardList, EmptyState, FilterChips, IconButton, IconWell, PressableOpacity, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
+import { useAppSettings } from '@/lib/appSettingsStore';
 import { ArrowLeft, BookText } from '@/components/ui/icons';
 import type { ReadinessView } from '@/data/readiness';
 import { provisional } from '@/theme/provisional';
@@ -86,6 +87,7 @@ export function DocumentsScreen({
   onBack,
   initialTab = 'ready',
 }: DocumentsScreenProps) {
+  const uploadsPaused = !useAppSettings().uploadsEnabled;
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [tab, setTab] = useState<'ready' | 'files'>(initialTab);
 
@@ -133,15 +135,15 @@ export function DocumentsScreen({
               error={pending.titleError ?? undefined}
               testID="documents-pending-title"
             />
-            <Button label="Upload" onPress={onUpload} loading={uploading} testID="documents-upload" />
+            <Button label="Upload" onPress={onUpload} loading={uploading} disabled={uploadsPaused} testID="documents-upload" />
             <Button label="Cancel" variant="dark" onPress={onCancelUpload} disabled={uploading} testID="documents-upload-cancel" />
           </View>
         </Card>
       ) : (
         <View style={{ gap: spacing.grid }}>
-          <Button label="Upload a document" onPress={onPick} loading={picking} testID="documents-pick" />
+          <Button label="Upload a document" onPress={onPick} loading={picking} disabled={uploadsPaused} testID="documents-pick" />
           <AppText variant="caption" tone="secondary" className="text-center">
-            PDF or photo, up to 10 MB.
+            {uploadsPaused ? 'Uploads are paused for the moment. Your files still open.' : 'PDF or photo, up to 10 MB.'}
           </AppText>
         </View>
       )}

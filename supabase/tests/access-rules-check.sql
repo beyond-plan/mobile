@@ -392,6 +392,23 @@ begin
     ('B', 'uploads into the trip folder',    'insert into storage.objects (bucket_id, name, owner, owner_id) values (''trip-documents'', ''#trip_a/new.pdf'', @b, ''#b'')', 'allowed'),
     ('B', 'deletes own file',                'delete from storage.objects where name = ''#trip_a/b.pdf''', 'allowed'),
     ('B', 'removes the invite link',         'delete from public.trip_invites where trip_id = @trip_a', 'allowed'),
+    -- App settings, problem reports, error records
+    ('anon', 'reads the app settings', 'select count(*) from public.app_settings', 'n=1'),
+    ('C', 'reads the app settings', 'select count(*) from public.app_settings', 'n=1'),
+    ('C', 'changes the app settings', 'update public.app_settings set min_version = ''9.0.0''', 'blocked'),
+    ('C', 'adds a settings row', 'insert into public.app_settings (id) values (true)', 'blocked'),
+    ('C', 'deletes the settings', 'delete from public.app_settings', 'blocked'),
+    ('C', 'sends a problem report', 'insert into public.problem_reports (message) values (''Broken'')', 'allowed'),
+    ('anon', 'sends a problem report', 'insert into public.problem_reports (message) values (''Broken'')', 'blocked'),
+    ('C', 'sends a report as A', 'insert into public.problem_reports (user_id, message) values (@a, ''Broken'')', 'blocked'),
+    ('C', 'sends an empty report', 'insert into public.problem_reports (message) values (''   '')', 'refused'),
+    ('C', 'reads problem reports', 'select count(*) from public.problem_reports', 'blocked'),
+    ('C', 'changes problem reports', 'update public.problem_reports set status = ''resolved''', 'blocked'),
+    ('C', 'records an error', 'insert into public.app_errors (kind, name) values (''crash'', ''TypeError'')', 'allowed'),
+    ('anon', 'records an error', 'insert into public.app_errors (kind, name) values (''crash'', ''TypeError'')', 'blocked'),
+    ('C', 'records an unknown kind', 'insert into public.app_errors (kind, name) values (''other'', ''x'')', 'refused'),
+    ('C', 'reads error records', 'select count(*) from public.app_errors', 'blocked'),
+    ('C', 'deletes error records', 'delete from public.app_errors', 'blocked'),
     ('C', 'edits own profile',               'update public.profiles set display_name = ''x'' where id = @c', 'allowed'),
     ('C', 'joins A''s trip with a valid link', 'select count(*) from (select public.join_trip_with_invite(@tok_a)) s', 'n=1')
   ) as v(who, label, sql, expect)
@@ -437,6 +454,66 @@ begin
     report := report || E'\n' || verdict || ' | ' || rpad(r.who, 4) || ' | ' || rpad(r.label, 36) || ' | expect ' || rpad(r.expect, 7)
       || ' | got ' || coalesce(left(err, 110), 'rows=' || n);
   end loop;
+
+  ---------------------------------------------------------------- paused switches and daily limits
+  -- Each case runs with every switch off (set as the admin login) and is then undone.
+  for r in select * from (values
+    ('C', 'joins by link while invites paused', 'select public.join_trip_with_invite(@tok_a)', 'TM001'),
+    ('B', 're-opens link of a trip already on',  'select public.join_trip_with_invite(@tok_a)', 'ok'),
+    ('A', 'creates a link while invites paused', 'insert into public.trip_invites (trip_id) values (@trip_x)', 'TM001'),
+    ('A', 'adds a document while uploads paused', 'insert into public.documents (trip_id, title, storage_path, mime_type, size_bytes) values (@trip_a, ''x'', ''#trip_a/x.pdf'', ''application/pdf'', 1)', 'TM001'),
+    ('A', 'starts a poll while polls paused',    'select public.create_trip_poll(@trip_a, ''Lunch?'', array[''Thai'', ''Pizza''])', 'TM001')
+  ) as v(who, label, sql, expect)
+  loop
+    q := r.sql;
+    for k in select key from jsonb_each_text(ids) order by length(key) desc loop
+      q := replace(q, '@' || k, quote_literal(ids ->> k) || '::uuid');
+      q := replace(q, '#' || k, ids ->> k);
+    end loop;
+    err := null;
+    begin
+      update public.app_settings set invites_enabled = false, uploads_enabled = false, polls_enabled = false;
+      perform set_config('request.jwt.claims', json_build_object('sub', ids ->> lower(r.who), 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      execute q;
+      raise exception using errcode = 'PT001';
+    exception
+      when sqlstate 'PT001' then null;
+      when others then err := sqlstate;
+    end;
+    perform set_config('role', me, true);
+    total := total + 1;
+    verdict := case when coalesce(err, 'ok') = r.expect then 'PASS' else 'FAIL' end;
+    if verdict <> 'PASS' then failed := failed + 1; end if;
+    report := report || E'\n' || verdict || ' | ' || rpad(r.who, 4) || ' | ' || rpad(r.label, 36) || ' | expect ' || rpad(r.expect, 7) || ' | got ' || coalesce(err, 'ok');
+  end loop;
+
+  -- The 11th report in a day is refused; error records past 50 are dropped without an error.
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    insert into public.app_errors (kind, name) select 'crash', 'x' from generate_series(1, 55);
+    for n in 1..10 loop
+      insert into public.problem_reports (message) values ('x');
+    end loop;
+    err := null;
+    begin
+      insert into public.problem_reports (message) values ('x');
+    exception when others then err := sqlstate;
+    end;
+    perform set_config('role', me, true);
+    select count(*) into n from public.app_errors where user_id = c;
+    err := coalesce(err, 'ok') || ', ' || n || ' errors kept';
+    raise exception using errcode = 'PT001';
+  exception
+    when sqlstate 'PT001' then null;
+    when others then err := sqlstate || ' ' || sqlerrm;
+  end;
+  perform set_config('role', me, true);
+  total := total + 1;
+  verdict := case when err = 'TM002, 50 errors kept' then 'PASS' else 'FAIL' end;
+  if verdict <> 'PASS' then failed := failed + 1; end if;
+  report := report || E'\n' || verdict || ' | C    | daily limits on reports and errors      | got ' || err;
 
   ---------------------------------------------------------------- joining, then reading
   begin

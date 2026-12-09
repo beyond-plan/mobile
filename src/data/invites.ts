@@ -56,7 +56,7 @@ export function parseInviteToken(text: string): string | null {
  */
 export function webInviteLink(webUrl: string | undefined, token: string): string | null {
   const base = webUrl?.trim().replace(/\/+$/, '');
-  return base?.startsWith('https://') ? `${base}/invite/${token}` : null;
+  return base?.startsWith('https://') ? `${base}/invite?t=${token}` : null;
 }
 
 /** The message shared with the link; the "paste" line covers chat apps that don't make app links tappable. */

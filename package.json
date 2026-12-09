@@ -57,6 +57,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "site:preview": "node scripts/build-site.mjs --draft --out site-preview",
+    "web:build": "node scripts/build-web.mjs",
     "eas-build-pre-install": "node scripts/check-build-env.mjs"
   },
   "jest": {

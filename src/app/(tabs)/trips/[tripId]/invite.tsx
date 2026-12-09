@@ -15,7 +15,7 @@ import { useFocusLoad } from '@/lib/useFocusLoad';
 const LOCALE = 'en-IN';
 
 /**
- * https://<web address>/invite/<token> once EXPO_PUBLIC_WEB_URL is set. Until then tomo://invite/<token> in the
+ * https://<web address>/invite?t=<token> once EXPO_PUBLIC_WEB_URL is set. Until then tomo://invite/<token> in the
  * apps, and http://localhost:8091/invite/<token> on the web dev server.
  */
 function linkFor(token: string): string {

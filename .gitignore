@@ -42,3 +42,6 @@ yarn-error.*
 
 # Local preview of the public website (npm run site:preview)
 site-preview/
+
+# Built web version for hosting (npm run web:build)
+web-dist/

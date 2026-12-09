@@ -451,8 +451,9 @@ enabled = false
 project_id = "esblpeboaqfoqfulqkdy"
 
 # The earlier names' links stay allowed on dev while the old "Prava" and "Jenny" test builds are still installed.
+# The workers.dev address is the web version's test site (2026-12-09); replace it when it gets its own domain.
 [remotes.development.auth]
-additional_redirect_urls = ["http://localhost:8091/auth/callback", "tomo://auth/callback", "jenny://auth/callback", "prava://auth/callback"]
+additional_redirect_urls = ["http://localhost:8091/auth/callback", "https://nameless-forest-c885.beyond-plan-official.workers.dev/auth/callback", "tomo://auth/callback", "jenny://auth/callback", "prava://auth/callback"]
 
 [remotes.development.db.pooler]
 default_pool_size = 15

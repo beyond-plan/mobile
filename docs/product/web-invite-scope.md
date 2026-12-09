@@ -96,3 +96,11 @@ A without B is only useful once the Play listing is live. **Do both before invit
 - A phone with Tomo opens the same link in the app.
 - An expired or reset link says so plainly.
 - The access check shows the preview returns only the four fields.
+
+## Update 2026-12-09: what publishing showed
+
+- The first upload became a Cloudflare **Worker** (`nameless-forest-c885.beyond-plan-official.workers.dev`), not a Pages site. Workers turns the routing rules into redirects that drop the id, so `/invite/<token>` broke. **Invite links are now `/invite?t=<token>`**, which needs no rules on any host.
+- On this host, reloading a trip page (`/trips/<id>`) is not supported; moving through the app works. Cloudflare Pages (`npm run web:build -- --host pages`) or a small Worker script would fix that. Not needed for testing.
+- The address is an auto-generated test address. It is built into invite links, so it changes only with a new build. Use an own domain before real users.
+- `npm run web:build -- --url <address> --out web-dist` builds against the development database only and checks the result. A plain `expo export` picks up the production settings.
+- Publishing is by hand (upload the `web-dist` folder). Sign-in on the web: the address was added to dev's allowed redirects. Not yet done: App Links, publishing automation, trying it from a phone.

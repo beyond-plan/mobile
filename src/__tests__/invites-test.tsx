@@ -31,7 +31,7 @@ describe('invite links', () => {
   });
 
   it('makes an https link only when the web version has an https address', () => {
-    expect(webInviteLink('https://tomo.example/', TOKEN)).toBe(`https://tomo.example/invite/${TOKEN}`);
+    expect(webInviteLink('https://tomo.example/', TOKEN)).toBe(`https://tomo.example/invite?t=${TOKEN}`);
     expect(webInviteLink(undefined, TOKEN)).toBeNull();
     expect(webInviteLink('', TOKEN)).toBeNull();
     expect(webInviteLink('http://tomo.example', TOKEN)).toBeNull();
@@ -39,7 +39,7 @@ describe('invite links', () => {
   });
 
   it('shares a web link without the paste instructions', () => {
-    expect(inviteMessage('Goa', `https://tomo.example/invite/${TOKEN}`)).toBe(`Join my Goa trip on Tomo: https://tomo.example/invite/${TOKEN}`);
+    expect(inviteMessage('Goa', `https://tomo.example/invite?t=${TOKEN}`)).toBe(`Join my Goa trip on Tomo: https://tomo.example/invite?t=${TOKEN}`);
   });
 
   it('reads the preview, and tells a dead link from paused invites', async () => {

@@ -100,3 +100,5 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 - **Admin step 3** (2026-12-09): Support (problem reports and 14-day app errors) and Controls (pause invites, uploads, polls; banner; minimum version) in `admin/` use real data. Migration `20261218000000_admin_support_controls.sql` (applied to dev 2026-12-09; access check 325/0; production not migrated). Not tried with a real staff sign-in. No mobile app changes.
 
 - **Admin Home** (2026-12-09): live "needs your attention" list and recent changes, from existing functions. No migration, no mobile app changes. Not tried with a real staff sign-in.
+
+- **Web invite, steps 1–2** (2026-12-09): the Join screen shows destination, dates, inviter and head count from the link, before sign-in; invite links use `https` once `EXPO_PUBLIC_WEB_URL` is set (not yet). Migration `20261219000000_invite_preview.sql` (applied to dev 2026-12-09; access check 331/0; production not migrated). Preview lines use existing components, no approved design. Web version not published; no App Links yet. Scope: `docs/product/web-invite-scope.md`.

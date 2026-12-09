@@ -50,9 +50,34 @@ export function parseInviteToken(text: string): string | null {
   return match ? match[0].toLowerCase() : null;
 }
 
+/**
+ * The https invite link, once the web version has an address (EXPO_PUBLIC_WEB_URL). Null until then, and the
+ * caller falls back to the app link.
+ */
+export function webInviteLink(webUrl: string | undefined, token: string): string | null {
+  const base = webUrl?.trim().replace(/\/+$/, '');
+  return base?.startsWith('https://') ? `${base}/invite/${token}` : null;
+}
+
 /** The message shared with the link; the "paste" line covers chat apps that don't make app links tappable. */
 export function inviteMessage(destination: string, link: string): string {
-  return `Join my ${destination} trip on Tomo: ${link}\n\nIf the link doesn't open, copy it and paste it in Tomo under Trips → Join a trip.`;
+  const message = `Join my ${destination} trip on Tomo: ${link}`;
+  return link.startsWith('https://') ? message : `${message}\n\nIf the link doesn't open, copy it and paste it in Tomo under Trips → Join a trip.`;
+}
+
+/** What a link shows before joining (supabase/migrations/20261219000000_invite_preview.sql). */
+export type InvitePreview = { destination: string; startDate: string; endDate: string; inviterName: string | null; going: number };
+
+/** 'gone' = expired, reset or never existed; 'paused' = invites are switched off. Throws when it can't tell. */
+export async function fetchInvitePreview(supabase: SupabaseClient<Database>, token: string): Promise<InvitePreview | 'gone' | 'paused'> {
+  const { data, error } = await supabase.rpc('get_invite_preview', { p_token: token });
+  if (error) {
+    if (error.code === 'TM001') return 'paused';
+    throw error;
+  }
+  const row = data?.[0];
+  if (!row) return 'gone';
+  return { destination: row.destination, startDate: row.start_date, endDate: row.end_date, inviterName: row.inviter_first_name, going: row.going };
 }
 
 export class InviteJoinError extends Error {}

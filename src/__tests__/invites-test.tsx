@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { createInviteLink, fetchInviteData, inviteMessage, InviteJoinError, joinTripWithInvite, parseInviteToken } from '@/data/invites';
+import { createInviteLink, fetchInviteData, fetchInvitePreview, inviteMessage, InviteJoinError, joinTripWithInvite, parseInviteToken, webInviteLink } from '@/data/invites';
 import { InviteScreen, type InviteScreenProps } from '@/features/invites/InviteScreen';
 import { JoinTripScreen, type JoinTripScreenProps } from '@/features/invites/JoinTripScreen';
 import { TripsScreen } from '@/features/trips/TripsScreen';
@@ -28,6 +28,27 @@ describe('invite links', () => {
     expect(inviteMessage('Switzerland', `tomo://invite/${TOKEN}`)).toBe(
       `Join my Switzerland trip on Tomo: tomo://invite/${TOKEN}\n\nIf the link doesn't open, copy it and paste it in Tomo under Trips → Join a trip.`,
     );
+  });
+
+  it('makes an https link only when the web version has an https address', () => {
+    expect(webInviteLink('https://tomo.example/', TOKEN)).toBe(`https://tomo.example/invite/${TOKEN}`);
+    expect(webInviteLink(undefined, TOKEN)).toBeNull();
+    expect(webInviteLink('', TOKEN)).toBeNull();
+    expect(webInviteLink('http://tomo.example', TOKEN)).toBeNull();
+    expect(parseInviteToken(webInviteLink('https://tomo.example', TOKEN)!)).toBe(TOKEN);
+  });
+
+  it('shares a web link without the paste instructions', () => {
+    expect(inviteMessage('Goa', `https://tomo.example/invite/${TOKEN}`)).toBe(`Join my Goa trip on Tomo: https://tomo.example/invite/${TOKEN}`);
+  });
+
+  it('reads the preview, and tells a dead link from paused invites', async () => {
+    const row = { destination: 'Goa', start_date: '2027-01-12', end_date: '2027-01-16', inviter_first_name: 'Asha', going: 4 };
+    const found = fakeSupabase({ 'rpc.get_invite_preview': [{ data: [row] }] });
+    expect(await fetchInvitePreview(found.client, TOKEN)).toEqual({ destination: 'Goa', startDate: '2027-01-12', endDate: '2027-01-16', inviterName: 'Asha', going: 4 });
+    expect(await fetchInvitePreview(fakeSupabase({ 'rpc.get_invite_preview': [{ data: [] }] }).client, TOKEN)).toBe('gone');
+    expect(await fetchInvitePreview(fakeSupabase({ 'rpc.get_invite_preview': [{ error: { code: 'TM001', message: 'paused' } }] }).client, TOKEN)).toBe('paused');
+    await expect(fetchInvitePreview(fakeSupabase({ 'rpc.get_invite_preview': [{ error: { message: 'offline' } }] }).client, TOKEN)).rejects.toBeTruthy();
   });
 
   it('treats an expired link as no link', async () => {
@@ -156,6 +177,19 @@ describe('JoinTripScreen', () => {
     await renderScreen(<JoinTripScreen {...baseProps({ fromLink: false, errorMessage: "That doesn't look like a Tomo invite link." })} />);
     expect(screen.getByTestId('join-link-input')).toBeTruthy();
     expect(screen.getByText("That doesn't look like a Tomo invite link.")).toBeTruthy();
+  });
+
+  it('says where the link leads before joining', async () => {
+    await renderScreen(<JoinTripScreen {...baseProps({ signedIn: false, preview: { destination: 'Goa', startDate: '2027-01-12', endDate: '2027-01-16', inviterName: 'Asha', going: 4 } })} />);
+    expect(screen.getByText('Asha invited you to Goa.')).toBeTruthy();
+    expect(screen.getByTestId('join-preview')).toBeTruthy();
+    expect(screen.getByTestId('join-sign-in')).toBeTruthy();
+  });
+
+  it('does not ask a signed-out person to sign in for a dead link', async () => {
+    await renderScreen(<JoinTripScreen {...baseProps({ signedIn: false, preview: 'gone' })} />);
+    expect(screen.getByTestId('join-gone')).toBeTruthy();
+    expect(screen.queryByTestId('join-sign-in')).toBeNull();
   });
 
   it('asks a signed-out person to sign in first', async () => {

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Share } from 'react-native';
 
-import { createInviteLink, fetchInviteData, inviteMessage } from '@/data/invites';
+import { createInviteLink, fetchInviteData, inviteMessage, webInviteLink } from '@/data/invites';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { InviteScreen } from '@/features/invites/InviteScreen';
 import { formatShortDate } from '@/lib/dateFormat';
@@ -14,9 +14,12 @@ import { useFocusLoad } from '@/lib/useFocusLoad';
 // No central device-locale wiring exists yet; 'en-IN' matches every other route.
 const LOCALE = 'en-IN';
 
-/** tomo://invite/<token> in the apps; on the web dev server, http://localhost:8091/invite/<token>. */
+/**
+ * https://<web address>/invite/<token> once EXPO_PUBLIC_WEB_URL is set. Until then tomo://invite/<token> in the
+ * apps, and http://localhost:8091/invite/<token> on the web dev server.
+ */
 function linkFor(token: string): string {
-  return Linking.createURL(`invite/${token}`);
+  return webInviteLink(process.env.EXPO_PUBLIC_WEB_URL, token) ?? Linking.createURL(`invite/${token}`);
 }
 
 /** Create, share or reset the trip's invite link. Any trip member can (user decision 2026-12-03). */

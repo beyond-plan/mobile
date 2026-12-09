@@ -62,7 +62,7 @@ export const PRIVACY_POLICY: readonly PolicySection[] = [
   {
     heading: 'Who can see your trip data',
     paragraphs: [
-      'Everyone who is a member of a trip can see that trip\'s details, itinerary, expenses, checklist, photo album links and which "ready to go" items each traveller has ticked (a tick shows only that the item is done, never a document). Documents you upload are private: only you can open them, unless you choose to share one with the trip. People join a trip only through an invite link that a member shares, so only share links with people you trust. An invite link works for 7 days, or until a member resets it or the trip\'s owner removes someone.',
+      'Everyone who is a member of a trip can see that trip\'s details, itinerary, expenses, checklist, photo album links and which "ready to go" items each traveller has ticked (a tick shows only that the item is done, never a document). Documents you upload are private: only you can open them, unless you choose to share one with the trip. Anyone who has a trip\'s working invite link can see, even without signing in, the destination, the dates, the first name of the person who invited them and how many people are going. People join a trip only through an invite link that a member shares, so only share links with people you trust. An invite link works for 7 days, or until a member resets it or the trip\'s owner removes someone.',
       'Members of a trip can see each other\'s display name and profile photo. They cannot see your email address or your other trips.',
       'The owner of a trip can remove other members, and you can leave a trip. The expenses and shared documents you added stay with the trip.',
     ],

@@ -409,6 +409,12 @@ begin
     ('C', 'records an unknown kind', 'insert into public.app_errors (kind, name) values (''other'', ''x'')', 'refused'),
     ('C', 'reads error records', 'select count(*) from public.app_errors', 'blocked'),
     ('C', 'deletes error records', 'delete from public.app_errors', 'blocked'),
+    -- Invite preview (signed out or not on the trip)
+    ('anon', 'previews a working invite', 'select count(*) from public.get_invite_preview(@tok_a)', 'n=1'),
+    ('anon', 'preview: first name and head count', 'select count(*) from public.get_invite_preview(@tok_a) where inviter_first_name = ''Test'' and going = 2 and destination = ''Test A trip''', 'n=1'),
+    ('anon', 'previews an expired invite', 'select count(*) from public.get_invite_preview(@tok_x)', 'n=0'),
+    ('anon', 'previews a made-up invite', 'select count(*) from public.get_invite_preview(gen_random_uuid())', 'n=0'),
+    ('C', 'previews before joining', 'select count(*) from public.get_invite_preview(@tok_a)', 'n=1'),
     ('C', 'edits own profile',               'update public.profiles set display_name = ''x'' where id = @c', 'allowed'),
     ('C', 'joins A''s trip with a valid link', 'select count(*) from (select public.join_trip_with_invite(@tok_a)) s', 'n=1')
   ) as v(who, label, sql, expect)
@@ -458,6 +464,7 @@ begin
   ---------------------------------------------------------------- paused switches and daily limits
   -- Each case runs with every switch off (set as the admin login) and is then undone.
   for r in select * from (values
+    ('C', 'previews while invites paused',      'select public.get_invite_preview(@tok_a)', 'TM001'),
     ('C', 'joins by link while invites paused', 'select public.join_trip_with_invite(@tok_a)', 'TM001'),
     ('B', 're-opens link of a trip already on',  'select public.join_trip_with_invite(@tok_a)', 'ok'),
     ('A', 'creates a link while invites paused', 'insert into public.trip_invites (trip_id) values (@trip_x)', 'TM001'),

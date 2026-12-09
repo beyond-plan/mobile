@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
-import { InviteJoinError, joinTripWithInvite, parseInviteToken } from '@/data/invites';
+import { fetchInvitePreview, InviteJoinError, joinTripWithInvite, parseInviteToken, type InvitePreview } from '@/data/invites';
 import { clearPendingInvite, rememberPendingInvite } from '@/lib/pendingInvite';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -17,6 +17,20 @@ export function JoinTripContainer({ linkToken }: { linkToken: string | null }) {
   const [pastedLink, setPastedLink] = useState('');
   const [joining, setJoining] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [preview, setPreview] = useState<InvitePreview | 'gone' | 'paused' | null>(null);
+
+  // Only a nicety: if it can't be read, the screen works as before.
+  useEffect(() => {
+    if (!linkToken) return;
+    let current = true;
+    Promise.resolve()
+      .then(() => fetchInvitePreview(getSupabaseClient(), linkToken))
+      .then((result) => current && setPreview(result))
+      .catch((e) => console.warn('Failed to preview the invite:', e));
+    return () => {
+      current = false;
+    };
+  }, [linkToken]);
 
   // Back here after signing in: the remembered link has done its job.
   useEffect(() => {
@@ -54,6 +68,7 @@ export function JoinTripContainer({ linkToken }: { linkToken: string | null }) {
   return (
     <JoinTripScreen
       fromLink={linkToken !== null}
+      preview={preview}
       pastedLink={pastedLink}
       onPastedLinkChange={setPastedLink}
       signedIn={Boolean(session)}

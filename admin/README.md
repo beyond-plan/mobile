@@ -10,7 +10,7 @@ This prototype uses the selected **Operational Briefing** direction. Its product
 
 ## Staff sign-in (live mode)
 
-Copy `.env.example` to `.env.local` and fill in the project's URL and **public** key. The portal then asks staff to sign in with their Tomo email and password, followed by a code from an authenticator app. **Support**, **Controls**, **Team & access** and **Audit log** show real data (migrations `20261217000000` and `20261218000000`); Home, Users, Analytics and Finance are still sample data and say so. Replies open your own email program; the portal sends nothing. Switches do not turn themselves back on; only the banner can have an end time. Without `.env.local` the portal is the sample demo described below.
+Copy `.env.example` to `.env.local` and fill in the project's URL and **public** key. The portal then asks staff to sign in with their Tomo email and password, followed by a code from an authenticator app. **Home**, **Support**, **Controls**, **Team & access** and **Audit log** show real data (migrations `20261217000000` and `20261218000000`); Users, Analytics and Finance are still sample data and say so. Home lists open reports, crashes seen in the last two days, failing requests that reached three or more people, and anything paused, bannered or version-blocked (`src/live/attention.ts`, tested by `npm test`). Replies open your own email program; the portal sends nothing. Switches do not turn themselves back on; only the banner can have an end time. Without `.env.local` the portal is the sample demo described below.
 
 Access is enforced by the database (`supabase/migrations/20261217000000_admin_staff_access.sql`), not by these screens. The session ends when the tab closes.
 
@@ -18,7 +18,7 @@ Access is enforced by the database (`supabase/migrations/20261217000000_admin_st
 
 ```sql
 insert into admin.staff (user_id, role)
-select id, 'owner' from auth.users where email = 'you@example.com';
+select id, 'owner' from auth.users where email = 'beyond.plan.official@gmail.com';
 ```
 
 A Google-only account has no password: set one with "Forgot password" in the app. If the authenticator is lost, delete the factor under Authentication in the Supabase dashboard.

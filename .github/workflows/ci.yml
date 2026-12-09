@@ -68,5 +68,8 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
+      - name: Test
+        run: npm test
+
       - name: Dependency audit
         run: npm audit --omit=dev --audit-level=high

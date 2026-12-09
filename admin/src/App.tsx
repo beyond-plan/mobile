@@ -6,6 +6,7 @@ import { HomePage } from './pages/Home';
 import { AuditPage, SupportPage, TeamPage, UsersPage } from './pages/Operate';
 import { AnalyticsPage, ControlsPage, FinancePage } from './pages/Insights';
 import type { Me } from './live/api';
+import { LiveHomePage } from './live/Home';
 import { LiveControlsPage, LiveSupportPage } from './live/Operations';
 import { LiveAuditPage, LiveTeamPage, roleName } from './live/Pages';
 
@@ -65,7 +66,7 @@ export default function App({ live }: { live?: Me & { signOut: () => void } }) {
 
   // Hiding things here is only tidiness: for real data the database makes the same checks itself.
   const can = (c: Capability) => (live ? live.permissions.includes(c) : matrix[role].includes(c));
-  const isReal = (p: Page) => !!live && (p === 'Support' || p === 'Controls' || p === 'Team & access' || p === 'Audit log');
+  const isReal = (p: Page) => !!live && (p === 'Home' || p === 'Support' || p === 'Controls' || p === 'Team & access' || p === 'Audit log');
   const allowed = (p: Page) => { const need = PAGE_NEEDS[p]; return need === null || can(need); };
   // A page the current role may not open is never rendered, however it was reached.
   const current: Page = allowed(page) ? page : 'Home';
@@ -163,6 +164,7 @@ export default function App({ live }: { live?: Me & { signOut: () => void } }) {
     if (live && current === 'Audit log') return <LiveAuditPage />;
     if (live && current === 'Support') return <LiveSupportPage canReply={can('reply')} canReveal={can('reveal')} askRisk={askRisk} toast={setToast} />;
     if (live && current === 'Controls') return <LiveControlsPage askRisk={askRisk} toast={setToast} />;
+    if (live && current === 'Home') return <LiveHomePage canReports={can('reports')} canControls={can('controls')} canAudit={can('audit')} go={go} />;
     if (current === 'Home') return <HomePage view={view} retry={() => setView('Ready')} can={can} go={go} clusters={clusters} content={content} audit={audit} invitesPaused={invitesPaused} resumeInvites={() => resumeInvites()} />;
     if (view === 'Loading') return <LoadingState label={`Loading ${current.toLowerCase()}…`} />;
     if (view === 'Error') return <ErrorState title={`We couldn’t load ${current.toLowerCase()}`} onRetry={() => setView('Ready')} />;
@@ -195,11 +197,11 @@ export default function App({ live }: { live?: Me & { signOut: () => void } }) {
           {!live && <label className="ml-auto flex items-center gap-2 text-[11px] text-muted"><span className="hidden md:inline">Preview as</span><select aria-label="Preview permissions as role" value={role} onChange={(e) => changeRole(e.target.value as Role)} className="h-9 rounded-md border border-line bg-[#151515] px-2 text-[11px] text-ivory">{ROLES.map((r) => <option key={r}>{r}</option>)}</select></label>}
         </header>
         <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-7 lg:px-9">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><div className="mb-1 text-[11px] font-semibold uppercase tracking-[.19em] text-[#9a9a9a]">Tomo / {current}</div><h1 className="font-display text-[26px] font-bold tracking-[-.05em] sm:text-[30px]">{current === 'Home' ? `Good morning, ${name.split(' ')[0]}` : current}</h1><p className="mt-1 text-xs text-muted">{subtitles[current]}</p></div>{!isReal(current) && <div className="flex items-center gap-2"><Badge tone="ivory">DEMO · SAMPLE DATA</Badge><button type="button" title="Prototype only: cycle through loading, empty and error states" onClick={() => setView(nextView[view])} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-2.5 text-[11px] text-muted hover:text-ivory"><Zap size={12} />State: {view}</button></div>}</div>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><div className="mb-1 text-[11px] font-semibold uppercase tracking-[.19em] text-[#9a9a9a]">Tomo / {current}</div><h1 className="font-display text-[26px] font-bold tracking-[-.05em] sm:text-[30px]">{current !== 'Home' ? current : live ? `Hello, ${name}` : `Good morning, ${name.split(' ')[0]}`}</h1><p className="mt-1 text-xs text-muted">{live && current === 'Home' ? new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) : subtitles[current]}</p></div>{!isReal(current) && <div className="flex items-center gap-2"><Badge tone="ivory">DEMO · SAMPLE DATA</Badge><button type="button" title="Prototype only: cycle through loading, empty and error states" onClick={() => setView(nextView[view])} className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-2.5 text-[11px] text-muted hover:text-ivory"><Zap size={12} />State: {view}</button></div>}</div>
           {live && !isReal(current) && <div className="mb-5 rounded-lg border border-[#514737] bg-[#211e18] px-3 py-2 text-[11px] text-[#d9c99f]">This screen is not connected yet. Its figures are made up and its buttons change nothing.</div>}
           {!live && role !== 'Owner' && <div className="mb-5 flex items-start gap-2 rounded-lg border border-[#514737] bg-[#211e18] px-3 py-2 text-[11px] text-[#d9c99f]"><Eye size={14} className="mt-0.5 shrink-0" />Role preview: {role}. This only changes what the screen shows. Real enforcement must come from database policies.</div>}
           {body()}
-          <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-[#9a9a9a]"><span>{live ? 'Support, Controls, Team and Audit log are live; other screens use sample data.' : 'Prototype uses sample data'} · No private trip content is displayed.</span><button type="button" onClick={() => setPalette(true)} className="inline-flex items-center gap-1.5 hover:text-ivory"><CommandIcon size={11} /> Command palette</button></footer>
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[11px] text-[#9a9a9a]"><span>{live ? 'Users, Analytics and Finance use sample data; the rest is live.' : 'Prototype uses sample data'} · No private trip content is displayed.</span><button type="button" onClick={() => setPalette(true)} className="inline-flex items-center gap-1.5 hover:text-ivory"><CommandIcon size={11} /> Command palette</button></footer>
         </div>
       </main>
     </div>

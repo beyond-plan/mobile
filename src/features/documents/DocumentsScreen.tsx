@@ -5,6 +5,7 @@ import { AnnouncedText, AppText, Button, Card, CardList, EmptyState, FilterChips
 import { useAppSettings } from '@/lib/appSettingsStore';
 import { ArrowLeft, BookText } from '@/components/ui/icons';
 import type { ReadinessView } from '@/data/readiness';
+import type { EntryCardView } from '@/data/visaHints';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -37,6 +38,9 @@ export type DocumentsScreenProps = {
   readyBusyKeys: ReadonlySet<string>;
   onToggleReady: (itemKey: string) => void;
   onOpenSource: () => void;
+  entry?: EntryCardView | null;
+  onEditPassport?: () => void;
+  onOpenEntrySource?: () => void;
   documents: readonly DocumentRow[];
   /** A picked file waiting for its name and the Upload tap; null when nothing is picked. */
   pending: PendingUpload | null;
@@ -70,6 +74,9 @@ export function DocumentsScreen({
   readyBusyKeys,
   onToggleReady,
   onOpenSource,
+  entry,
+  onEditPassport,
+  onOpenEntrySource,
   documents,
   pending,
   picking,
@@ -114,7 +121,15 @@ export function DocumentsScreen({
       ) : null}
 
       {tab === 'ready' ? (
-        <ReadinessPanel view={readiness} busyKeys={readyBusyKeys} onToggle={onToggleReady} onOpenSource={onOpenSource} />
+        <ReadinessPanel
+          view={readiness}
+          busyKeys={readyBusyKeys}
+          onToggle={onToggleReady}
+          onOpenSource={onOpenSource}
+          entry={entry}
+          onEditPassport={onEditPassport}
+          onOpenEntrySource={onOpenEntrySource}
+        />
       ) : (
         <>
           <AppText variant="caption" tone="secondary">

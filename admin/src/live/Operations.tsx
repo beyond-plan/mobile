@@ -76,6 +76,7 @@ const SWITCHES = [
   { key: 'invites_enabled', name: 'Invites', off: 'Nobody can create an invite link or join with one.' },
   { key: 'uploads_enabled', name: 'Document uploads', off: 'No new documents. Existing files still open.' },
   { key: 'polls_enabled', name: 'Polls', off: 'No new polls. People can still vote.' },
+  { key: 'visa_hints_enabled', name: 'Visa and passport hints', off: 'No entry hints are shown. The official links still are.' },
 ] as const;
 
 export function LiveControlsPage({ askRisk, toast }: { askRisk: AskRisk; toast: (s: string) => void }) {

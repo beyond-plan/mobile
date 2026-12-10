@@ -60,6 +60,7 @@ export default function ProfileRoute() {
       onOpenMyDocuments={() => router.push('/my-documents')}
       onOpenEmergencyContact={() => router.push('/emergency-contact')}
       onOpenUpiId={() => router.push('/upi-id')}
+      onOpenPassport={() => router.push('/passport')}
       onOpenHelp={() => router.push('/help')}
       onOpenAbout={() => router.push('/about')}
       onSignOut={handleSignOut}

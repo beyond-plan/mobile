@@ -7,6 +7,8 @@ export type AppSettings = {
   invitesEnabled: boolean;
   uploadsEnabled: boolean;
   pollsEnabled: boolean;
+  /** Off hides every visa and passport hint. */
+  visaHintsEnabled: boolean;
   bannerMessage: string | null;
   /** ISO time the banner stops showing; null = until removed. */
   bannerEndsAt: string | null;
@@ -19,6 +21,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   invitesEnabled: true,
   uploadsEnabled: true,
   pollsEnabled: true,
+  visaHintsEnabled: true,
   bannerMessage: null,
   bannerEndsAt: null,
   minVersion: null,
@@ -32,6 +35,7 @@ export async function fetchAppSettings(supabase: SupabaseClient<Database>): Prom
     invitesEnabled: data.invites_enabled,
     uploadsEnabled: data.uploads_enabled,
     pollsEnabled: data.polls_enabled,
+    visaHintsEnabled: data.visa_hints_enabled,
     bannerMessage: data.banner_message,
     bannerEndsAt: data.banner_ends_at,
     minVersion: data.min_version,

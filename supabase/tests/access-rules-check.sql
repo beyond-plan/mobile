@@ -105,6 +105,7 @@ begin
   insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes)
   values (a, 'identity', 'A passport', a || '/p.pdf', 'application/pdf', 100);
   update public.profiles set avatar_path = a || '/a.jpg' where id = a;
+  update public.profiles set passport_country = 'India', passport_expires_on = '2031-04-18' where id = a;
   -- A has an emergency contact and medical details, and shares ONLY the contact with their trips.
   update public.profiles set emergency_contact_name = 'Ravi', emergency_contact_phone = '+91 98765 43210', blood_group = 'O+', medical_notes = 'Peanut allergy', share_emergency_contact = true, share_medical_info = false where id = a;
   insert into public.trip_albums (id, trip_id, url, title, added_by) values
@@ -300,6 +301,13 @@ begin
     ('B', 'records a file in A''s folder',   'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) values (@b, ''other'', ''x'', ''#a/y.pdf'', ''application/pdf'', 1)', 'refused'),
     ('B', 'uses an unknown category',        'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) values (@b, ''secret'', ''x'', ''#b/z.pdf'', ''application/pdf'', 1)', 'refused'),
     ('B', 'adds more than 30',               'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) select @b, ''other'', ''x'', ''#b/'' || g || ''.pdf'', ''application/pdf'', 1 from generate_series(1, 31) g', 'refused'),
+    ('A', 'reads own passport details',     'select count(*) from public.profiles where id = @a and passport_country is not null', 'n=1'),
+    ('B', 'reads A''s passport details',    'select count(*) from public.profiles where id = @a and passport_country is not null', 'n=0'),
+    ('C', 'reads A''s passport expiry',     'select count(*) from public.profiles where id = @a and passport_expires_on is not null', 'n=0'),
+    ('anon', 'reads passport details',      'select count(*) from public.profiles where passport_country is not null', 'blocked'),
+    ('A', 'saves passport details',         'update public.profiles set passport_country = ''India'', passport_expires_on = ''2032-01-01'' where id = @a', 'allowed'),
+    ('A', 'saves an absurd passport country', 'update public.profiles set passport_country = ''x'' where id = @a', 'refused'),
+    ('B', 'changes A''s passport details',  'update public.profiles set passport_country = ''Nepal'' where id = @a', 'blocked'),
     ('anon', 'accepts the health notice',   'select count(*) from (select public.accept_health_notice()) s', 'blocked'),
     ('A', 'accepts the health notice',      'select count(*) from (select public.accept_health_notice()) s', 'allowed'),
     ('C', 'reads A''s health notice date',  'select count(*) from public.profiles where id = @a and health_notice_accepted_at is not null', 'n=0'),

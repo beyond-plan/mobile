@@ -22,18 +22,26 @@ export type TripDocument = {
   shared: boolean;
 };
 
-export type DocumentsSource = { trip: { id: string; ownerId: string; destination: string }; documents: readonly TripDocument[] };
+export type DocumentsSource = {
+  trip: { id: string; ownerId: string; destination: string; startDate?: string | null; endDate?: string | null };
+  documents: readonly TripDocument[] };
 
 /** Newest first. */
 export async function fetchDocumentsData(supabase: SupabaseClient<Database>, tripId: string): Promise<DocumentsSource> {
   const [tripResult, docsResult] = await Promise.all([
-    supabase.from('trips').select('id, owner_id, destination').eq('id', tripId).single(),
+    supabase.from('trips').select('id, owner_id, destination, start_date, end_date').eq('id', tripId).single(),
     supabase.from('documents').select('*').eq('trip_id', tripId).order('created_at', { ascending: false }),
   ]);
   if (tripResult.error) throw tripResult.error;
   if (docsResult.error) throw docsResult.error;
   return {
-    trip: { id: tripResult.data.id, ownerId: tripResult.data.owner_id, destination: tripResult.data.destination },
+    trip: {
+      id: tripResult.data.id,
+      ownerId: tripResult.data.owner_id,
+      destination: tripResult.data.destination,
+      startDate: tripResult.data.start_date ?? null,
+      endDate: tripResult.data.end_date ?? null,
+    },
     documents: (docsResult.data ?? []).map((d) => ({
       id: d.id,
       title: d.title,

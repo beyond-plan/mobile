@@ -12,7 +12,7 @@ export type ReadinessSection = { id: string; title: string; subtitle?: string; i
 export type OfficialSource = { label: string; url: string | null };
 export type ReadinessList = { sections: ReadinessSection[]; source: OfficialSource };
 
-const SCHENGEN = new Set([
+export const SCHENGEN = new Set([
   'Austria', 'Belgium', 'Croatia', 'Czech Republic', 'Denmark', 'Finland', 'France', 'Germany', 'Greece', 'Hungary',
   'Iceland', 'Italy', 'Netherlands', 'Norway', 'Poland', 'Portugal', 'Spain', 'Sweden', 'Switzerland',
 ]);

@@ -21,6 +21,8 @@ import { isConnectionError } from '@/lib/offlineCache';
 import { enqueue, withPendingTicks } from '@/lib/outbox';
 import { usePendingChanges } from '@/lib/outboxStatus';
 import { buildReadinessView, fetchDocumentsPageData, setReady } from '@/data/readiness';
+import { buildEntryCard } from '@/data/visaHints';
+import { useAppSettings } from '@/lib/appSettingsStore';
 import { formatShortDate } from '@/lib/dateFormat';
 import { listSavedFiles, offlineFilesSupported, openSavedFile, removeSavedFile, saveFileOffline, type SavedFiles } from '@/lib/offlineFiles';
 import { useAuth } from '@/lib/supabase/AuthProvider';
@@ -45,6 +47,7 @@ export default function DocumentsRoute() {
   const userId = session?.user.id ?? null;
   const load = useCallback(() => fetchDocumentsPageData(getSupabaseClient(), tripId, userId ?? '', LOCALE), [tripId, userId]);
   const waiting = usePendingChanges();
+  const { visaHintsEnabled } = useAppSettings();
   const { state, retry, update } = useFocusLoad(tripId && userId ? load : null, "Couldn't load this trip's documents. Please try again.", useCacheKey(`trip:${tripId}:documents`));
 
   const [pending, setPending] = useState<Pending | null>(null);
@@ -76,6 +79,17 @@ export default function DocumentsRoute() {
   const ticks = withPendingTicks(state.data.ticks, tripId, userId ?? '', waiting);
   const { trip, documents } = source;
   const readiness = buildReadinessView(trip.destination, travellers, ticks);
+  const entry = buildEntryCard({
+    enabled: visaHintsEnabled,
+    passportCountry: state.data.passport?.country ?? null,
+    passportExpiresOn: state.data.passport?.expiresOn || null,
+    destination: trip.destination,
+    startDate: trip.startDate ?? null,
+    endDate: trip.endDate ?? null,
+    today: localIsoDate(),
+    locale: LOCALE,
+  });
+  const entrySource = entry?.sourceUrl ?? null;
 
   const setBusy = (id: string, busy: boolean) =>
     setBusyIds((prev) => {
@@ -249,6 +263,17 @@ export default function DocumentsRoute() {
     }
   }
 
+  async function onOpenEntrySource() {
+    if (!entrySource) return;
+    try {
+      if (Platform.OS === 'web') window.open(entrySource, '_blank', 'noopener,noreferrer');
+      else await WebBrowser.openBrowserAsync(entrySource);
+    } catch (e) {
+      console.warn('Failed to open the official site:', e);
+      setErrorMessage("Couldn't open that site. Please try again.");
+    }
+  }
+
   async function onDelete(id: string) {
     const doc = documents.find((d) => d.id === id);
     if (!doc || busyIds.has(id)) return;
@@ -273,6 +298,9 @@ export default function DocumentsRoute() {
       readyBusyKeys={readyBusyKeys}
       onToggleReady={onToggleReady}
       onOpenSource={onOpenSource}
+      entry={entry}
+      onEditPassport={() => router.push('/passport')}
+      onOpenEntrySource={onOpenEntrySource}
       documents={documents.map((d) => ({
         id: d.id,
         title: d.title,

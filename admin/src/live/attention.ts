@@ -35,7 +35,7 @@ export function attention({ reports, errors, settings, now }: { reports: Report[
     });
   }
 
-  const paused = [!settings.invites_enabled && 'invites', !settings.uploads_enabled && 'document uploads', !settings.polls_enabled && 'polls'].filter(Boolean);
+  const paused = [!settings.invites_enabled && 'invites', !settings.uploads_enabled && 'document uploads', !settings.polls_enabled && 'polls', !settings.visa_hints_enabled && 'visa hints'].filter(Boolean);
   if (paused.length) items.push({ key: 'paused', tone: 'warn', page: 'Controls', title: `Paused: ${paused.join(', ')}`, detail: 'People can’t use this until you resume it.' });
 
   if (settings.banner_message && (!settings.banner_ends_at || Date.parse(settings.banner_ends_at) > now)) {

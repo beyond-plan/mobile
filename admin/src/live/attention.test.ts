@@ -5,7 +5,7 @@ import { attention } from './attention.ts';
 
 const now = Date.parse('2027-01-10T12:00:00Z');
 const ago = (days: number) => new Date(now - days * 86_400_000).toISOString();
-const calm = { invites_enabled: true, uploads_enabled: true, polls_enabled: true, banner_message: null, banner_ends_at: null, min_version: null };
+const calm = { invites_enabled: true, uploads_enabled: true, polls_enabled: true, visa_hints_enabled: true, banner_message: null, banner_ends_at: null, min_version: null };
 const report = (status: 'open' | 'resolved', days: number) => ({ id: `${status}${days}`, created_at: ago(days), status, message: 'x', screen: null, app_version: null, platform: null, last_error: null, masked_email: 'a•••@x' });
 const error = (kind: 'crash' | 'request', people: number, days: number) => ({ kind, name: 'E', code: null, screen: 'home', detail: null, occurrences: 5, people, versions: null, last_seen: ago(days) });
 

@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { readinessList, type OfficialSource, type ReadinessSection } from '@/content/readiness';
 import { fetchDocumentsData, type DocumentsSource } from '@/data/documents';
 import { fetchTravellers, type Traveller } from '@/data/travellers';
+import { fetchPassport, type PassportDetails } from '@/data/visaHints';
 import type { Database } from '@/types/database';
 
 type Client = SupabaseClient<Database>;
@@ -14,20 +15,25 @@ export type DocumentsPageData = {
   documents: DocumentsSource;
   travellers: readonly Traveller[];
   ticks: readonly Tick[];
+  /** My passport country and expiry, for the entry hint; null if they couldn't be read. */
+  passport?: PassportDetails | null;
 };
 
 /** Everything the Documents screen shows, in one load. */
 export async function fetchDocumentsPageData(supabase: Client, tripId: string, userId: string, locale: string): Promise<DocumentsPageData> {
-  const [documents, people, ticksResult] = await Promise.all([
+  const [documents, people, ticksResult, passport] = await Promise.all([
     fetchDocumentsData(supabase, tripId),
     fetchTravellers(supabase, tripId, userId, locale),
     supabase.from('trip_readiness').select('user_id, item_key').eq('trip_id', tripId),
+    // A bonus: without it the hint just asks for the passport, and the rest of the screen still works.
+    fetchPassport(supabase, userId).catch(() => null),
   ]);
   if (ticksResult.error) throw ticksResult.error;
   return {
     documents,
     travellers: people.travellers,
     ticks: (ticksResult.data ?? []).map((t) => ({ userId: t.user_id, itemKey: t.item_key })),
+    passport,
   };
 }
 

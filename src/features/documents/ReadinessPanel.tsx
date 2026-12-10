@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { AppText, Avatar, Card, CardList, Icon, PressableOpacity, ProgressBar } from '@/components/ui';
 import { ChevronRight, Circle, CircleCheck, ExternalLink } from '@/components/ui/icons';
 import type { ReadinessItemView, ReadinessView } from '@/data/readiness';
+import type { EntryCardView } from '@/data/visaHints';
 import { percentFloor } from '@/lib/money';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
@@ -14,6 +15,10 @@ export type ReadinessPanelProps = {
   busyKeys: ReadonlySet<string>;
   onToggle: (itemKey: string) => void;
   onOpenSource: () => void;
+  /** Visa and passport hints for me; absent when hints are switched off. */
+  entry?: EntryCardView | null;
+  onEditPassport?: () => void;
+  onOpenEntrySource?: () => void;
 };
 
 const MAX_FACES = 3;
@@ -48,7 +53,7 @@ function rowLabel(item: ReadinessItemView, travellerCount: number): string {
  * tick it for yourself. The card at the top shows how ready everyone is; each item shows who has ticked
  * it. A tick holds no file, so nobody sees anyone else's documents (user decision 2026-12-06).
  */
-export function ReadinessPanel({ view, busyKeys, onToggle, onOpenSource }: ReadinessPanelProps) {
+export function ReadinessPanel({ view, busyKeys, onToggle, onOpenSource, entry, onEditPassport, onOpenEntrySource }: ReadinessPanelProps) {
   const me = view.progress.find((p) => p.isMe);
   const total = me?.total ?? 0;
   const done = me?.done ?? 0;
@@ -102,6 +107,46 @@ export function ReadinessPanel({ view, busyKeys, onToggle, onOpenSource }: Readi
           )}
         </View>
       </Card>
+
+      {entry ? (
+        <Card surface="dark" style={{ padding: spacing.screenMargin }} testID="entry-hint">
+          <View style={{ gap: provisional.layout.group }}>
+            <AppText variant="overline" tone="secondary">
+              Entry for your passport
+            </AppText>
+            {entry.askPassport ? (
+              <AppText variant="label" testID="entry-ask-passport">
+                Add your passport country to see what you usually need to enter. It stays private to you.
+              </AppText>
+            ) : null}
+            {entry.lines.map((line, i) => (
+              <AppText key={i} variant={i === 0 ? 'labelEmphasis' : 'label'} testID={i === 0 ? 'entry-verdict' : undefined}>
+                {line}
+              </AppText>
+            ))}
+            {entry.cautions.map((c, i) => (
+              <AppText key={i} variant="label" tone="negative" testID="entry-caution">
+                {c}
+              </AppText>
+            ))}
+            <AppText variant="caption" tone="secondary">
+              {entry.footnote}
+            </AppText>
+            <View className="flex-row flex-wrap" style={{ columnGap: provisional.layout.section }}>
+              {entry.sourceUrl && onOpenEntrySource ? (
+                <AppText variant="labelEmphasis" tone="ivory" accessibilityRole="link" onPress={onOpenEntrySource} className="min-h-touch" style={{ paddingVertical: spacing.grid }} testID="entry-source">
+                  Official site
+                </AppText>
+              ) : null}
+              {onEditPassport ? (
+                <AppText variant="labelEmphasis" tone="ivory" accessibilityRole="button" onPress={onEditPassport} className="min-h-touch" style={{ paddingVertical: spacing.grid }} testID="entry-edit-passport">
+                  {entry.askPassport ? 'Add passport details' : 'Change passport details'}
+                </AppText>
+              ) : null}
+            </View>
+          </View>
+        </Card>
+      ) : null}
 
       {view.sections.map((section) => {
         const sectionDone = section.items.filter((i) => i.done).length;

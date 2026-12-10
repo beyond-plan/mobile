@@ -99,7 +99,11 @@ begin
     ('trip-documents', trip_a || '/b.pdf', b, b::text),
     ('trip-documents', trip_a || '/bp.pdf', b, b::text),
     ('trip-documents', trip_c || '/c.pdf', c, c::text),
+    ('personal-documents', a || '/p.pdf', a, a::text),
     ('profile-photos', a || '/a.jpg', a, a::text);
+  -- A keeps a general document (private to A, never on any trip).
+  insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes)
+  values (a, 'identity', 'A passport', a || '/p.pdf', 'application/pdf', 100);
   update public.profiles set avatar_path = a || '/a.jpg' where id = a;
   -- A has an emergency contact and medical details, and shares ONLY the contact with their trips.
   update public.profiles set emergency_contact_name = 'Ravi', emergency_contact_phone = '+91 98765 43210', blood_group = 'O+', medical_notes = 'Peanut allergy', share_emergency_contact = true, share_medical_info = false where id = a;
@@ -280,6 +284,23 @@ begin
     ('anon', 'lists answers',                'select count(*) from public.list_trip_rsvps(@trip_a)', 'blocked'),
     ('B', 'reads the answers table',         'select count(*) from public.trip_rsvps', 'blocked'),
     ('B', 'writes the answers table',        'insert into public.trip_rsvps (trip_id, user_id, answer) values (@trip_a, @a, ''out'')', 'blocked'),
+    -- General documents (A keeps one; B is on A's trip, C is not)
+    ('A', 'lists own general documents',     'select count(*) from public.personal_documents', 'n=1'),
+    ('B', 'lists A''s general documents',    'select count(*) from public.personal_documents where user_id = @a', 'n=0'),
+    ('C', 'lists A''s general documents',    'select count(*) from public.personal_documents where user_id = @a', 'n=0'),
+    ('anon', 'lists general documents',      'select count(*) from public.personal_documents', 'blocked'),
+    ('A', 'opens own general file',          'select count(*) from storage.objects where bucket_id = ''personal-documents'' and name = ''#a/p.pdf''', 'n=1'),
+    ('B', 'opens A''s general file',         'select count(*) from storage.objects where bucket_id = ''personal-documents'' and name = ''#a/p.pdf''', 'n=0'),
+    ('anon', 'opens a general file',         'select count(*) from storage.objects where bucket_id = ''personal-documents''', 'blocked'),
+    ('B', 'deletes A''s general document',   'delete from public.personal_documents where user_id = @a', 'blocked'),
+    ('B', 'deletes A''s general file',       'delete from storage.objects where name = ''#a/p.pdf''', 'blocked'),
+    ('B', 'records a document as A',         'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) values (@a, ''other'', ''x'', ''#a/x.pdf'', ''application/pdf'', 1)', 'blocked'),
+    ('B', 'uploads into A''s general folder', 'insert into storage.objects (bucket_id, name, owner, owner_id) values (''personal-documents'', ''#a/evil.pdf'', @b, ''#b'')', 'blocked'),
+    ('B', 'adds own general document',       'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) values (@b, ''health'', ''Rx'', ''#b/rx.pdf'', ''application/pdf'', 1)', 'allowed'),
+    ('B', 'records a file in A''s folder',   'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) values (@b, ''other'', ''x'', ''#a/y.pdf'', ''application/pdf'', 1)', 'refused'),
+    ('B', 'uses an unknown category',        'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) values (@b, ''secret'', ''x'', ''#b/z.pdf'', ''application/pdf'', 1)', 'refused'),
+    ('B', 'adds more than 30',               'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) select @b, ''other'', ''x'', ''#b/'' || g || ''.pdf'', ''application/pdf'', 1 from generate_series(1, 31) g', 'refused'),
+    ('A', 'edits a general document',        'update public.personal_documents set title = ''new'' where user_id = @a', 'blocked'),
     ('anon', 'reads UPI IDs',                'select count(*) from public.get_trip_upi_ids(@trip_a)', 'blocked'),
     ('C', 'reads A''s trip UPI IDs',         'select count(*) from public.get_trip_upi_ids(@trip_a)', 'n=0'),
     ('B', 'saves a UPI ID',                  'update public.profiles set upi_id = ''asha@okbank'' where id = @b', 'allowed'),

@@ -1,23 +1,52 @@
+import * as DocumentPicker from 'expo-document-picker';
 import { Redirect, router } from 'expo-router';
-import { useCallback } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import { useCallback, useState } from 'react';
+import { Platform } from 'react-native';
 
+import { describeFile, titleFromFileName, validateDocumentTitle, validatePickedFile, ALLOWED_DOCUMENT_TYPES } from '@/data/documents';
 import { fetchMyDocuments } from '@/data/myDocuments';
+import {
+  addPersonalDocumentToTrip,
+  deletePersonalDocument,
+  fetchPersonalDocuments,
+  getPersonalDocumentLink,
+  uploadPersonalDocument,
+  type PersonalCategory,
+} from '@/data/personalDocuments';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { MyDocumentsScreen } from '@/features/profile/MyDocumentsScreen';
+import { formatShortDate } from '@/lib/dateFormat';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { localIsoDate } from '@/lib/tripStatus';
 import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
+
+type Pending = { asset: DocumentPicker.DocumentPickerAsset & { mimeType: string; size: number }; title: string; titleError: string | null; category: PersonalCategory };
 
 /** Outside the tabs so it opens from Profile; reloads each time it's shown so ticks made on a trip are up to date. */
 export default function MyDocumentsRoute() {
   const { session, initializing } = useAuth();
   const userId = session?.user.id ?? null;
   const locale = Intl.DateTimeFormat().resolvedOptions().locale;
-  const load = useCallback(() => fetchMyDocuments(getSupabaseClient(), userId!, locale), [userId, locale]);
-  const { state, retry } = useFocusLoad(userId ? load : null, "Couldn't load your documents. Please try again.", useCacheKey(`my-documents`));
+  const load = useCallback(
+    async () => {
+      const [trips, general] = await Promise.all([fetchMyDocuments(getSupabaseClient(), userId!, locale), fetchPersonalDocuments(getSupabaseClient())]);
+      return { trips, general };
+    },
+    [userId, locale],
+  );
+  const { state, retry, update } = useFocusLoad(userId ? load : null, "Couldn't load your documents. Please try again.", useCacheKey(`my-documents-v2`));
+
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   if (initializing) return null;
   if (!session) return <Redirect href="/sign-in" />;
@@ -25,10 +54,152 @@ export default function MyDocumentsRoute() {
   if (state.status === 'error') {
     return <ErrorScreen title="My documents" message={state.message} actionLabel="Try again" onAction={retry} testID="my-documents-load-error" />;
   }
+  const { trips, general } = state.data;
+  // Older saved copies of this screen's data held only the trips.
+  const documents = general ?? [];
+
+  const setBusy = (id: string, busy: boolean) =>
+    setBusyIds((prev) => {
+      const next = new Set(prev);
+      if (busy) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  const reset = () => {
+    setErrorMessage(null);
+    setNotice(null);
+  };
+
+  async function onPick() {
+    if (picking) return;
+    reset();
+    setPicking(true);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: [...ALLOWED_DOCUMENT_TYPES], copyToCacheDirectory: true, multiple: false });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      const error = validatePickedFile({ name: asset.name, mimeType: asset.mimeType ?? null, sizeBytes: asset.size ?? null });
+      if (error) {
+        setErrorMessage(error);
+        return;
+      }
+      setPending({ asset: asset as Pending['asset'], title: titleFromFileName(asset.name), titleError: null, category: 'identity' });
+    } catch (e) {
+      console.warn('Failed to pick a document:', e);
+      setErrorMessage("Couldn't open your files. Please try again.");
+    } finally {
+      setPicking(false);
+    }
+  }
+
+  async function onUpload() {
+    if (!pending || uploading || !userId) return;
+    const titleError = validateDocumentTitle(pending.title);
+    if (titleError) {
+      setPending({ ...pending, titleError });
+      return;
+    }
+    setUploading(true);
+    reset();
+    try {
+      const { asset } = pending;
+      let body: Blob | ArrayBuffer;
+      if (asset.file) body = asset.file;
+      else body = await (await fetch(asset.uri)).arrayBuffer();
+      const doc = await uploadPersonalDocument(getSupabaseClient(), userId, pending.title, pending.category, { name: asset.name, mimeType: asset.mimeType, sizeBytes: asset.size }, body);
+      update((data) => ({ ...data, general: [doc, ...(data.general ?? [])] }));
+      setPending(null);
+    } catch (e) {
+      console.warn('Failed to upload a general document:', e);
+      setErrorMessage("Couldn't upload that file. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function onOpen(id: string) {
+    const doc = documents.find((d) => d.id === id);
+    if (!doc || busyIds.has(id)) return;
+    reset();
+    // Browsers block tabs opened after a network wait, so on web open it now and point it at the file once the link is ready.
+    const webTab = Platform.OS === 'web' ? window.open('', '_blank') : null;
+    setBusy(id, true);
+    try {
+      const url = await getPersonalDocumentLink(getSupabaseClient(), doc.storagePath);
+      if (webTab) webTab.location.href = url;
+      else await WebBrowser.openBrowserAsync(url);
+    } catch (e) {
+      console.warn('Failed to open a general document:', e);
+      webTab?.close();
+      setErrorMessage("Couldn't open that document. Please try again.");
+    } finally {
+      setBusy(id, false);
+    }
+  }
+
+  async function onDelete(id: string) {
+    const doc = documents.find((d) => d.id === id);
+    if (!doc || busyIds.has(id)) return;
+    reset();
+    setBusy(id, true);
+    try {
+      await deletePersonalDocument(getSupabaseClient(), doc);
+      update((data) => ({ ...data, general: (data.general ?? []).filter((d) => d.id !== id) }));
+    } catch (e) {
+      console.warn('Failed to delete a general document:', e);
+      setErrorMessage("Couldn't delete that document. Please try again.");
+    } finally {
+      setBusy(id, false);
+    }
+  }
+
+  async function onAddToTrip(id: string, tripId: string) {
+    const doc = documents.find((d) => d.id === id);
+    const trip = trips.find((t) => t.tripId === tripId);
+    if (!doc || !trip || busyIds.has(id)) return;
+    reset();
+    setBusy(id, true);
+    try {
+      await addPersonalDocumentToTrip(getSupabaseClient(), doc, tripId);
+      setNotice(`Added to ${trip.destination}. It's private to you until you share it there.`);
+      update((data) => ({ ...data, trips: data.trips.map((t) => (t.tripId === tripId ? { ...t, files: t.files + 1 } : t)) }));
+    } catch (e) {
+      console.warn('Failed to add a general document to a trip:', e);
+      setErrorMessage(`Couldn't add that to ${trip.destination}. Check your connection and try again.`);
+    } finally {
+      setBusy(id, false);
+    }
+  }
+
   return (
     <MyDocumentsScreen
-      trips={state.data}
+      trips={trips}
       onOpenTrip={(tripId) => router.push({ pathname: '/trips/[tripId]/documents', params: { tripId } })}
+      general={{
+        documents: documents.map((d) => ({
+          id: d.id,
+          title: d.title,
+          category: d.category,
+          details: `${describeFile(d.mimeType, d.sizeBytes)} · ${formatShortDate(localIsoDate(new Date(d.createdAt)), locale)}`,
+        })),
+        pending: pending
+          ? { fileName: pending.asset.name, details: describeFile(pending.asset.mimeType, pending.asset.size), title: pending.title, titleError: pending.titleError, category: pending.category }
+          : null,
+        picking,
+        uploading,
+        busyIds,
+        notice,
+        errorMessage,
+        trips,
+        onPick,
+        onPendingTitleChange: (title) => setPending((prev) => (prev ? { ...prev, title, titleError: null } : prev)),
+        onPendingCategoryChange: (category) => setPending((prev) => (prev ? { ...prev, category } : prev)),
+        onUpload,
+        onCancelUpload: () => setPending(null),
+        onOpen,
+        onDelete,
+        onAddToTrip,
+      }}
       onBack={back}
     />
   );

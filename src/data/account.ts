@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { DOCUMENTS_BUCKET } from '@/data/documents';
+import { removeAllPersonalFiles } from '@/data/personalDocuments';
 import { removeAllPhotos } from '@/data/profile';
 import { clearOfflineCache } from '@/lib/offlineCache';
 import type { Database } from '@/types/database';
@@ -16,7 +17,7 @@ export function isDeleteConfirmed(text: string): boolean {
  * Deletes the signed-in user's account (supabase/migrations/20261203000500_account_deletion.sql):
  *   1. Removes the stored files of trips that will be deleted, i.e. trips they own that nobody else
  *      has joined, their private documents on other trips (nobody else can see those, so they must not
- *      be left behind), and their profile photo. Supabase doesn't allow deleting stored files from SQL, so
+ *      be left behind), their general documents, and their profile photo. Supabase doesn't allow deleting stored files from SQL, so
  *      this happens here first.
  *   2. Calls delete_my_account(), which hands over or deletes each owned trip, then the account.
  *   3. Clears the session on this device only (the account no longer exists on the server).
@@ -48,6 +49,7 @@ export async function deleteMyAccount(supabase: SupabaseClient<Database>, userId
     if (records.error) throw records.error;
   }
 
+  await removeAllPersonalFiles(supabase);
   await removeAllPhotos(supabase, userId);
 
   const { error } = await supabase.rpc('delete_my_account');

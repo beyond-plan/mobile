@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { AnnouncedText, AppText, Avatar, Button, CardList, IconButton, Screen, ScreenHeader, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
-import type { Traveller } from '@/data/travellers';
+import { RSVP_LABEL, summariseRsvps, summaryLine, type RsvpAnswer, type Traveller } from '@/data/travellers';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -15,6 +15,10 @@ export type TravellersScreenProps = {
   working: boolean;
   errorMessage: string | null;
   onInvite: () => void;
+  /** Sets my own answer for the trip. */
+  onAnswer?: (answer: RsvpAnswer) => void;
+  /** Owner only: opens the share sheet with a reminder for whoever hasn't answered. */
+  onRemind?: () => void;
   /** Opens the phone's dialler for an emergency contact someone shared. */
   onCall?: (phone: string) => void;
   onRemove: (traveller: Traveller) => void;
@@ -28,7 +32,7 @@ export type TravellersScreenProps = {
  * can leave only after choosing a new owner; anyone else can simply leave (user decisions
  * 2026-12-04). Removing and leaving each ask for a second tap inline, as deleting an activity does.
  */
-export function TravellersScreen({ destination, travellers, working, errorMessage, onInvite, onCall, onRemove, onLeave, onBack }: TravellersScreenProps) {
+export function TravellersScreen({ destination, travellers, working, errorMessage, onInvite, onAnswer, onRemind, onCall, onRemove, onLeave, onBack }: TravellersScreenProps) {
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [newOwnerId, setNewOwnerId] = useState<string | null>(null);
@@ -37,6 +41,8 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
   const others = travellers.filter((t) => !t.isMe);
   const newOwner = others.find((t) => t.id === newOwnerId);
   const count = travellers.length;
+  const me = travellers.find((t) => t.isMe);
+  const summary = summariseRsvps(travellers);
 
   const closeLeave = () => {
     setLeaving(false);
@@ -55,6 +61,32 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
         </AnnouncedText>
       ) : null}
 
+      {onAnswer ? (
+        <View style={{ gap: spacing.grid }} testID="rsvp-panel">
+          <AppText variant="labelEmphasis">{me?.rsvp ? 'Your answer' : 'Are you coming?'}</AppText>
+          <View className="flex-row" style={{ gap: spacing.grid }}>
+            {(['in', 'maybe', 'out'] as const).map((a) => (
+              <View key={a} className="flex-1">
+                <Button
+                  label={a === 'in' ? "I'm in" : RSVP_LABEL[a]}
+                  accessibilityLabel={me?.rsvp === a ? `${RSVP_LABEL[a]}, your answer` : `Answer ${RSVP_LABEL[a]}`}
+                  variant={me?.rsvp === a ? 'ivory' : 'dark'}
+                  onPress={() => onAnswer(a)}
+                  disabled={working}
+                  testID={`rsvp-${a}`}
+                />
+              </View>
+            ))}
+          </View>
+          <AppText variant="caption" tone="secondary" testID="rsvp-summary">
+            {summaryLine(summary)}
+          </AppText>
+          {iAmOwner && onRemind && summary.waiting > 0 ? (
+            <Button label="Remind people" variant="dark" onPress={onRemind} disabled={working} testID="rsvp-remind" />
+          ) : null}
+        </View>
+      ) : null}
+
       <CardList>
         {travellers.map((t) => (
           <View key={t.id} style={{ gap: spacing.grid, paddingVertical: provisional.layout.group }} testID={`traveller-${t.id}`}>
@@ -67,6 +99,7 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
                 </AppText>
                 <AppText variant="caption" tone="secondary">
                   {t.isOwner ? 'Owner' : `Joined ${t.joinedLabel}`}
+                  {onAnswer ? ` · ${t.rsvp ? RSVP_LABEL[t.rsvp] : "Hasn't answered"}` : ''}
                 </AppText>
               </View>
               {iAmOwner && !t.isMe && removingId !== t.id ? (

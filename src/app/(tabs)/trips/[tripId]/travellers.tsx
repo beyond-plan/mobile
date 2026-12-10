@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Share } from 'react-native';
 
 import { telLink } from '@/data/emergencyContact';
-import { fetchTravellers, leaveTrip, removeTraveller, type Traveller } from '@/data/travellers';
+import { fetchTravellers, leaveTrip, reminderMessage, removeTraveller, setRsvp, type RsvpAnswer, type Traveller } from '@/data/travellers';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { TravellersScreen } from '@/features/travellers/TravellersScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
@@ -59,6 +59,11 @@ export default function TravellersRoute() {
       onCall={(phone) => {
         setErrorMessage(null);
         Linking.openURL(telLink(phone)).catch(() => setErrorMessage("Couldn't open the phone. You can dial the number yourself."));
+      }}
+      onAnswer={(answer: RsvpAnswer) => run(() => setRsvp(getSupabaseClient(), tripId, answer), "Couldn't save your answer. Please try again.", refresh)}
+      onRemind={() => {
+        const waiting = state.data.travellers.filter((t) => !t.rsvp).map((t) => t.name);
+        Share.share({ message: reminderMessage(state.data.destination, waiting) }).catch((e) => console.warn('Share failed:', e));
       }}
       onInvite={() => router.push({ pathname: '/trips/[tripId]/invite', params: { tripId } })}
       onRemove={(t: Traveller) =>

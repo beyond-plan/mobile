@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { fetchTravellers, leaveTrip, removeTraveller, type Traveller } from '@/data/travellers';
+import { fetchTravellers, leaveTrip, reminderMessage, removeTraveller, setRsvp, summariseRsvps, summaryLine, type Traveller } from '@/data/travellers';
 import { TravellersScreen, type TravellersScreenProps } from '@/features/travellers/TravellersScreen';
 import { fakeSupabase } from '@/test-support/fakeSupabase';
 
@@ -28,6 +28,35 @@ describe('travellers data', () => {
   it("fails for someone who isn't on the trip", async () => {
     const { client } = fakeSupabase({ 'trips.select': [{ data: { destination: 'Dubai' } }], 'rpc.list_trip_travellers': [{ data: [] }] });
     await expect(fetchTravellers(client, 't1', 'c', 'en-IN')).rejects.toThrow("aren't on this trip");
+  });
+
+  it('attaches answers, treating the owner as in and an unanswered person as waiting', async () => {
+    const { client } = fakeSupabase({
+      'trips.select': [{ data: { destination: 'Dubai' } }],
+      'rpc.list_trip_travellers': [{ data: [row('a', 'Asha', true), row('b', 'Ben'), row('c', 'Chen')] }],
+      'rpc.list_trip_rsvps': [{ data: [{ user_id: 'b', answer: 'maybe' }, { user_id: 'c', answer: 'bogus' }] }],
+    });
+    const { travellers } = await fetchTravellers(client, 't1', 'b', 'en-IN');
+    expect(travellers.map((t) => t.rsvp)).toEqual(['in', 'maybe', undefined]);
+    expect(summaryLine(summariseRsvps(travellers))).toBe("1 in, 1 maybe, 1 haven't answered");
+  });
+
+  it('still lists travellers when the answers fail to load', async () => {
+    const { client } = fakeSupabase({
+      'trips.select': [{ data: { destination: 'Dubai' } }],
+      'rpc.list_trip_travellers': [{ data: [row('a', 'Asha', true), row('b', 'Ben')] }],
+      'rpc.list_trip_rsvps': [{ error: { message: 'down' } }],
+    });
+    const { travellers } = await fetchTravellers(client, 't1', 'b', 'en-IN');
+    expect(travellers.map((t) => t.rsvp)).toEqual(['in', undefined]);
+  });
+
+  it('saves my answer and writes the reminder', async () => {
+    const { client, calls } = fakeSupabase({});
+    await setRsvp(client, 't1', 'out');
+    expect(calls[0].values).toEqual({ p_trip_id: 't1', p_answer: 'out' });
+    expect(reminderMessage('Dubai', ['Ben', 'Chen'])).toContain('Dubai');
+    expect(reminderMessage('Dubai', ['Ben', 'Chen'])).toContain('Still waiting on: Ben, Chen.');
   });
 
   it('removes and leaves through the database functions', async () => {
@@ -58,6 +87,26 @@ describe('TravellersScreen', () => {
   });
   const asOwner = [person('a', 'Asha', { isOwner: true, isMe: true }), person('b', 'Ben'), person('c', 'Chen')];
   const asMember = [person('a', 'Asha', { isOwner: true }), person('b', 'Ben', { isMe: true })];
+
+  it('shows answers, lets me answer, and offers the owner a reminder only while people are waiting', async () => {
+    const onAnswer = jest.fn();
+    const onRemind = jest.fn();
+    const people = [person('a', 'Asha', { isOwner: true, isMe: true, rsvp: 'in' }), person('b', 'Ben')];
+    await renderScreen(<TravellersScreen {...props(people, { onAnswer, onRemind })} />);
+    expect(screen.getByTestId('rsvp-summary')).toHaveTextContent(/1 in, 1 haven't answered/);
+    expect(screen.getByTestId('traveller-b')).toHaveTextContent(/Hasn't answered/);
+    await press('rsvp-maybe');
+    expect(onAnswer).toHaveBeenCalledWith('maybe');
+    await press('rsvp-remind');
+    expect(onRemind).toHaveBeenCalled();
+    await renderScreen(<TravellersScreen {...props([people[0], { ...people[1], rsvp: 'out' }], { onAnswer, onRemind })} />);
+    expect(screen.queryByTestId('rsvp-remind')).toBeNull();
+  });
+
+  it('hides the reminder from people who are not the owner', async () => {
+    await renderScreen(<TravellersScreen {...props([person('a', 'Asha', { isOwner: true }), person('b', 'Ben', { isMe: true })], { onAnswer: jest.fn(), onRemind: jest.fn() })} />);
+    expect(screen.queryByTestId('rsvp-remind')).toBeNull();
+  });
 
   it('lets the owner remove someone only after confirming', async () => {
     const onRemove = jest.fn();

@@ -206,6 +206,16 @@ describe('BudgetPlanScreen', () => {
     expect(screen.queryByTestId('budget-plan-suggest')).toBeNull();
     expect(screen.getByTestId('budget-plan-of').props.children).toMatch(/more than the/);
   });
+  it('asks what to do when the plan is over the total, with three ways forward', async () => {
+    const p = { ...base({ plannedMinor: 8_000_000, confirmingOver: true }), onRaiseTotal: jest.fn(), onKeepTotal: jest.fn(), onEditAmounts: jest.fn() };
+    await renderScreen(<BudgetPlanScreen {...p} />);
+    expect(screen.queryByTestId('budget-plan-save')).toBeNull();
+    expect(screen.getByTestId('budget-plan-over-message')).toHaveTextContent(/more than your/);
+    await fireEvent.press(screen.getByTestId('budget-plan-over-raise'));
+    await fireEvent.press(screen.getByTestId('budget-plan-over-keep'));
+    await fireEvent.press(screen.getByTestId('budget-plan-over-edit'));
+    expect([p.onRaiseTotal, p.onKeepTotal, p.onEditAmounts].map((m) => m.mock.calls.length)).toEqual([1, 1, 1]);
+  });
   it('asks for a total budget first when there is none', async () => {
     await renderScreen(<BudgetPlanScreen {...base({ totalMinor: 0, plannedMinor: 0, values: {} })} />);
     expect(screen.getByText(/No total budget set yet/)).toBeTruthy();

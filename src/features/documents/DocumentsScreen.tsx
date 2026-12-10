@@ -174,7 +174,7 @@ export function DocumentsScreen({
                   </View>
                 </PressableOpacity>
                 {doc.canShare || doc.canDelete || offline ? (
-                  <View className="flex-row" style={{ gap: provisional.layout.section, paddingLeft: 44 + provisional.layout.group }}>
+                  <View className="flex-row flex-wrap" style={{ columnGap: provisional.layout.section, paddingLeft: 44 + provisional.layout.group }}>
                     {doc.canShare ? (
                       <AppText
                         variant="labelEmphasis"

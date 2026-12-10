@@ -63,6 +63,8 @@ export const provisional = {
   /** Round action buttons with a label underneath. */
   actionCircle: 60,
   tabIndicator: { width: 60, height: 32 },
+  /** Short ivory marker on the tab bar's top rule, above the active tab. */
+  tabMarker: { position: 'absolute', top: 0, width: 28, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
   /** Card inner padding (8 dp grid). */
   cardPadding: 16,
   /** Vertical gap between stacked sections/cards (8 dp grid). */

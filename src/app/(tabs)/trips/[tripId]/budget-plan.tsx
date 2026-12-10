@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { BUDGET_CATEGORIES, planFromInput, planTotal, saveBudgetPlan, suggestPlan, validatePlanInput, type BudgetCategory, type BudgetPlan } from '@/data/budgetPlan';
-import { fetchTripBudgetData, type TripBudgetSource } from '@/data/expenses';
+import { fetchTripBudgetData, updateTripBudget, type TripBudgetSource } from '@/data/expenses';
 import { BudgetPlanScreen } from '@/features/budget/BudgetPlanScreen';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { formatAmountInput } from '@/lib/money';
@@ -40,14 +40,24 @@ function BudgetPlanEditor({ source, onBack }: { source: TripBudgetSource; onBack
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  async function onSave() {
+  const [confirmingOver, setConfirmingOver] = useState(false);
+  const plannedMinor = planTotal(planFromInput(values, trip.currency));
+
+  /** `over` is the answer to the "more than the total" question; undefined on the first tap. */
+  async function onSave(over?: 'raise' | 'keep') {
     if (saving) return;
     const invalid = validatePlanInput(values, trip.currency);
     setErrors(invalid);
     if (invalid) return;
+    // A soft check only: the owner can always carry on (user decision 2026-12-10).
+    if (!over && trip.budgetAllocatedMinor > 0 && plannedMinor > trip.budgetAllocatedMinor) {
+      setConfirmingOver(true);
+      return;
+    }
     setSaving(true);
     setErrorMessage(null);
     try {
+      if (over === 'raise') await updateTripBudget(getSupabaseClient(), trip.id, plannedMinor);
       await saveBudgetPlan(getSupabaseClient(), trip.id, planFromInput(values, trip.currency));
       onBack();
     } catch (e) {
@@ -63,18 +73,25 @@ function BudgetPlanEditor({ source, onBack }: { source: TripBudgetSource; onBack
       destination={trip.destination}
       currency={trip.currency}
       totalMinor={trip.budgetAllocatedMinor}
-      plannedMinor={planTotal(planFromInput(values, trip.currency))}
+      plannedMinor={plannedMinor}
       values={values}
       errors={errors}
       canEdit={trip.ownerId === userId}
       saving={saving}
       errorMessage={errorMessage}
-      onChange={(category, text) => setValues((prev) => ({ ...prev, [category]: text }))}
+      onChange={(category, text) => {
+        setConfirmingOver(false);
+        setValues((prev) => ({ ...prev, [category]: text }));
+      }}
       onSuggest={() => {
         setValues(toValues(suggestPlan(trip.budgetAllocatedMinor), trip.currency));
         setErrors(null);
       }}
-      onSave={onSave}
+      onSave={() => onSave()}
+      confirmingOver={confirmingOver}
+      onRaiseTotal={() => onSave('raise')}
+      onKeepTotal={() => onSave('keep')}
+      onEditAmounts={() => setConfirmingOver(false)}
       onBack={onBack}
     />
   );

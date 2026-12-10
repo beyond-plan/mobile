@@ -24,6 +24,14 @@ export type BudgetPlanScreenProps = {
   onChange: (category: BudgetCategory, text: string) => void;
   onSuggest: () => void;
   onSave: () => void;
+  /** True after Save was tapped while the plan adds up to more than the total: asks what to do about it. */
+  confirmingOver?: boolean;
+  /** Saves the plan and raises the trip's total budget to what's planned. */
+  onRaiseTotal?: () => void;
+  /** Saves the plan and leaves the total as it is. */
+  onKeepTotal?: () => void;
+  /** Closes the question so the amounts can be changed. */
+  onEditAmounts?: () => void;
   onBack: () => void;
 };
 
@@ -45,6 +53,10 @@ export function BudgetPlanScreen({
   onChange,
   onSuggest,
   onSave,
+  confirmingOver = false,
+  onRaiseTotal,
+  onKeepTotal,
+  onEditAmounts,
   onBack,
 }: BudgetPlanScreenProps) {
   const fmt = (minor: number) => formatMoney(minor, currency, locale);
@@ -54,7 +66,22 @@ export function BudgetPlanScreen({
     <Screen
       testID="budget-plan-screen"
       header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={saving ? undefined : onBack} testID="budget-plan-back" />} />}
-      footer={canEdit ? <Button label="Save plan" onPress={onSave} loading={saving} radius="full" testID="budget-plan-save" /> : undefined}>
+      footer={
+        canEdit ? (
+          confirmingOver ? (
+            <View style={{ gap: spacing.grid }} testID="budget-plan-over-panel">
+              <AnnouncedText variant="labelEmphasis" tone="white" testID="budget-plan-over-message">
+                {`Your categories add up to ${fmt(plannedMinor)}, which is ${fmt(plannedMinor - totalMinor)} more than your ${fmt(totalMinor)} budget. Raise the total budget to ${fmt(plannedMinor)}?`}
+              </AnnouncedText>
+              <Button label={`Raise total to ${fmt(plannedMinor)}`} onPress={onRaiseTotal} loading={saving} radius="full" testID="budget-plan-over-raise" />
+              <Button label="Save, keep the total" variant="dark" onPress={onKeepTotal} disabled={saving} radius="full" testID="budget-plan-over-keep" />
+              <Button label="Change the amounts" variant="dark" onPress={onEditAmounts} disabled={saving} radius="full" testID="budget-plan-over-edit" />
+            </View>
+          ) : (
+            <Button label="Save plan" onPress={onSave} loading={saving} radius="full" testID="budget-plan-save" />
+          )
+        ) : undefined
+      }>
       <TitleBlock
         title="Budget plan"
         overline={destination}

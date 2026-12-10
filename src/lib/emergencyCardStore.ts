@@ -2,7 +2,10 @@
 import type { EmergencyInfo } from '@/data/emergencyContact';
 import { cacheKey, loadCache, saveCache } from '@/lib/offlineCache';
 
-export type CardDetails = { name: string; info: EmergencyInfo };
+import type { HealthDocumentSummary } from '@/data/personalDocuments';
+
+/** `health` is absent in copies saved before health documents existed. */
+export type CardDetails = { name: string; info: EmergencyInfo; health?: HealthDocumentSummary[] };
 
 const key = (userId: string) => cacheKey(userId, 'emergency-card');
 

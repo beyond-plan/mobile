@@ -32,6 +32,11 @@ export type GeneralDocsProps = {
   onOpen: (documentId: string) => void;
   onDelete: (documentId: string) => void;
   onAddToTrip: (documentId: string, tripId: string) => void;
+  /** Whether the health documents notice has been accepted; until then a Health upload asks first. */
+  healthNoticeAccepted?: boolean;
+  onAcceptHealthNotice?: () => void;
+  /** Saving files on the phone for no-signal use; left out where that isn't possible (the web). */
+  offline?: { savedIds: ReadonlySet<string>; onToggle: (documentId: string) => void };
 };
 
 const actionStyle = { paddingVertical: spacing.grid };
@@ -45,6 +50,7 @@ export function GeneralDocumentsPanel(p: GeneralDocsProps) {
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [addingToId, setAddingToId] = useState<string | null>(null);
   const atLimit = p.documents.length >= MAX_PERSONAL_DOCUMENTS;
+  const needsNotice = p.pending?.category === 'health' && p.healthNoticeAccepted === false;
 
   return (
     <View style={{ gap: spacing.grid }} testID="general-documents">
@@ -84,7 +90,17 @@ export function GeneralDocumentsPanel(p: GeneralDocsProps) {
               onChange={p.onPendingCategoryChange}
               accessibilityLabel="Document type"
             />
-            <Button label="Upload" onPress={p.onUpload} loading={p.uploading} disabled={uploadsPaused} testID="general-upload" />
+            {needsNotice ? (
+              <View style={{ gap: spacing.grid }} testID="general-health-notice">
+                <AppText variant="labelEmphasis">Before you add a health document</AppText>
+                <AppText variant="label">
+                  It is stored privately for your account only. Nobody else can see it, including people on your trips. Tomo doesn&apos;t read it or check it, and it shows on your Emergency card so a doctor can see it. You can delete it any time.
+                </AppText>
+                <Button label="I understand, continue" onPress={p.onAcceptHealthNotice} loading={p.uploading} testID="general-health-accept" />
+              </View>
+            ) : (
+              <Button label="Upload" onPress={p.onUpload} loading={p.uploading} disabled={uploadsPaused} testID="general-upload" />
+            )}
             <Button label="Cancel" variant="dark" onPress={p.onCancelUpload} disabled={p.uploading} testID="general-upload-cancel" />
           </View>
         </Card>
@@ -124,6 +140,7 @@ export function GeneralDocumentsPanel(p: GeneralDocsProps) {
                     </AppText>
                     <AppText variant="caption" tone="secondary">
                       {categoryLabel(doc.category)} · {doc.details}
+                      {p.offline?.savedIds.has(doc.id) ? ' · Saved on phone' : ''}
                     </AppText>
                   </View>
                 </PressableOpacity>
@@ -139,6 +156,19 @@ export function GeneralDocumentsPanel(p: GeneralDocsProps) {
                     testID={`general-add-${doc.id}`}>
                     {adding ? 'Close' : 'Add to a trip'}
                   </AppText>
+                  {p.offline ? (
+                    <AppText
+                      variant="labelEmphasis"
+                      tone="secondary"
+                      accessibilityRole="button"
+                      accessibilityLabel={p.offline.savedIds.has(doc.id) ? `Remove ${doc.title} from this phone` : `Save ${doc.title} on this phone for offline use`}
+                      onPress={busy ? undefined : () => p.offline!.onToggle(doc.id)}
+                      className="min-h-touch"
+                      style={actionStyle}
+                      testID={`general-offline-${doc.id}`}>
+                      {p.offline.savedIds.has(doc.id) ? 'Remove from phone' : 'Save on phone'}
+                    </AppText>
+                  ) : null}
                   <AppText
                     variant="labelEmphasis"
                     tone={confirming ? 'negative' : 'secondary'}

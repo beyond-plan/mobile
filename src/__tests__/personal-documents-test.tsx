@@ -3,15 +3,20 @@ import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
+  acceptHealthNotice,
   addPersonalDocumentToTrip,
   deletePersonalDocument,
+  fetchHealthNoticeAccepted,
   fetchPersonalDocuments,
   fileNameOf,
   getPersonalDocumentLink,
+  healthDocuments,
   removeAllPersonalFiles,
+  summariseHealth,
   uploadPersonalDocument,
   type PersonalDocument,
 } from '@/data/personalDocuments';
+import { EmergencyCardScreen } from '@/features/emergency/EmergencyCardScreen';
 import { MyDocumentsScreen } from '@/features/profile/MyDocumentsScreen';
 import type { GeneralDocsProps } from '@/features/profile/GeneralDocumentsPanel';
 import { fakeSupabase } from '@/test-support/fakeSupabase';
@@ -99,6 +104,13 @@ describe('general documents data', () => {
   });
 });
 
+const baseGeneral = (o: Partial<GeneralDocsProps> = {}): GeneralDocsProps => ({
+    documents: [{ id: 'd1', title: 'Passport', category: 'identity', details: 'PDF · 1 KB · Jun 10' }],
+    pending: null, picking: false, uploading: false, busyIds: new Set(), notice: null, errorMessage: null, trips: [],
+    onPick: jest.fn(), onPendingTitleChange: jest.fn(), onPendingCategoryChange: jest.fn(), onUpload: jest.fn(), onCancelUpload: jest.fn(),
+    onOpen: jest.fn(), onDelete: jest.fn(), onAddToTrip: jest.fn(), ...o,
+  });
+
 describe('My documents screen: general documents', () => {
   const trips = [{ tripId: 't1', destination: 'Goa', dates: 'Jun 1 – Jun 5', done: 1, total: 5, files: 0 }];
   const general = (o: Partial<GeneralDocsProps> = {}): GeneralDocsProps => ({
@@ -152,5 +164,71 @@ describe('My documents screen: general documents', () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ id: `d${i}`, title: `Doc ${i}`, category: 'other' as const, details: 'PDF · 1 KB' }));
     await renderScreen(<MyDocumentsScreen trips={trips} onOpenTrip={jest.fn()} general={general({ documents: many })} onBack={jest.fn()} />);
     expect(screen.getByText(/the most you can keep/)).toBeTruthy();
+  });
+});
+
+describe('health documents', () => {
+  const docs: PersonalDocument[] = [DOC, { ...DOC, id: 'h1', title: 'Prescription', category: 'health', storagePath: 'u1/9-x-rx.pdf' }];
+
+  it('picks out the health ones for the emergency card', () => {
+    expect(healthDocuments(docs).map((d) => d.id)).toEqual(['h1']);
+    expect(summariseHealth(docs)).toEqual([{ id: 'h1', title: 'Prescription', mimeType: 'application/pdf', storagePath: 'u1/9-x-rx.pdf' }]);
+  });
+
+  it('reads and records the notice', async () => {
+    const yes = fakeSupabase({ 'profiles.select': [{ data: { health_notice_accepted_at: '2026-12-10T00:00:00Z' } }] });
+    await expect(fetchHealthNoticeAccepted(yes.client, 'u1')).resolves.toBe(true);
+    const no = fakeSupabase({ 'profiles.select': [{ data: { health_notice_accepted_at: null } }] });
+    await expect(fetchHealthNoticeAccepted(no.client, 'u1')).resolves.toBe(false);
+    const rec = fakeSupabase({});
+    await acceptHealthNotice(rec.client);
+    expect(rec.calls[0]).toMatchObject({ table: 'rpc', op: 'accept_health_notice' });
+  });
+
+  const healthPending = { fileName: 'rx.pdf', details: 'PDF · 1 KB', title: 'rx', titleError: null, category: 'health' as const };
+  it('asks for the notice before a first health upload', async () => {
+    const g = { ...baseGeneral(), pending: healthPending, healthNoticeAccepted: false, onAcceptHealthNotice: jest.fn() };
+    await renderScreen(<MyDocumentsScreen trips={[]} onOpenTrip={jest.fn()} general={g} onBack={jest.fn()} />);
+    expect(screen.queryByTestId('general-upload')).toBeNull();
+    await press('general-health-accept');
+    expect(g.onAcceptHealthNotice).toHaveBeenCalled();
+  });
+
+  it('lets a health upload through once the notice is accepted', async () => {
+    await renderScreen(<MyDocumentsScreen trips={[]} onOpenTrip={jest.fn()} general={{ ...baseGeneral(), pending: healthPending, healthNoticeAccepted: true }} onBack={jest.fn()} />);
+    expect(screen.getByTestId('general-upload')).toBeTruthy();
+    expect(screen.queryByTestId('general-health-notice')).toBeNull();
+  });
+
+  it('only asks about health uploads', async () => {
+    const pending = { fileName: 'p.pdf', details: 'PDF · 1 KB', title: 'p', titleError: null, category: 'identity' as const };
+    await renderScreen(<MyDocumentsScreen trips={[]} onOpenTrip={jest.fn()} general={{ ...baseGeneral(), pending, healthNoticeAccepted: false }} onBack={jest.fn()} />);
+    expect(screen.getByTestId('general-upload')).toBeTruthy();
+  });
+
+  it('offers saving on the phone, and shows what is saved', async () => {
+    const onToggle = jest.fn();
+    await renderScreen(<MyDocumentsScreen trips={[]} onOpenTrip={jest.fn()} general={{ ...baseGeneral(), offline: { savedIds: new Set(['d1']), onToggle } }} onBack={jest.fn()} />);
+    expect(screen.getByTestId('general-offline-d1')).toHaveTextContent(/Remove from phone/);
+    expect(screen.getByTestId('general-item-d1')).toHaveTextContent(/Saved on phone/);
+    await press('general-offline-d1');
+    expect(onToggle).toHaveBeenCalledWith('d1');
+  });
+
+  it('lists health documents on the emergency card behind the medical tap, with their saved state', async () => {
+    const onOpenHealth = jest.fn();
+    await renderScreen(
+      <EmergencyCardScreen
+        name="Asha" info={null} country={null} onCountryChange={jest.fn()} errorMessage={null} onCall={jest.fn()} onEdit={jest.fn()} onBack={jest.fn()}
+        health={[{ id: 'h1', title: 'Prescription', mimeType: 'application/pdf', storagePath: 'u1/x' }, { id: 'h2', title: 'Letter', mimeType: 'application/pdf', storagePath: 'u1/y' }]}
+        savedHealthIds={new Set(['h1'])} onOpenHealth={onOpenHealth}
+      />,
+    );
+    expect(screen.queryByTestId('emergency-card-health-h1')).toBeNull();
+    await press('emergency-card-medical-show');
+    expect(screen.getByTestId('emergency-card-health-h1')).toHaveTextContent(/Saved on phone/);
+    expect(screen.getByTestId('emergency-card-health-h2')).toHaveTextContent(/Needs signal/);
+    await press('emergency-card-health-h2');
+    expect(onOpenHealth).toHaveBeenCalledWith('h2');
   });
 });

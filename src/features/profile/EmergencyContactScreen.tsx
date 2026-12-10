@@ -26,6 +26,8 @@ export type EmergencyContactScreenProps = {
   onSave: () => void;
   /** Opens the emergency card. */
   onShowCard?: () => void;
+  /** Opens My documents to add a Health document, which then shows on the emergency card. */
+  onAddHealthDocument?: () => void;
   onBack: () => void;
 };
 
@@ -72,6 +74,7 @@ export function EmergencyContactScreen({
   errorMessage,
   onSave,
   onShowCard,
+  onAddHealthDocument,
   onBack,
 }: EmergencyContactScreenProps) {
   return (
@@ -87,6 +90,14 @@ export function EmergencyContactScreen({
       ) : null}
 
       {onShowCard ? <Button label="Show emergency card" variant="dark" onPress={onShowCard} disabled={saving} testID="emergency-show-card" /> : null}
+      {onAddHealthDocument ? (
+        <View style={{ gap: 4 }}>
+          <Button label="Add a health document" variant="dark" onPress={onAddHealthDocument} disabled={saving} testID="emergency-add-health" />
+          <AppText variant="caption" tone="secondary">
+            A prescription or doctor&apos;s letter. It stays private to you and shows on your emergency card.
+          </AppText>
+        </View>
+      ) : null}
 
       <TextField
         label="Emergency contact name"

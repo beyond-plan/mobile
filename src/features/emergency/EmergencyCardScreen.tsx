@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { AnnouncedText, AppText, Button, Card, IconButton, Screen, ScreenHeader, TextField, TitleBlock } from '@/components/ui';
 import { ArrowLeft } from '@/components/ui/icons';
 import type { EmergencyInfo } from '@/data/emergencyContact';
+import type { HealthDocumentSummary } from '@/data/personalDocuments';
 import { emergencyRows, searchCountries } from '@/data/emergencyCard';
 import { spacing } from '@/theme/tokens';
 
@@ -16,6 +17,12 @@ export type EmergencyCardScreenProps = {
   country: string | null;
   onCountryChange: (country: string) => void;
   errorMessage: string | null;
+  /** Their Health documents, newest first. Empty when none or not yet known. */
+  health?: readonly HealthDocumentSummary[];
+  /** Ids of the health documents kept on this phone (they open with no signal). */
+  savedHealthIds?: ReadonlySet<string>;
+  /** Opens a health document: the saved copy if there is one, otherwise it needs signal. */
+  onOpenHealth?: (documentId: string) => void;
   onCall: (phone: string) => void;
   /** Opens Emergency info to fill in or change details. */
   onEdit: () => void;
@@ -27,7 +34,7 @@ export type EmergencyCardScreenProps = {
  * blood group and medical notes behind a tap (user decisions 2026-12-07). The numbers are built into the app, so
  * they show with no connection and before anything loads. No approved design: existing components.
  */
-export function EmergencyCardScreen({ name, info, country, onCountryChange, errorMessage, onCall, onEdit, onBack }: EmergencyCardScreenProps) {
+export function EmergencyCardScreen({ name, info, country, onCountryChange, errorMessage, health = [], savedHealthIds, onOpenHealth, onCall, onEdit, onBack }: EmergencyCardScreenProps) {
   const [medicalOpen, setMedicalOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
@@ -104,26 +111,46 @@ export function EmergencyCardScreen({ name, info, country, onCountryChange, erro
         </View>
       </Card>
 
-      {hasMedical ? (
+      {hasMedical || health.length > 0 ? (
         <Card surface="dark" testID="emergency-card-medical">
           <View style={{ gap: spacing.grid }}>
             <AppText variant="heading">Medical information</AppText>
             {medicalOpen ? (
               <>
-                {info!.bloodGroup ? (
+                {info?.bloodGroup ? (
                   <AppText variant="body" testID="emergency-card-blood">
-                    Blood group: {info!.bloodGroup}
+                    Blood group: {info?.bloodGroup}
                   </AppText>
                 ) : null}
-                {info!.medicalNotes ? (
+                {info?.medicalNotes ? (
                   <AppText variant="body" testID="emergency-card-notes">
-                    {info!.medicalNotes}
+                    {info?.medicalNotes}
                   </AppText>
+                ) : null}
+                {health.length > 0 ? (
+                  <View style={{ gap: spacing.grid }} testID="emergency-card-health">
+                    <AppText variant="labelEmphasis">Health documents</AppText>
+                    {health.map((d) => {
+                      const saved = savedHealthIds?.has(d.id) ?? false;
+                      return (
+                        <Button
+                          key={d.id}
+                          label={`${d.title} · ${saved ? 'Saved on phone' : 'Needs signal'}`}
+                          accessibilityLabel={`Open ${d.title}, ${saved ? 'saved on this phone' : 'needs a connection'}`}
+                          onPress={() => onOpenHealth?.(d.id)}
+                          testID={`emergency-card-health-${d.id}`}
+                        />
+                      );
+                    })}
+                    <AppText variant="caption" tone="secondary">
+                      Tomo doesn&apos;t check these documents. They are the ones this person added.
+                    </AppText>
+                  </View>
                 ) : null}
                 <Button label="Hide" variant="dark" onPress={() => setMedicalOpen(false)} testID="emergency-card-medical-hide" />
               </>
             ) : (
-              <Button label="Show blood group and medical notes" variant="dark" onPress={() => setMedicalOpen(true)} testID="emergency-card-medical-show" />
+              <Button label={hasMedical ? 'Show blood group and medical notes' : 'Show health documents'} variant="dark" onPress={() => setMedicalOpen(true)} testID="emergency-card-medical-show" />
             )}
           </View>
         </Card>

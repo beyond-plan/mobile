@@ -121,3 +121,25 @@ export async function removeAllPersonalFiles(supabase: Client): Promise<void> {
   const removed = await supabase.storage.from(PERSONAL_BUCKET).remove(paths);
   if (removed.error) throw removed.error;
 }
+
+// ─── Health documents ────────────────────────────────────────────────────────────
+
+/** Health-type documents, newest first: these appear on the Emergency card. */
+export const healthDocuments = (docs: readonly PersonalDocument[]) => docs.filter((d) => d.category === 'health');
+
+/** Whether this person has accepted the health documents notice (supabase/migrations/20261222000000_health_notice.sql). */
+export async function fetchHealthNoticeAccepted(supabase: Client, userId: string): Promise<boolean> {
+  const { data, error } = await supabase.from('profiles').select('health_notice_accepted_at').eq('id', userId).single();
+  if (error) throw error;
+  return data.health_notice_accepted_at !== null;
+}
+
+export async function acceptHealthNotice(supabase: Client): Promise<void> {
+  const { error } = await supabase.rpc('accept_health_notice');
+  if (error) throw error;
+}
+
+/** What the Emergency card keeps for a health document, so it can be listed with no connection. */
+export type HealthDocumentSummary = { id: string; title: string; mimeType: string; storagePath: string };
+export const summariseHealth = (docs: readonly PersonalDocument[]): HealthDocumentSummary[] =>
+  healthDocuments(docs).map((d) => ({ id: d.id, title: d.title, mimeType: d.mimeType, storagePath: d.storagePath }));

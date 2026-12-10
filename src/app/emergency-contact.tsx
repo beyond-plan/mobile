@@ -94,6 +94,7 @@ export default function EmergencyContactRoute() {
       errorMessage={errorMessage}
       onSave={onSave}
       onShowCard={() => router.push('/emergency-card')}
+      onAddHealthDocument={() => router.push({ pathname: '/my-documents', params: { add: 'health' } })}
       onBack={back}
     />
   );

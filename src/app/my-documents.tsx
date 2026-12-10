@@ -1,14 +1,16 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { describeFile, titleFromFileName, validateDocumentTitle, validatePickedFile, ALLOWED_DOCUMENT_TYPES } from '@/data/documents';
 import { fetchMyDocuments } from '@/data/myDocuments';
 import {
+  acceptHealthNotice,
   addPersonalDocumentToTrip,
   deletePersonalDocument,
+  fetchHealthNoticeAccepted,
   fetchPersonalDocuments,
   getPersonalDocumentLink,
   uploadPersonalDocument,
@@ -17,8 +19,11 @@ import {
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { MyDocumentsScreen } from '@/features/profile/MyDocumentsScreen';
 import { formatShortDate } from '@/lib/dateFormat';
+import { loadCardDetails, saveCardDetails } from '@/lib/emergencyCardStore';
+import { listSavedFiles, offlineFilesSupported, removeSavedFile, saveFileOffline, type SavedFiles } from '@/lib/offlineFiles';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
+import { summariseHealth } from '@/data/personalDocuments';
 import { localIsoDate } from '@/lib/tripStatus';
 import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
@@ -31,6 +36,8 @@ type Pending = { asset: DocumentPicker.DocumentPickerAsset & { mimeType: string;
 export default function MyDocumentsRoute() {
   const { session, initializing } = useAuth();
   const userId = session?.user.id ?? null;
+  // Opened from Emergency info: the document being added is a Health one.
+  const { add } = useLocalSearchParams<{ add?: string }>();
   const locale = Intl.DateTimeFormat().resolvedOptions().locale;
   const load = useCallback(
     async () => {
@@ -47,6 +54,24 @@ export default function MyDocumentsRoute() {
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeAccepted, setNoticeAccepted] = useState<boolean | null>(null);
+  const [saved, setSaved] = useState<SavedFiles>({});
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    fetchHealthNoticeAccepted(getSupabaseClient(), userId)
+      .then((accepted) => !cancelled && setNoticeAccepted(accepted))
+      // If this can't be read, ask again rather than skip the notice.
+      .catch(() => !cancelled && setNoticeAccepted(false));
+    if (offlineFilesSupported) {
+      listSavedFiles(userId).then((files) => {
+        if (!cancelled) setSaved(files);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   if (initializing) return null;
   if (!session) return <Redirect href="/sign-in" />;
@@ -83,7 +108,7 @@ export default function MyDocumentsRoute() {
         setErrorMessage(error);
         return;
       }
-      setPending({ asset: asset as Pending['asset'], title: titleFromFileName(asset.name), titleError: null, category: 'identity' });
+      setPending({ asset: asset as Pending['asset'], title: titleFromFileName(asset.name), titleError: null, category: add === 'health' ? 'health' : 'identity' });
     } catch (e) {
       console.warn('Failed to pick a document:', e);
       setErrorMessage("Couldn't open your files. Please try again.");
@@ -109,11 +134,61 @@ export default function MyDocumentsRoute() {
       const doc = await uploadPersonalDocument(getSupabaseClient(), userId, pending.title, pending.category, { name: asset.name, mimeType: asset.mimeType, sizeBytes: asset.size }, body);
       update((data) => ({ ...data, general: [doc, ...(data.general ?? [])] }));
       setPending(null);
+      if (doc.category === 'health') await afterHealthUpload(doc, [doc, ...documents]);
     } catch (e) {
       console.warn('Failed to upload a general document:', e);
       setErrorMessage("Couldn't upload that file. Please try again.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  /** A health document is for emergencies, so keep it on the phone (no signal needed) and on the card's offline list. */
+  async function afterHealthUpload(doc: (typeof documents)[number], all: typeof documents) {
+    if (!userId) return;
+    try {
+      const card = await loadCardDetails(userId);
+      if (card) await saveCardDetails(userId, { ...card, health: summariseHealth(all) });
+    } catch (e) {
+      console.warn('Failed to update the emergency card copy:', e);
+    }
+    if (!offlineFilesSupported) return;
+    try {
+      setSaved(await saveFileOffline(userId, doc, await getPersonalDocumentLink(getSupabaseClient(), doc.storagePath)));
+      setNotice('Saved on this phone too, so it opens with no signal.');
+    } catch (e) {
+      console.warn('Failed to save a health document on the phone:', e);
+      setNotice('Added. Tap Save on phone so it opens with no signal.');
+    }
+  }
+
+  async function onAcceptNotice() {
+    if (uploading) return;
+    setUploading(true);
+    try {
+      await acceptHealthNotice(getSupabaseClient());
+      setNoticeAccepted(true);
+    } catch (e) {
+      console.warn('Failed to record the health notice:', e);
+      setErrorMessage("Couldn't save that. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function onToggleOffline(id: string) {
+    const doc = documents.find((d) => d.id === id);
+    if (!doc || !userId || busyIds.has(id)) return;
+    reset();
+    setBusy(id, true);
+    try {
+      if (saved[id]) setSaved(await removeSavedFile(userId, id));
+      else setSaved(await saveFileOffline(userId, doc, await getPersonalDocumentLink(getSupabaseClient(), doc.storagePath)));
+    } catch (e) {
+      console.warn('Failed to change the saved copy:', e);
+      setErrorMessage(saved[id] ? "Couldn't remove it from the phone." : "Couldn't save that on the phone. Check your connection and try again.");
+    } finally {
+      setBusy(id, false);
     }
   }
 
@@ -144,7 +219,12 @@ export default function MyDocumentsRoute() {
     setBusy(id, true);
     try {
       await deletePersonalDocument(getSupabaseClient(), doc);
+      if (userId && saved[id]) setSaved(await removeSavedFile(userId, id));
       update((data) => ({ ...data, general: (data.general ?? []).filter((d) => d.id !== id) }));
+      if (userId && doc.category === 'health') {
+        const card = await loadCardDetails(userId);
+        if (card) await saveCardDetails(userId, { ...card, health: summariseHealth(documents.filter((d) => d.id !== id)) });
+      }
     } catch (e) {
       console.warn('Failed to delete a general document:', e);
       setErrorMessage("Couldn't delete that document. Please try again.");
@@ -199,6 +279,9 @@ export default function MyDocumentsRoute() {
         onOpen,
         onDelete,
         onAddToTrip,
+        healthNoticeAccepted: noticeAccepted === true,
+        onAcceptHealthNotice: onAcceptNotice,
+        offline: offlineFilesSupported ? { savedIds: new Set(Object.keys(saved)), onToggle: onToggleOffline } : undefined,
       }}
       onBack={back}
     />

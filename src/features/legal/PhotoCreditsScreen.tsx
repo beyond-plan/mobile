@@ -9,7 +9,7 @@ import { spacing } from '@/theme/tokens';
 type Props = { onBack: () => void; onOpenSource: (url: string) => void; credits?: readonly PhotoCredit[] };
 
 /**
- * Who took the destination photos. The pictures are shown in black and white; the originals are free to
+ * Who took the destination photos. The pictures are in colour for upcoming trips and black and white for past trips; the originals are free to
  * use (Wikimedia Commons, CC0 / public domain / CC BY). No approved design; plain list in the Documents style.
  */
 export function PhotoCreditsScreen({ onBack, onOpenSource, credits = PHOTO_CREDITS }: Props) {
@@ -19,7 +19,7 @@ export function PhotoCreditsScreen({ onBack, onOpenSource, credits = PHOTO_CREDI
       header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="credits-back" />} />}>
       <TitleBlock
         title="Photo credits"
-        subtitle="Destination photos come from Wikimedia Commons and Unsplash. They are free to use, shown here in black and white. Thank you to the photographers."
+        subtitle="Destination photos come from Wikimedia Commons and Unsplash. They are free to use. Thank you to the photographers."
       />
       <View style={{ gap: spacing.grid }}>
         <CardList>

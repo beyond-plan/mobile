@@ -4,6 +4,7 @@ import { MAX_DESTINATION_LENGTH, normalizeDestination } from '@/data/destination
 import { isValidCalendarDate } from '@/lib/calendar';
 import { formatDateRange } from '@/lib/dateFormat';
 import { currencyExponent } from '@/lib/money';
+import { isPastTrip, localIsoDate } from '@/lib/tripStatus';
 import type { Database } from '@/types/database';
 
 export { isValidCalendarDate };
@@ -157,12 +158,17 @@ export async function createTrip(
   return trip;
 }
 
-export type TripsListItem = { id: string; destination: string; dateRange: string };
+export type TripsListItem = { id: string; destination: string; dateRange: string; /** Over: its photo stays black and white. */ past?: boolean };
 
 /** Pure — maps already-fetched trip rows to the Trips tab's minimal list-item shape (id, destination,
  * formatted date range). Used to tell "no trips yet" apart from a populated list. */
-export function assembleTripsListItems(trips: readonly TripRow[], locale: string): readonly TripsListItem[] {
-  return trips.map((t) => ({ id: t.id, destination: t.destination, dateRange: formatDateRange(t.start_date, t.end_date, locale) }));
+export function assembleTripsListItems(trips: readonly TripRow[], locale: string, today: string = localIsoDate()): readonly TripsListItem[] {
+  return trips.map((t) => ({
+    id: t.id,
+    destination: t.destination,
+    dateRange: formatDateRange(t.start_date, t.end_date, locale),
+    ...(isPastTrip(t, today) ? { past: true } : {}),
+  }));
 }
 
 /**

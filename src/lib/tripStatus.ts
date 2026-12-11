@@ -24,6 +24,11 @@ export function effectiveTripStatus(trip: DatedTrip, today: string): TripStatus 
   return trip.status as TripStatus; // the DB check constraint limits this to TripStatus's values
 }
 
+/** A trip that is over: photos for these are shown in black and white, upcoming and current ones in colour. */
+export function isPastTrip(trip: DatedTrip, today: string): boolean {
+  return effectiveTripStatus(trip, today) === 'completed';
+}
+
 /** True once a trip's end date is in the past. A trip with no end date never counts as ended. */
 export function hasTripEnded(trip: DatedTrip, today: string): boolean {
   return trip.end_date !== null && trip.end_date < today;

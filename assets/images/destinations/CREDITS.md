@@ -2,7 +2,7 @@
 
 All photos are free to use under the [Unsplash License](https://unsplash.com/license) (free for commercial and non-commercial use, no permission or attribution required — attribution is given below anyway as good practice). Every entry below was individually checked against its live Unsplash page to confirm it carries the free Unsplash License, not the paid Unsplash+ license.
 
-**2026-12-05 (user decision "keep black and white"):** every app-use copy is now greyscale (re-saved as JPEG, quality 82, same dimensions). The `-original` files are unchanged and still in colour.
+**2026-12-11 (user decision: colour for upcoming and active trips, black and white for past trips):** the app-use copies are colour again (JPEG). The app turns them greyscale on screen for past trips, sign-in and intro. The `-original` files are unchanged. (Earlier, 2026-12-05, the copies were baked to greyscale.)
 
 ## Switzerland — Grimsel Pass
 
@@ -176,4 +176,4 @@ Shown for any destination without its own photo (user decision 2026-12-05).
 - **Photographer:** Johny Goerend (https://unsplash.com/@johnygoerend)
 - **License:** Unsplash License (page checked 2026-12-05)
 - **Original file:** `general-airplane-wing-original.jpg` — 5530 × 3687px, downloaded unmodified from the CDN source (`images.unsplash.com/photo-1593182440709-4b7b56482c55`, no resize params).
-- **App-use copy:** `general-airplane-wing.jpg` — 1600 × 1067px, resized, converted to greyscale and darkened to 55% so white text stays readable on it.
+- **App-use copy:** `general-airplane-wing.jpg` — 1600 × 1067px, resized, darkened to 55% so white text stays readable on it.

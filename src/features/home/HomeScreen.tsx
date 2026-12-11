@@ -31,6 +31,8 @@ export type HomeTrip = {
   /** Display string, e.g. "Jun 10 – Jun 20" (date formatting is owned by the data layer). */
   dateRange: string;
   status: StatusDisplay;
+  /** The trip is over: its photo stays black and white. Absent for trips that are coming up or under way. */
+  past?: boolean;
 };
 
 export type HomeNextTrip = {
@@ -187,7 +189,7 @@ function EmptyHomeCard({ onPlan, onJoin }: { onPlan?: () => void; onJoin?: () =>
 function NextTripCard({ trip, onOpen }: { trip: HomeNextTrip; onOpen?: () => void }) {
   const photo = destinationPhoto(trip.destination);
   return (
-    <PhotoSurface testID="next-trip-card" source={photo.source} imageLabel={photo.label} imageTestID="next-trip-photo" height={provisional.hero.home}>
+    <PhotoSurface testID="next-trip-card" source={photo.source} imageLabel={photo.label} imageTestID="next-trip-photo" height={provisional.hero.home} grayscale={false}>
       <View className="flex-1 justify-between" style={{ padding: spacing.screenMargin }}>
         <StatusPill label={trip.countdownLabel ?? 'Next trip'} tone="emphasis" />
         <View className="flex-row items-end" style={{ gap: provisional.layout.group }}>
@@ -225,7 +227,8 @@ function TripPhotoCard({ trip, onOpen }: { trip: HomeTrip; onOpen?: () => void }
           imageLabel={photo.general ? photo.label : `${trip.destination} thumbnail`}
           imageTestID={`home-trip-thumb-${trip.id}`}
           width={provisional.hero.cardWidth}
-          height={provisional.hero.cardHeight}>
+          height={provisional.hero.cardHeight}
+          grayscale={trip.past === true}>
           <View className="flex-1 justify-between" style={{ padding: provisional.layout.group }}>
             <StatusPill label={trip.status.label} tone={trip.status.tone} />
             <View>

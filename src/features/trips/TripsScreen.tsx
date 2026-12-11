@@ -90,7 +90,7 @@ function TripCard({ trip, onPress }: { trip: TripsListItem; onPress?: () => void
       onPress={onPress}
       accessibilityLabel={onPress ? `${trip.destination}, ${trip.dateRange}` : undefined}
       testID={`trips-row-${trip.id}`}>
-      <PhotoSurface source={photo.source} imageLabel={photo.label} height={provisional.hero.listCard}>
+      <PhotoSurface source={photo.source} imageLabel={photo.label} height={provisional.hero.listCard} grayscale={trip.past === true}>
         <View className="flex-1 justify-end" style={{ padding: spacing.screenMargin }}>
           <AppText variant="title" numberOfLines={1}>
             {trip.destination}

@@ -5,7 +5,7 @@ import type { TripChecklist, TripOverviewScreenProps } from '@/features/trip-ove
 import { destinationPhoto } from '@/lib/destinationPhotos';
 import { formatDateRange, formatDurationLabel } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
-import { effectiveTripStatus } from '@/lib/tripStatus';
+import { effectiveTripStatus, isPastTrip } from '@/lib/tripStatus';
 import type { Database } from '@/types/database';
 
 type TripRow = Database['public']['Tables']['trips']['Row'];
@@ -59,6 +59,7 @@ export function assembleTripOverviewProps(
     dateRange: formatDateRange(trip.start_date, trip.end_date, locale),
     durationLabel: formatDurationLabel(trip.start_date, trip.end_date),
     status: statusDisplay(effectiveTripStatus(trip, today)),
+    ...(isPastTrip(trip, today) ? { past: true } : {}),
     essentials: {
       itinerary: { activityCount: itineraryActivityCount },
       budget: { actualMinor: spentMinor, allocatedMinor: trip.budget_allocated_minor, currency: trip.currency },

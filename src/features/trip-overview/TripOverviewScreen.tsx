@@ -67,6 +67,8 @@ export type TripOverviewScreenProps = {
    * missing — dates are optional, 2026-11-28); the separator and label are both omitted. */
   durationLabel: string | null;
   status: TripOverviewStatus;
+  /** The trip is over: the hero photo stays black and white. */
+  past?: boolean;
   essentials: TripEssentials;
   checklist: TripChecklist | null;
   weather: TripWeather | null;
@@ -113,6 +115,7 @@ export function TripOverviewScreen({
   dateRange,
   durationLabel,
   status,
+  past,
   essentials,
   checklist,
   weather,
@@ -179,6 +182,7 @@ export function TripOverviewScreen({
           imageTestID="trip-overview-hero-photo"
           height={provisional.hero.trip}
           rounded={false}
+          grayscale={past === true}
           blendIntoBackground>
           {heading}
         </PhotoSurface>

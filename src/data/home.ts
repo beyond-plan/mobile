@@ -5,7 +5,7 @@ import { getPhotoUrl } from '@/data/profile';
 import type { HomeNextTrip, HomeScreenProps, HomeTrip } from '@/features/home/HomeScreen';
 import { formatDateRange, formatDurationLabel } from '@/lib/dateFormat';
 import { statusDisplay } from '@/lib/statusDisplay';
-import { effectiveTripStatus, hasTripEnded } from '@/lib/tripStatus';
+import { effectiveTripStatus, hasTripEnded, isPastTrip } from '@/lib/tripStatus';
 import type { Database } from '@/types/database';
 
 type TripRow = Database['public']['Tables']['trips']['Row'];
@@ -27,6 +27,7 @@ function toHomeTrip(row: TripRow, locale: string, today: string): HomeTrip {
     destination: row.destination,
     dateRange: formatDateRange(row.start_date, row.end_date, locale),
     status: statusDisplay(effectiveTripStatus(row, today)),
+    ...(isPastTrip(row, today) ? { past: true } : {}),
   };
 }
 

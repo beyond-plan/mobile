@@ -186,7 +186,7 @@ function BudgetTripCard({ trip, fmt, onOpen }: { trip: BudgetTrip; fmt: (minor: 
       className="min-h-touch rounded-card bg-card"
       style={{ padding: provisional.cardPadding, gap: provisional.layout.group }}>
       <View className="flex-row items-center" style={{ gap: provisional.layout.group }}>
-        <PhotoSurface source={photo.source} imageLabel={photo.general ? photo.label : `${trip.destination} thumbnail`} width={provisional.iconWellLarge} height={provisional.iconWellLarge} />
+        <PhotoSurface source={photo.source} imageLabel={photo.general ? photo.label : `${trip.destination} thumbnail`} width={provisional.iconWellLarge} height={provisional.iconWellLarge} grayscale={trip.status === 'completed'} />
         <View className="flex-1">
           <AppText variant="heading">{trip.destination}</AppText>
           <AppText variant="caption" tone="secondary">

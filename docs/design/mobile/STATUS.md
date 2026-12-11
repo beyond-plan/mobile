@@ -53,7 +53,7 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 
 ## 2026-12-06: city photos
 
-- Suggested destinations grew from 20 to 204 (about 104 in India). Each new city has a greyscale photo from Wikimedia Commons (CC0, public domain or CC BY only; no ShareAlike), listed in `assets/images/destinations/CITY-CREDITS.md` and shown in Profile → Photo credits.
+- Suggested destinations grew from 20 to 204 (about 104 in India). Each new city has a photo (colour; greyscale on screen for past trips) from Wikimedia Commons (CC0, public domain or CC BY only; no ShareAlike), listed in `assets/images/destinations/CITY-CREDITS.md` and shown in Profile → Photo credits.
 - Not included for lack of an acceptable photo: Mathura, Imphal, Itanagar, Raipur, Kota, Mexico City (typing them still works and gets the general photo). Some picks are older or less iconic photos (for example Hyderabad, Lucknow, Surat, Patna).
 
 ## 2026-12-06: Profile Phase 1
@@ -112,3 +112,5 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 - **Health documents** (2026-12-10): Health-type general documents show on the Emergency card behind the medical tap, can be kept on the phone for no-signal use, and need a one-time notice before the first one (date kept on the profile). Migration `20261222000000_health_notice.sql` applied to dev only. Not an approved design; legal review of health-data consent is still pending, so not for real users yet. Scope: `docs/product/health-card-scope.md`.
 
 - **Visa and passport hints** (2026-12-11): optional private passport country and expiry under Profile, Passport; an "Entry for your passport" card in a trip's Documents (Ready to go) with stay-length logic, passport-expiry caution, 90-day staleness and an admin off-switch. **No hint is shown yet: every rule row is an unverified draft** until the owner checks it (`docs/product/visa-rules-checklist.md`). Migration `20261223000000_visa_hints.sql` applied to dev only. Not an approved design; wording belongs in the pending legal review. Scope: `docs/product/visa-hints-scope.md`.
+
+- **Photo colour** (2026-12-11): destination photos are in colour for upcoming and active trips and greyscale for past trips (runtime filter; needs Android 12+ for the greyscale, older Android shows colour). Sign-in, intro and the empty Home state stay greyscale. Replaces the 2026-12-05 "all greyscale" decision.

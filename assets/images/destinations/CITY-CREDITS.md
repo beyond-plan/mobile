@@ -1,6 +1,6 @@
 # City photo credits
 
-Black-and-white (greyscale, resized, JPEG) copies of photos from [Wikimedia Commons](https://commons.wikimedia.org/), each CC0, public domain or CC BY (credit given here and in the app under Profile → Photo credits). The first 20 destinations are credited in CREDITS.md.
+Colour (resized, JPEG) copies of photos from [Wikimedia Commons](https://commons.wikimedia.org/), each CC0, public domain or CC BY (credit given here and in the app under Profile → Photo credits). The first 20 destinations are credited in CREDITS.md.
 
 | Place | Photographer | Licence | Source |
 |---|---|---|---|

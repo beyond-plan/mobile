@@ -169,7 +169,8 @@ describe('validateCreateTripInput', () => {
 describe('assembleTripsListItems', () => {
   it('maps trip rows to minimal list items with a formatted date range', () => {
     const result = assembleTripsListItems([SAMPLE_TRIP], 'en-IN');
-    expect(result).toEqual([{ id: 'trip-123', destination: 'Switzerland', dateRange: 'Jun 10 – Jun 20' }]);
+    expect(result).toEqual([{ id: 'trip-123', destination: 'Switzerland', dateRange: 'Jun 10 – Jun 20', past: true }]);
+    expect(assembleTripsListItems([SAMPLE_TRIP], 'en-IN', '2000-01-01')[0]).not.toHaveProperty('past');
   });
 
   it('maps an empty list to an empty list', () => {

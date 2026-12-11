@@ -1,0 +1,63 @@
+# Builds a throwaway local database from supabase/migrations/ and runs the access-rules check against it.
+# Fails the push if a migration doesn't apply from scratch, or if any access rule check isn't passing.
+# Needs no secrets and touches no cloud project: everything runs in containers on the runner and is thrown away.
+# Runs only when the database files change. See supabase/tests/access-rules-check.sql and
+# docs/product/regression-testing-scope.md.
+name: Database
+
+on:
+  push:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/database.yml'
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/database.yml'
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  access-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      # Applies every migration in order. If one fails to apply on a fresh database, this step fails.
+      # Services the check doesn't need are left out to start faster; sign-in and storage stay, because
+      # they create the auth and storage tables the check uses.
+      - name: Start a local database and apply every migration
+        run: supabase start -x studio,mailpit,edge-runtime,logflare,vector,imgproxy,realtime,postgres-meta
+
+      - name: Run the access-rules check
+        run: |
+          set +e
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/access-rules-check.sql > access-check.txt 2>&1
+          set -e
+          # The check always ends with an error on purpose (that rolls everything back); the report is in its text.
+          grep -E "^(FAIL|CHECK)" access-check.txt || true
+          summary=$(grep -oE "ACCESS RULES CHECK[^:]*: [0-9]+ checks, [0-9]+ not passing" access-check.txt || true)
+          echo "${summary:-No summary line found}" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -z "$summary" ]; then
+            cat access-check.txt
+            echo "The check didn't produce a report."
+            exit 1
+          fi
+          if ! echo "$summary" | grep -q ", 0 not passing"; then
+            grep -vE "^PASS" access-check.txt || true
+            exit 1
+          fi
+
+      - name: Show the container logs if something failed
+        if: failure()
+        run: supabase status || true

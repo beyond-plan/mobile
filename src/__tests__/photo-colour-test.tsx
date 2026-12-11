@@ -29,10 +29,10 @@ const isGrey = (testID: string) => {
 };
 
 describe('photo colour', () => {
-  it('is black and white by default, and in colour when asked', async () => {
-    await renderScreen(<PhotoSurface source={1} imageLabel="x" imageTestID="grey" height={100} />);
+  it('is in colour by default, and black and white when asked', async () => {
+    await renderScreen(<PhotoSurface source={1} imageLabel="x" imageTestID="grey" height={100} grayscale />);
     expect(isGrey('grey')).toBe(true);
-    await renderScreen(<PhotoSurface source={1} imageLabel="y" imageTestID="colour" height={100} grayscale={false} />);
+    await renderScreen(<PhotoSurface source={1} imageLabel="y" imageTestID="colour" height={100} />);
     expect(isGrey('colour')).toBe(false);
   });
 

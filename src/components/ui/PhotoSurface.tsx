@@ -32,7 +32,7 @@ type Props = {
  * A photo with a soft fade from clear to the background colour, so text placed on it stays readable.
  * The fade is the one gradient in the app (redesign, user decision 2026-12-05).
  */
-export function PhotoSurface({ source, imageLabel, imageTestID, height, width, rounded = true, grayscale = true, blendIntoBackground, testID, children }: Props) {
+export function PhotoSurface({ source, imageLabel, imageTestID, height, width, rounded = true, grayscale = false, blendIntoBackground, testID, children }: Props) {
   const id = `fade${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View testID={testID} className="overflow-hidden bg-card" style={{ height, width, borderRadius: rounded ? radius.card : 0 }}>

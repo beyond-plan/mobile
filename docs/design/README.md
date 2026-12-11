@@ -13,7 +13,7 @@
 - Buttons are 52 dp pills: ivory (main action), dark (secondary), coral outline (delete, remove, leave). The main action is pinned to the bottom on lists and forms.
 - Fields are 52 dp with bold white labels; error messages and error borders are coral.
 - Lists are grouped in one card with rules between rows; empty lists show an icon and a sentence; loading screens show placeholder blocks.
-- Sign-in has a black-and-white photo across the top with the wordmark (still no tagline).
+- Sign-in has a colour photo across the top with the wordmark (still no tagline).
 
 ## Names and logo (user decisions)
 

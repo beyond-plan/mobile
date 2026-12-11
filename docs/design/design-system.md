@@ -57,4 +57,4 @@ A prior F5 web-validation report records implementation checks for 24 px screen 
 | Positive | `#8FBF9F` | Money left or owed to you |
 | Negative | `#E58B7B` | Money owed, over budget, errors, delete |
 
-Type steps for redesigned screens: display 34, amount 40, title 24, heading 18, body 16, label 14, caption and overline 12 (nothing smaller). Space between sections 32, within a section 12. Photos are in colour for upcoming and active trips and greyscale for past trips (user decision 2026-12-11; sign-in, intro and the empty Home state stay greyscale), with a fade to the background behind text.
+Type steps for redesigned screens: display 34, amount 40, title 24, heading 18, body 16, label 14, caption and overline 12 (nothing smaller). Space between sections 32, within a section 12. Photos are in colour for upcoming and active trips and greyscale for past trips (user decision 2026-12-11; sign-in, intro and the empty Home state are in colour), with a fade to the background behind text.

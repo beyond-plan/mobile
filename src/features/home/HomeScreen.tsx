@@ -189,7 +189,7 @@ function EmptyHomeCard({ onPlan, onJoin }: { onPlan?: () => void; onJoin?: () =>
 function NextTripCard({ trip, onOpen }: { trip: HomeNextTrip; onOpen?: () => void }) {
   const photo = destinationPhoto(trip.destination);
   return (
-    <PhotoSurface testID="next-trip-card" source={photo.source} imageLabel={photo.label} imageTestID="next-trip-photo" height={provisional.hero.home} grayscale={false}>
+    <PhotoSurface testID="next-trip-card" source={photo.source} imageLabel={photo.label} imageTestID="next-trip-photo" height={provisional.hero.home} >
       <View className="flex-1 justify-between" style={{ padding: spacing.screenMargin }}>
         <StatusPill label={trip.countdownLabel ?? 'Next trip'} tone="emphasis" />
         <View className="flex-row items-end" style={{ gap: provisional.layout.group }}>

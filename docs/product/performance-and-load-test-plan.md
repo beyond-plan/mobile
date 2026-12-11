@@ -19,6 +19,8 @@ that the backend holds up before the Play Store launch.
 
 Expected result: a smaller download and less memory, without changing how anything looks.
 
+**Correction, 2026-12-11 (samples made):** the photos are already compact JPEGs, so WebP saves far less than first estimated: about 5% at quality 80, 20% at 75 and 24% at 70 (24.1 MB down to 23.0, 19.4 and 18.4 MB); resizing the 13 oversized photos adds little. Realistic saving is about 5 to 6 MB. At quality 80 the WebP is indistinguishable from the JPEG at 100% zoom. **Decision: do nothing to the photos until the baseline build shows where the download weight really is.** Samples are kept in the session scratchpad only.
+
 1. **Measure first:** build an App Bundle (production profile) and read the "download size" Google shows for it; also the
    APK from the preview build as a comparison. Record both as the baseline.
 2. **Photos (the largest controllable part, about 24 MB):**

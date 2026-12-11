@@ -1,6 +1,6 @@
 # Regression testing: closing the gaps before launch (scope)
 
-Status: proposed 2026-12-11, waiting for approval. Nothing built.
+Status: approved 2026-12-11 (all recommendations accepted). Built so far: (1) the access check runs in CI (`.github/workflows/database.yml`, proven to fail on a deliberately wrong rule); (2) the Maestro test account exists on dev and the pipeline (`.github/workflows/e2e.yml`) plus the first flow (`.maestro/flows/01-sign-in.yaml`) are written but not yet run. More flows are added once the pipeline runs green.
 
 ## Where we are
 
@@ -95,8 +95,8 @@ checklist and coverage report half a day each.
 
 1. **Order:** access check in CI first, then Maestro, then the checklist and coverage. Yes.
 2. **When Maestro runs:** nightly plus on demand before a release, not on every push. Yes.
-3. **Test data:** dev database with one dedicated test account that the flows clean up after themselves. I need you to
-   create that account (or tell me to create it through the app's sign-up with an address you own).
+3. **Test data:** dev database with one dedicated test account that the flows clean up after themselves. **Done:** created through the auth admin API with a made-up address; its email and password are stored only as the `E2E_EMAIL` and `E2E_PASSWORD` repository secrets (added by you).
+   The end-to-end workflow is manual-only for now (it builds the app); a nightly schedule is switched on only after you agree.
 4. **Visual regression:** postpone. Yes.
 5. **Google sign-in:** stays a manual release check. Yes.
 

@@ -1,0 +1,86 @@
+# End-to-end tests: builds the app for an emulator, installs it and runs the Maestro flows in .maestro/flows.
+# Runs only when someone presses "Run workflow" (it builds the app, so it never starts on its own).
+# The app is built against the DEV database; the flows sign in as one dedicated test account stored in the
+# E2E_EMAIL and E2E_PASSWORD repository secrets. See docs/product/regression-testing-scope.md.
+name: End-to-end tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EAS_BUILD_PROFILE: preview
+      NODE_ENV: production
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Check the build settings (stops if the variables are missing or wrong)
+        run: node scripts/check-build-env.mjs
+
+      - name: Check the test account secrets exist
+        run: |
+          [ -n "$E2E_EMAIL" ] && [ -n "$E2E_PASSWORD" ] || { echo "::error::Add the E2E_EMAIL and E2E_PASSWORD repository secrets."; exit 1; }
+
+      - name: Install
+        run: npm ci --include=dev
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      # The emulator runs on x86_64 (the phone build is ARM), so this is a separate build of the same app.
+      - name: Build the app for the emulator
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+
+      - name: Install Maestro
+        run: |
+          curl -Ls "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the flows on an Android 13 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install android/app/build/outputs/apk/release/app-release.apk
+            maestro test --format junit --output maestro-report.xml --test-output-dir maestro-output -e E2E_EMAIL="$E2E_EMAIL" -e E2E_PASSWORD="$E2E_PASSWORD" .maestro/flows
+
+      - name: Keep the report, screenshots and recordings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: maestro-results
+          path: |
+            maestro-report.xml
+            maestro-output
+          if-no-files-found: ignore

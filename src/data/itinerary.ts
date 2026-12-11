@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { spentByDate } from '@/data/expenses';
+import { getPhotoUrl } from '@/data/profile';
 import { isValidCalendarDate } from '@/data/trips';
-import type { ActivityKind, ItineraryActivity, ItineraryDay, ItineraryScreenProps } from '@/features/itinerary/ItineraryScreen';
+import type { ActivityAudience, ActivityKind, ActivityPerson, ItineraryActivity, ItineraryDay, ItineraryScreenProps } from '@/features/itinerary/ItineraryScreen';
 import { formatDateRange, formatShortDate, formatTimeOfDay, formatWeekday } from '@/lib/dateFormat';
 import { normalizeTime } from '@/lib/timeOfDay';
 import { percentFloor } from '@/lib/money';
@@ -19,16 +20,78 @@ export type ItinerarySourceData = {
   activities: readonly ActivityRow[];
   /** The trip's expenses; a day's spent amount is the sum of those dated that day. */
   expenses: readonly { spent_on: string; amount_minor: number }[];
+  /** Who is on the trip, and who you are. Absent: every activity is shown as for the whole group. */
+  people?: readonly ActivityPerson[];
+  meId?: string;
+  /** Each person's join or skip. Absent rows fall back to the activity's audience. */
+  choices?: readonly ChoiceRow[];
 };
 
-function toActivity(row: ActivityRow, locale: string): ItineraryActivity {
-  return {
+export type ChoiceRow = { activity_id: string; user_id: string; going: boolean };
+
+/** Who is going to an activity: an explicit join or skip wins; otherwise Everyone means yes, Optional means no. */
+export function whoIsGoing(audience: ActivityAudience, people: readonly ActivityPerson[], choices: ReadonlyMap<string, boolean>): ActivityPerson[] {
+  return people.filter((p) => choices.get(p.id) ?? audience === 'everyone');
+}
+
+function isAudience(value: string): value is ActivityAudience {
+  return value === 'everyone' || value === 'optional';
+}
+
+function choicesByActivity(rows: readonly ChoiceRow[] | undefined): Map<string, Map<string, boolean>> {
+  const byActivity = new Map<string, Map<string, boolean>>();
+  for (const r of rows ?? []) {
+    const inner = byActivity.get(r.activity_id) ?? new Map<string, boolean>();
+    inner.set(r.user_id, r.going);
+    byActivity.set(r.activity_id, inner);
+  }
+  return byActivity;
+}
+
+/** People and choices for a trip. Both are a bonus: if either can't load, the plan still shows as for everyone. */
+async function fetchPeopleAndChoices(
+  supabase: SupabaseClient<Database>,
+  tripId: string,
+): Promise<{ people: ActivityPerson[]; choices: ChoiceRow[] } | null> {
+  const [list, choices] = await Promise.all([
+    supabase.rpc('list_trip_travellers', { p_trip_id: tripId }),
+    supabase.rpc('list_activity_choices', { p_trip_id: tripId }),
+  ]);
+  if (list.error || choices.error || !list.data) return null;
+  const people = await Promise.all(
+    list.data.map(async (row) => ({ id: row.user_id, name: row.display_name, photoUrl: await getPhotoUrl(supabase, row.avatar_path) })),
+  );
+  return { people, choices: choices.data ?? [] };
+}
+
+/** Sets your own join or skip; the database refuses for anyone not on the trip, and has no way to set it for someone else. */
+export async function setActivityChoice(supabase: SupabaseClient<Database>, activityId: string, going: boolean): Promise<void> {
+  const { error } = await supabase.rpc('set_activity_choice', { p_activity_id: activityId, p_going: going });
+  if (error) throw error;
+}
+
+function toActivity(
+  row: ActivityRow,
+  locale: string,
+  people: readonly ActivityPerson[] | undefined,
+  meId: string | undefined,
+  choices: ReadonlyMap<string, boolean>,
+): ItineraryActivity {
+  const audience = isAudience(row.audience) ? row.audience : 'everyone';
+  const base = {
     id: row.id,
     time: formatTimeOfDay(row.time, locale),
+    timeKey: row.time.slice(0, 5),
     title: row.title,
     subtitle: row.subtitle ?? undefined,
     kind: row.kind as ActivityKind, // the DB check constraint already limits this to ActivityKind's values
+    audience,
   };
+  // Without the traveller list there is nothing to count: show it as for the whole group.
+  if (!people || people.length === 0) return base;
+  const goers = whoIsGoing(audience, people, choices);
+  const meGoing = meId ? goers.some((p) => p.id === meId) : true;
+  return { ...base, going: meGoing, goers, totalCount: people.length, split: audience === 'optional' || goers.length < people.length };
 }
 
 /** Pure — maps already-fetched rows to ItineraryScreen's props. Unit-tested without a live project. */
@@ -37,6 +100,7 @@ export function assembleItineraryProps(
   locale: string,
 ): Omit<ItineraryScreenProps, 'onBack' | 'onAddActivity' | 'onOpenActivity'> {
   const { trip, days, activities } = data;
+  const choicesOf = choicesByActivity(data.choices);
   const spentOn = spentByDate(data.expenses);
   const sortedDays = [...days].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -45,7 +109,7 @@ export function assembleItineraryProps(
     const dayActivities = activities
       .filter((a) => a.day_id === day.id)
       .sort((a, b) => a.time.localeCompare(b.time) || a.position - b.position)
-      .map((a) => toActivity(a, locale));
+      .map((a) => toActivity(a, locale, data.people, data.meId, choicesOf.get(a.id) ?? new Map()));
 
     // The day budget card shows only for a day that has a budget; spent comes from that day's expenses.
     const daySpent = spentOn.get(day.date) ?? 0;
@@ -82,19 +146,21 @@ export function assembleItineraryProps(
   };
 }
 
-export async function fetchItineraryData(supabase: SupabaseClient<Database>, tripId: string): Promise<ItinerarySourceData> {
-  const [tripResult, daysResult, expensesResult] = await Promise.all([
+export async function fetchItineraryData(supabase: SupabaseClient<Database>, tripId: string, meId?: string): Promise<ItinerarySourceData> {
+  const [tripResult, daysResult, expensesResult, extras] = await Promise.all([
     supabase.from('trips').select('*').eq('id', tripId).single(),
     supabase.from('itinerary_days').select('*').eq('trip_id', tripId),
     supabase.from('expenses').select('spent_on, amount_minor').eq('trip_id', tripId),
+    fetchPeopleAndChoices(supabase, tripId),
   ]);
+  const who = extras ? { people: extras.people, choices: extras.choices, meId } : {};
   if (tripResult.error) throw tripResult.error;
   if (daysResult.error) throw daysResult.error;
   if (expensesResult.error) throw expensesResult.error;
   const days = daysResult.data ?? [];
   const expenses = expensesResult.data ?? [];
   // No days means no activities; skip the query rather than send an empty `in` filter.
-  if (days.length === 0) return { trip: tripResult.data, days, activities: [], expenses };
+  if (days.length === 0) return { trip: tripResult.data, days, activities: [], expenses, ...who };
 
   const activitiesResult = await supabase
     .from('itinerary_activities')
@@ -105,7 +171,7 @@ export async function fetchItineraryData(supabase: SupabaseClient<Database>, tri
     );
   if (activitiesResult.error) throw activitiesResult.error;
 
-  return { trip: tripResult.data, days, activities: activitiesResult.data ?? [], expenses };
+  return { trip: tripResult.data, days, activities: activitiesResult.data ?? [], expenses, ...who };
 }
 
 // ─── Editing (add / edit / remove activities) ──────────────────────────────────
@@ -126,7 +192,7 @@ export function isActivityKind(value: string | undefined): value is ActivityKind
 }
 
 /** Form values: date is YYYY-MM-DD, time is 24-hour H:MM or HH:MM. */
-export type ActivityInput = { kind: ActivityKind; title: string; subtitle: string; date: string; time: string };
+export type ActivityInput = { kind: ActivityKind; title: string; subtitle: string; date: string; time: string; audience: ActivityAudience };
 export type ActivityFieldErrors = { title?: string; date?: string; time?: string };
 export type ActivityTrip = { id: string; destination: string; startDate: string | null; endDate: string | null };
 
@@ -159,6 +225,7 @@ function toActivityValues(input: ActivityInput) {
     kind: input.kind,
     title: input.title.trim(),
     subtitle: input.subtitle.trim() || null,
+    audience: input.audience,
     time: normalizeTime(input.time)!, // validated before any write
   };
 }
@@ -166,14 +233,18 @@ function toActivityValues(input: ActivityInput) {
 export type ActivityFormSource = {
   trip: ActivityTrip;
   /** Present when editing an existing activity. */
-  existing: { id: string; dayId: string; input: ActivityInput } | null;
+  existing: { id: string; dayId: string; input: ActivityInput; going?: ActivityGoing } | null;
 };
+
+/** Who is going to the activity being edited, and whether you are. Absent if the traveller list couldn't load. */
+export type ActivityGoing = { meGoing: boolean; people: readonly (ActivityPerson & { going: boolean; isMe: boolean })[] };
 
 /** Loads what the activity form needs: the trip's dates, and the activity itself when editing. */
 export async function fetchActivityFormData(
   supabase: SupabaseClient<Database>,
   tripId: string,
   activityId: string | null,
+  meId?: string,
 ): Promise<ActivityFormSource> {
   const tripResult = await supabase.from('trips').select('id, destination, start_date, end_date').eq('id', tripId).single();
   if (tripResult.error) throw tripResult.error;
@@ -191,6 +262,9 @@ export async function fetchActivityFormData(
   const dayResult = await supabase.from('itinerary_days').select('id, date, trip_id').eq('id', activity.day_id).single();
   if (dayResult.error) throw dayResult.error;
   if (dayResult.data.trip_id !== tripId) throw new Error('Activity does not belong to this trip.');
+  const audience = isAudience(activity.audience) ? activity.audience : 'everyone';
+  const extras = await fetchPeopleAndChoices(supabase, tripId);
+  const going = extras ? goingFor(audience, activity.id, extras, meId) : undefined;
 
   return {
     trip,
@@ -203,9 +277,18 @@ export async function fetchActivityFormData(
         subtitle: activity.subtitle ?? '',
         date: dayResult.data.date,
         time: activity.time.slice(0, 5), // Postgres returns HH:MM:SS
+        audience,
       },
+      ...(going ? { going } : {}),
     },
   };
+}
+
+function goingFor(audience: ActivityAudience, activityId: string, extras: { people: ActivityPerson[]; choices: ChoiceRow[] }, meId: string | undefined): ActivityGoing {
+  const choices = choicesByActivity(extras.choices).get(activityId) ?? new Map<string, boolean>();
+  const going = new Set(whoIsGoing(audience, extras.people, choices).map((p) => p.id));
+  const people = extras.people.map((p) => ({ ...p, going: going.has(p.id), isMe: p.id === meId }));
+  return { meGoing: meId ? going.has(meId) : false, people };
 }
 
 /** A trip has one itinerary_days row per date (unique trip_id+date); create it the first time it's needed. */

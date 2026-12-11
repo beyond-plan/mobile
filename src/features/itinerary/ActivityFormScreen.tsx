@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { AnnouncedText, AppText, Button, CalendarMonth, Card, DateInput, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, TextField, TimeInput, TimePanel, TitleBlock } from '@/components/ui';
+import { AnnouncedText, AppText, Avatar, Button, CalendarMonth, Card, DateInput, Icon, IconButton, PressableOpacity, Screen, ScreenHeader, SegmentedFilter, TextField, TimeInput, TimePanel, TitleBlock } from '@/components/ui';
 import { ArrowLeft, ArrowRight, ChevronDown } from '@/components/ui/icons';
-import { ACTIVITY_KIND_OPTIONS, type ActivityFieldErrors } from '@/data/itinerary';
+import { ACTIVITY_KIND_OPTIONS, type ActivityFieldErrors, type ActivityGoing } from '@/data/itinerary';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
-import { ACTIVITY_ICONS, type ActivityKind } from './ItineraryScreen';
+import { ACTIVITY_ICONS, type ActivityAudience, type ActivityKind } from './ItineraryScreen';
 
 export type ActivityFormScreenProps = {
   mode: 'add' | 'edit';
@@ -29,6 +29,16 @@ export type ActivityFormScreenProps = {
   /** 24-hour HH:MM */
   time: string;
   onTimeChange: (value: string) => void;
+  /** Who this is for. */
+  audience?: ActivityAudience;
+  /** Omit to hide the "Who is this for?" control. */
+  onAudienceChange?: (audience: ActivityAudience) => void;
+  /** Edit mode: the saved audience, so a change can warn that saving clears joins and skips. */
+  savedAudience?: ActivityAudience;
+  /** Edit mode: who is going now. Absent if it couldn't load. */
+  going?: ActivityGoing;
+  /** Join or skip for yourself, saved at once (not part of Save). Rejects on failure. */
+  onChoose?: (going: boolean) => Promise<void>;
   fieldErrors: ActivityFieldErrors | null;
   errorMessage: string | null;
   submitting: boolean;
@@ -61,6 +71,11 @@ export function ActivityFormScreen({
   onDateChange,
   time,
   onTimeChange,
+  audience = 'everyone',
+  onAudienceChange,
+  savedAudience,
+  going,
+  onChoose,
   fieldErrors,
   errorMessage,
   submitting,
@@ -74,6 +89,8 @@ export function ActivityFormScreen({
   const [openPicker, setOpenPicker] = useState<'date' | 'time' | null>(null);
   const toggle = (picker: 'date' | 'time') => setOpenPicker((open) => (open === picker ? null : picker));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [choiceFailed, setChoiceFailed] = useState(false);
   const busy = submitting || deleting;
   const selectedKind = ACTIVITY_KIND_OPTIONS.find((o) => o.key === kind) ?? ACTIVITY_KIND_OPTIONS[0];
 
@@ -141,6 +158,33 @@ export function ActivityFormScreen({
         ) : null}
       </View>
 
+      {onAudienceChange ? (
+      <View style={{ gap: spacing.grid }}>
+        <AppText variant="labelEmphasis" tone="white">
+          Who is this for?
+        </AppText>
+        <SegmentedFilter
+          accessibilityLabel="Who is this for"
+          value={audience}
+          onChange={busy ? undefined : onAudienceChange}
+          options={[
+            { key: 'everyone', label: 'Everyone' },
+            { key: 'optional', label: 'Optional' },
+          ]}
+        />
+        <AppText variant="caption" tone="secondary" testID="activity-form-audience-hint">
+          {audience === 'everyone'
+            ? 'The whole group is going unless someone skips.'
+            : 'Nobody is assumed to go. People join if they want to.'}
+        </AppText>
+        {savedAudience && savedAudience !== audience ? (
+          <AppText variant="caption" tone="negative" testID="activity-form-audience-warning">
+            Saving this clears who has joined or skipped.
+          </AppText>
+        ) : null}
+      </View>
+      ) : null}
+
       <TextField
         label="Title"
         labelVariant="labelEmphasis"
@@ -206,6 +250,50 @@ export function ActivityFormScreen({
       <AppText variant="caption" tone="secondary" testID="activity-form-date-hint">
         Trip dates: {tripDateRange}.
       </AppText>
+
+      {going && going.people.length > 0 ? (
+        <View style={{ gap: spacing.grid }} testID="activity-form-going">
+          <AppText variant="labelEmphasis" tone="white">
+            Who&apos;s going ({going.people.filter((p) => p.going).length}/{going.people.length})
+          </AppText>
+          {going.people.map((p) => (
+            <View key={p.id} className="flex-row items-center" style={{ gap: spacing.grid }} testID={`activity-form-person-${p.id}`}>
+              <Avatar name={p.name} photoUrl={p.photoUrl} size={provisional.avatar.smallSize} />
+              <AppText variant="body" tone={p.going ? 'white' : 'secondary'} className="flex-1">
+                {p.isMe ? 'You' : p.name}
+              </AppText>
+              <AppText variant="caption" tone="secondary">
+                {p.going ? 'Going' : 'Not going'}
+              </AppText>
+            </View>
+          ))}
+          {onChoose ? (
+            <Button
+              label={going.meGoing ? 'Skip this one' : 'Join this one'}
+              variant={going.meGoing ? 'dark' : 'ivory'}
+              loading={choosing}
+              disabled={busy}
+              onPress={async () => {
+                setChoosing(true);
+                setChoiceFailed(false);
+                try {
+                  await onChoose(!going.meGoing);
+                } catch {
+                  setChoiceFailed(true);
+                } finally {
+                  setChoosing(false);
+                }
+              }}
+              testID="activity-form-choose"
+            />
+          ) : null}
+          {choiceFailed ? (
+            <AnnouncedText variant="caption" tone="negative" testID="activity-form-choose-error">
+              Couldn&apos;t update that. Check your connection and try again.
+            </AnnouncedText>
+          ) : null}
+        </View>
+      ) : null}
 
       {onDelete ? (
         confirmingDelete ? (

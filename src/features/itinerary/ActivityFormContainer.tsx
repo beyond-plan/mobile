@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
   addActivity,
   deleteActivity,
+  setActivityChoice,
   fetchActivityFormData,
   updateActivity,
   validateActivityInput,
@@ -11,6 +12,7 @@ import {
   type ActivityFormSource,
   type ActivityInput,
 } from '@/data/itinerary';
+import { useAuth } from '@/lib/supabase/AuthProvider';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { formatDateRange } from '@/lib/dateFormat';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -42,11 +44,12 @@ type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'
  */
 export function ActivityFormContainer({ tripId, activityId, initialKind, initialDate, initialTitle, onDone }: Props) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const userId = useAuth().session?.user.id;
   const onBack = () => (router.canGoBack() ? router.back() : router.replace({ pathname: '/trips/[tripId]', params: { tripId } }));
 
   useEffect(() => {
     let cancelled = false;
-    fetchActivityFormData(getSupabaseClient(), tripId, activityId)
+    fetchActivityFormData(getSupabaseClient(), tripId, activityId, userId)
       .then((source) => {
         if (!cancelled) setState({ status: 'ready', source });
       })
@@ -57,7 +60,7 @@ export function ActivityFormContainer({ tripId, activityId, initialKind, initial
     return () => {
       cancelled = true;
     };
-  }, [tripId, activityId]);
+  }, [tripId, activityId, userId]);
 
   const title = activityId ? 'Edit activity' : 'Add an activity';
   if (state.status === 'loading') return <LoadingScreen title={title} testID="activity-form-loading" />;
@@ -98,12 +101,13 @@ function ActivityForm({
 }) {
   const { trip, existing } = source;
   const [input, setInput] = useState<ActivityInput>(
-    existing?.input ?? { kind: initialKind ?? 'activity', title: initialTitle?.slice(0, 120) ?? '', subtitle: '', date: defaultDate(source, initialDate), time: '' },
+    existing?.input ?? { kind: initialKind ?? 'activity', title: initialTitle?.slice(0, 120) ?? '', subtitle: '', date: defaultDate(source, initialDate), time: '', audience: 'everyone' },
   );
   const [fieldErrors, setFieldErrors] = useState<ActivityFieldErrors | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [going, setGoing] = useState(existing?.going);
 
   const set = (patch: Partial<ActivityInput>) => setInput((prev) => ({ ...prev, ...patch }));
 
@@ -124,6 +128,15 @@ function ActivityForm({
       setErrorMessage("Couldn't save this activity. Please try again.");
       setSubmitting(false);
     }
+  }
+
+  async function onChoose(wantsToGo: boolean) {
+    if (!existing || !going) return;
+    await setActivityChoice(getSupabaseClient(), existing.id, wantsToGo);
+    setGoing({
+      meGoing: wantsToGo,
+      people: going.people.map((p) => (p.isMe ? { ...p, going: wantsToGo } : p)),
+    });
   }
 
   async function onDelete() {
@@ -157,6 +170,11 @@ function ActivityForm({
       onDateChange={(date) => set({ date })}
       time={input.time}
       onTimeChange={(time) => set({ time })}
+      audience={input.audience}
+      onAudienceChange={(audience) => set({ audience })}
+      savedAudience={existing?.input.audience}
+      going={going}
+      onChoose={existing && going ? onChoose : undefined}
       fieldErrors={fieldErrors}
       errorMessage={errorMessage}
       submitting={submitting}

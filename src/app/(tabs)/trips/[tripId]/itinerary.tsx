@@ -2,9 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
 import { itineraryFixtures } from '@/__fixtures__/itinerary';
-import { assembleItineraryProps, fetchItineraryData } from '@/data/itinerary';
+import { assembleItineraryProps, fetchItineraryData, setActivityChoice } from '@/data/itinerary';
 import { ErrorScreen, LoadingScreen } from '@/features/common/RouteStatusScreens';
 import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
+import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { useCacheKey } from '@/lib/useCacheKey';
 import { useFocusLoad } from '@/lib/useFocusLoad';
@@ -30,11 +31,12 @@ export default function ItineraryRoute() {
 }
 
 function LiveItinerary({ tripId, onBack }: { tripId: string | null; onBack: () => void }) {
+  const userId = useAuth().session?.user.id;
   const load = useCallback(async () => {
-    const data = await fetchItineraryData(getSupabaseClient(), tripId!);
+    const data = await fetchItineraryData(getSupabaseClient(), tripId!, userId);
     return assembleItineraryProps(data, LOCALE);
-  }, [tripId]);
-  const { state, retry } = useFocusLoad(tripId ? load : null, "Couldn't load this itinerary. Please try again.", useCacheKey(`trip:${tripId}:itinerary`));
+  }, [tripId, userId]);
+  const { state, retry, refresh } = useFocusLoad(tripId ? load : null, "Couldn't load this itinerary. Please try again.", useCacheKey(`trip:${tripId}:itinerary`));
 
   if (state.status === 'loading') return <LoadingScreen title="Itinerary" testID="itinerary-loading" />;
   if (state.status === 'error') {
@@ -45,6 +47,10 @@ function LiveItinerary({ tripId, onBack }: { tripId: string | null; onBack: () =
     <ItineraryScreen
       {...state.data}
       onBack={onBack}
+      onChoose={async (activityId, going) => {
+        await setActivityChoice(getSupabaseClient(), activityId, going);
+        refresh();
+      }}
       onAddActivity={(isoDate) =>
         router.push({
           pathname: '/trips/[tripId]/activity/new',

@@ -85,7 +85,7 @@ export function BudgetPlanScreen({
       <TitleBlock
         title="Budget plan"
         overline={destination}
-        subtitle={canEdit ? 'Decide roughly how much goes to each part of the trip. You can leave any blank.' : 'How the trip owner plans to spend the budget.'}
+        subtitle={canEdit ? 'Decide roughly how much goes to each part of the trip. You can leave any blank.' : 'How the Trail Captain plans to spend the budget.'}
       />
 
       {errorMessage ? (

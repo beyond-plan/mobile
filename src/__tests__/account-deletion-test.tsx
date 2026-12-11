@@ -155,7 +155,7 @@ describe('trip owner removing someone else’s expense', () => {
         onDelete={onDelete}
       />,
     );
-    expect(screen.getByText('Added by another traveller. As the trip’s owner, you can delete it.')).toBeTruthy();
+    expect(screen.getByText('Added by another traveller. As the Trail Captain, you can delete it.')).toBeTruthy();
     expect(screen.queryByTestId('expense-form-submit')).toBeNull();
     expect(screen.getByTestId('expense-form-amount').props.editable).toBe(false);
     await fireEvent.press(screen.getByTestId('expense-form-delete'));

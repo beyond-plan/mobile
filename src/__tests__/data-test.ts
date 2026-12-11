@@ -291,8 +291,8 @@ describe('assembleItineraryProps', () => {
     const trip = makeTrip({});
     const days = [{ id: 'day-1', trip_id: 'trip-1', date: '2026-06-10', day_budget_minor: 1_200_000 }];
     const activities = [
-      { id: 'act-1', day_id: 'day-1', time: '08:00:00', title: 'Breakfast at the hotel', subtitle: null, kind: 'breakfast' as const, position: 0 },
-      { id: 'act-2', day_id: 'day-1', time: '10:00:00', title: 'Visit Jungfraujoch', subtitle: 'Top of Europe', kind: 'mountain' as const, position: 1 },
+      { id: 'act-1', day_id: 'day-1', time: '08:00:00', title: 'Breakfast at the hotel', subtitle: null, kind: 'breakfast' as const, position: 0, audience: 'everyone' },
+      { id: 'act-2', day_id: 'day-1', time: '10:00:00', title: 'Visit Jungfraujoch', subtitle: 'Top of Europe', kind: 'mountain' as const, position: 1, audience: 'everyone' },
     ];
     // That day's spent is the sum of expenses dated that day (7,500); the next day's doesn't count.
     const expenses = [
@@ -317,8 +317,8 @@ describe('assembleItineraryProps', () => {
     const trip = makeTrip({});
     const days = [{ id: 'day-1', trip_id: 'trip-1', date: '2026-06-10', day_budget_minor: null }];
     const activities = [
-      { id: 'late', day_id: 'day-1', time: '18:00:00', title: 'Dinner', subtitle: null, kind: 'food' as const, position: 0 },
-      { id: 'early', day_id: 'day-1', time: '07:30:00', title: 'Flight', subtitle: null, kind: 'flight' as const, position: 0 },
+      { id: 'late', day_id: 'day-1', time: '18:00:00', title: 'Dinner', subtitle: null, kind: 'food' as const, position: 0, audience: 'everyone' },
+      { id: 'early', day_id: 'day-1', time: '07:30:00', title: 'Flight', subtitle: null, kind: 'flight' as const, position: 0, audience: 'everyone' },
     ];
     const result = assembleItineraryProps({ trip, days, activities, expenses: [] }, LOCALE);
     expect(result.days[0].activities.map((a) => a.id)).toEqual(['early', 'late']);

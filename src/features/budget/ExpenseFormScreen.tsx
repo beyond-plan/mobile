@@ -92,7 +92,7 @@ export function ExpenseFormScreen({
         title={mode === 'add' ? 'Add an expense' : viewOnly ? 'Expense' : 'Edit expense'}
         subtitle={
           viewOnly
-            ? `Added by another traveller.${onDelete ? ' As the trip’s owner, you can delete it.' : ''}`
+            ? `Added by another traveller.${onDelete ? ' As the Trail Captain, you can delete it.' : ''}`
             : `For your ${destination} trip.`
         }
       />

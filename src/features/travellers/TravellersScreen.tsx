@@ -98,7 +98,7 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
                   {t.isMe ? ' (you)' : ''}
                 </AppText>
                 <AppText variant="caption" tone="secondary">
-                  {t.isOwner ? 'Owner' : `Joined ${t.joinedLabel}`}
+                  {t.isOwner ? 'Trail Captain' : `Joined ${t.joinedLabel}`}
                   {onAnswer ? ` · ${t.rsvp ? RSVP_LABEL[t.rsvp] : "Hasn't answered"}` : ''}
                 </AppText>
               </View>
@@ -194,12 +194,12 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
         <View style={{ gap: spacing.grid }} testID="travellers-leave-panel">
           {iAmOwner ? (
             <>
-              <AppText variant="labelEmphasis">Choose the new owner</AppText>
+              <AppText variant="labelEmphasis">Choose the new Trail Captain</AppText>
               {others.map((t) => (
                 <Button
                   key={t.id}
                   label={t.name}
-                  accessibilityLabel={t.id === newOwnerId ? `${t.name}, chosen as new owner` : `Make ${t.name} the owner`}
+                  accessibilityLabel={t.id === newOwnerId ? `${t.name}, chosen as new Trail Captain` : `Make ${t.name} the Trail Captain`}
                   variant={t.id === newOwnerId ? 'ivory' : 'dark'}
                   onPress={() => setNewOwnerId(t.id)}
                   disabled={working}
@@ -208,7 +208,7 @@ export function TravellersScreen({ destination, travellers, working, errorMessag
               ))}
               <AppText variant="label">
                 {newOwner
-                  ? `${newOwner.name} becomes the owner and you lose access to this trip. What you added stays.`
+                  ? `${newOwner.name} becomes the Trail Captain and you lose access to this trip. What you added stays.`
                   : 'You can leave once someone else owns the trip.'}
               </AppText>
               <Button

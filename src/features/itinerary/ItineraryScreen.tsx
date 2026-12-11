@@ -5,8 +5,11 @@ import {
   AppText,
   Button,
   Card,
+  Icon,
+  PressableOpacity,
   DaySelector,
   EmptyState,
+  FilterChips,
   IconButton,
   InsightBanner,
   ProgressBar,
@@ -19,6 +22,7 @@ import {
 import {
   ArrowLeft,
   BedDouble,
+  CircleCheck,
   CalendarDays,
   Coffee,
   MapPin,
@@ -29,6 +33,7 @@ import {
   Utensils,
 } from '@/components/ui/icons';
 import { formatMoney } from '@/lib/money';
+import { GoingStrip } from './GoingStrip';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -49,13 +54,28 @@ export const ACTIVITY_ICONS = {
 
 export type ActivityKind = keyof typeof ACTIVITY_ICONS;
 
+/** Everyone: the whole group is assumed to go. Optional: only people who joined. */
+export type ActivityAudience = 'everyone' | 'optional';
+
+export type ActivityPerson = { id: string; name: string; photoUrl: string | null };
+
 export type ItineraryActivity = {
   id: string;
   /** Display string, e.g. "08:00 AM". */
   time: string;
+  /** 24-hour HH:MM, for putting same-time plans together. */
+  timeKey?: string;
   title: string;
   subtitle?: string;
   kind: ActivityKind;
+  audience?: ActivityAudience;
+  /** Are you going? Absent means the traveller list didn't load: shown as for everyone. */
+  going?: boolean;
+  /** The people going, and how many people are on the trip. */
+  goers?: readonly ActivityPerson[];
+  totalCount?: number;
+  /** Optional, or someone has skipped: only these show who is going. */
+  split?: boolean;
 };
 
 /**
@@ -91,6 +111,8 @@ export type ItineraryScreenProps = {
   onAddActivity?: (isoDate: string | undefined) => void;
   /** Makes each activity row open that activity. */
   onOpenActivity?: (activityId: string) => void;
+  /** Join or skip, for yourself. Rejects if it couldn't be saved. */
+  onChoose?: (activityId: string, going: boolean) => Promise<void>;
 };
 
 /**
@@ -98,18 +120,58 @@ export type ItineraryScreenProps = {
  * Wired: back arrow, day selector, and (for real trips) Add activity and the activity rows.
  * Days without activities show no budget card and a plain-text empty state (undesigned).
  */
-export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, onAddActivity, onOpenActivity }: ItineraryScreenProps) {
+export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, onAddActivity, onOpenActivity, onChoose }: ItineraryScreenProps) {
   const [dayKey, setDayKey] = useState(initialDayKey);
   const day = days.find((d) => d.key === dayKey) ?? days[0];
+  const [view, setView] = useState<'all' | 'mine'>('all');
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [choiceError, setChoiceError] = useState(false);
 
-  const entries: TimelineEntry[] = (day?.activities ?? []).map((a) => ({
-    key: a.id,
-    time: a.time,
-    title: a.title,
-    subtitle: a.subtitle,
-    icon: ACTIVITY_ICONS[a.kind],
-    onPress: onOpenActivity ? () => onOpenActivity(a.id) : undefined,
-  }));
+  const dayActivities = day?.activities ?? [];
+  const hasSplit = dayActivities.some((a) => a.split);
+  const mine = dayActivities.filter((a) => a.going !== false);
+  // The filter only exists on a day where plans are split, so a normal day stays as plain as before.
+  const shown = hasSplit && view === 'mine' ? mine : dayActivities;
+  const hidden = dayActivities.length - shown.length;
+
+  async function choose(activityId: string, going: boolean) {
+    if (!onChoose || busyId) return;
+    setBusyId(activityId);
+    setChoiceError(false);
+    try {
+      await onChoose(activityId, going);
+    } catch {
+      setChoiceError(true);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const entries: TimelineEntry[] = shown.map((a, i) => {
+    const muted = a.going === false;
+    const total = a.totalCount ?? 0;
+    const goers = a.goers ?? [];
+    // Same-start plans sit together when at least one of them is split.
+    const sameTime = a.timeKey ? shown.filter((o) => o.timeKey === a.timeKey) : [];
+    const firstOfGroup = sameTime.length > 1 && sameTime.some((o) => o.split) && shown[i - 1]?.timeKey !== a.timeKey;
+    const canJoin = onChoose && a.going === false;
+    const canLeave = onChoose && a.going === true && a.audience === 'optional';
+    return {
+      key: a.id,
+      time: a.time,
+      title: a.title,
+      subtitle: a.subtitle,
+      icon: ACTIVITY_ICONS[a.kind],
+      onPress: onOpenActivity ? () => onOpenActivity(a.id) : undefined,
+      muted,
+      groupLabel: firstOfGroup ? 'Same time' : undefined,
+      extra: a.split && total > 0 ? <GoingStrip people={goers} total={total} testID={`going-${a.id}`} /> : undefined,
+      spokenExtra: a.split && total > 0 ? `${a.going ? "You're going" : "You're not going"}. ${goers.length} of ${total} going.` : undefined,
+      action: canJoin || canLeave ? (
+        <GoingButton going={!canJoin} busy={busyId === a.id} onPress={() => choose(a.id, canJoin ? true : false)} title={a.title} testID={`choose-${a.id}`} />
+      ) : undefined,
+    };
+  });
 
   return (
     <Screen
@@ -126,10 +188,56 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, on
 
       {day?.budget ? <DayBudgetCard locale={locale} {...day.budget} /> : null}
 
+      {hasSplit ? (
+        <View style={{ gap: spacing.grid }}>
+          <AppText variant="label" tone="secondary" testID="itinerary-day-summary">
+            {dayActivities.length} {dayActivities.length === 1 ? 'plan' : 'plans'} · you&apos;re in {mine.length}
+          </AppText>
+          <FilterChips
+            accessibilityLabel="Show plans"
+            value={view}
+            onChange={setView}
+            options={[
+              { key: 'all', label: 'All' },
+              { key: 'mine', label: 'Mine' },
+            ]}
+          />
+        </View>
+      ) : null}
+
+      {choiceError ? (
+        <AppText variant="caption" tone="negative" accessibilityRole="alert" testID="itinerary-choice-error">
+          Couldn&apos;t update that. Check your connection and try again.
+        </AppText>
+      ) : null}
+
       {entries.length > 0 ? <Timeline entries={entries} /> : <EmptyState icon={CalendarDays} title="No activities planned yet." testID="itinerary-empty" />}
+
+      {hidden > 0 ? (
+        <AppText variant="labelEmphasis" tone="ivory" onPress={() => setView('all')} accessibilityRole="button" testID="itinerary-show-others">
+          Show {hidden} {hidden === 1 ? 'other' : 'others'}
+        </AppText>
+      ) : null}
 
       {planB ? <InsightBanner testID="plan-b-banner" icon={Sparkles} title={planB.title} body={planB.body} /> : null}
     </Screen>
+  );
+}
+
+function GoingButton({ going, busy, onPress, title, testID }: { going: boolean; busy: boolean; onPress: () => void; title: string; testID: string }) {
+  return (
+    <PressableOpacity
+      onPress={busy ? undefined : onPress}
+      accessibilityRole="button"
+      accessibilityLabel={going ? `Going to ${title}. Double tap to skip.` : `Join ${title}`}
+      testID={testID}
+      className={`min-h-touch flex-row items-center justify-center rounded-full border px-4 ${going ? 'border-border' : 'border-ivory-primary bg-ivory-primary'}`}
+      style={{ gap: spacing.grid / 2, opacity: busy ? 0.5 : 1 }}>
+      {going ? <Icon icon={CircleCheck} size={16} /> : null}
+      <AppText variant="labelEmphasis" tone={going ? 'white' : 'dark'}>
+        {going ? 'Going' : 'Join'}
+      </AppText>
+    </PressableOpacity>
   );
 }
 

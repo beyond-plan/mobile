@@ -48,7 +48,7 @@ export function OwnedTripLoader({
     return (
       <ErrorScreen
         title={title}
-        message={notOwner ? "Only the trip's owner can change or delete it." : "Couldn't load this trip."}
+        message={notOwner ? "Only the Trail Captain can change or delete this trip." : "Couldn't load this trip."}
         actionLabel="Back"
         onAction={onBack}
         testID={`${testID}-load-error`}

@@ -151,7 +151,7 @@ describe('deleteTrip', () => {
 
   it("touches nothing for someone who isn't the owner", async () => {
     const { client, calls } = fakeSupabase({ 'trips.select': [trip(OWNER, ['t1/a.pdf'])] });
-    await expect(deleteTrip(client, 'user-2', 't1')).rejects.toThrow('owner');
+    await expect(deleteTrip(client, 'user-2', 't1')).rejects.toThrow('Trail Captain');
     expect(ops(calls)).toEqual(['trips.select']);
   });
 

@@ -139,7 +139,7 @@ export async function updateTrip(supabase: Client, tripId: string, input: Create
 export async function deleteTrip(supabase: Client, userId: string, tripId: string): Promise<void> {
   const trip = await supabase.from('trips').select('owner_id, documents(storage_path)').eq('id', tripId).single();
   if (trip.error) throw trip.error;
-  if (trip.data.owner_id !== userId) throw new Error("Only the trip's owner can delete it.");
+  if (trip.data.owner_id !== userId) throw new Error("Only the Trail Captain can delete this trip.");
 
   const paths = (trip.data.documents ?? []).map((d) => d.storage_path);
   if (paths.length > 0) {

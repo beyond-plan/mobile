@@ -11,7 +11,7 @@ import {
 import { fakeSupabase as fakeClient } from '@/test-support/fakeSupabase';
 
 const TRIP: ActivityTrip = { id: 'trip-1', destination: 'Switzerland', startDate: '2026-06-10', endDate: '2026-06-20' };
-const INPUT: ActivityInput = { kind: 'flight', title: ' Fly to Zurich ', subtitle: '  ', date: '2026-06-10', time: '8:05' };
+const INPUT: ActivityInput = { kind: 'flight', title: ' Fly to Zurich ', subtitle: '  ', date: '2026-06-10', time: '8:05', audience: 'everyone' };
 
 describe('normalizeTime', () => {
   it('accepts 24-hour times and pads the hour', () => {
@@ -62,7 +62,7 @@ describe('addActivity', () => {
     });
     await expect(addActivity(client, 'trip-1', INPUT)).resolves.toBe('act-1');
     expect(calls.map((c) => `${c.table}.${c.op}`)).toEqual(['itinerary_days.select', 'itinerary_activities.insert']);
-    expect(calls[1].values).toEqual({ day_id: 'day-1', kind: 'flight', title: 'Fly to Zurich', subtitle: null, time: '08:05' });
+    expect(calls[1].values).toEqual({ day_id: 'day-1', kind: 'flight', title: 'Fly to Zurich', subtitle: null, time: '08:05', audience: 'everyone' });
   });
 
   it('creates the day the first time a date is used', async () => {
@@ -176,7 +176,7 @@ describe('fetchActivityFormData', () => {
     expect(result.existing).toEqual({
       id: 'act-1',
       dayId: 'day-1',
-      input: { kind: 'flight', title: 'Fly', subtitle: '', date: '2026-06-10', time: '08:05' },
+      input: { kind: 'flight', title: 'Fly', subtitle: '', date: '2026-06-10', time: '08:05', audience: 'everyone' },
     });
   });
 

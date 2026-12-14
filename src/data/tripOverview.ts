@@ -53,7 +53,7 @@ export function assembleTripOverviewProps(
 
   return {
     locale,
-    destination: trip.destination,
+    destination: trip.destination_label ?? trip.destination,
     heroImageSource,
     heroImageLabel,
     dateRange: formatDateRange(trip.start_date, trip.end_date, locale),

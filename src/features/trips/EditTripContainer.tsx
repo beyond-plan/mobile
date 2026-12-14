@@ -72,8 +72,14 @@ function EditTripForm({ source, onBack }: { source: TripEditSource; onBack: () =
         setDestinationConfirmed(true);
       }}
       onChangeDestination={() => {
-        set({ destination: '' });
+        set({ destination: '', country: null });
         setDestinationConfirmed(false);
+      }}
+      stops={{
+        country: input.country ?? null,
+        onCountryChange: (country) => set({ country }),
+        extra: input.extraStops ?? [],
+        onExtraChange: (extraStops) => set({ extraStops }),
       }}
       startDate={input.startDate}
       onStartDateChange={(startDate) => set({ startDate })}

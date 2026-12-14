@@ -19,6 +19,7 @@ type TripRow = Database['public']['Tables']['trips']['Row'];
 const SAMPLE_TRIP: TripRow = {
   id: 'trip-123',
   owner_id: 'user-1',
+  destination_label: null,
   destination: 'Switzerland',
   start_date: '2026-06-10',
   end_date: '2026-06-20',

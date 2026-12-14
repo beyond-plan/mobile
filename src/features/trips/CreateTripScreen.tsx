@@ -21,7 +21,10 @@ import { ArrowLeft, ArrowRight, ChevronDown, MapPin } from '@/components/ui/icon
 import { CURRENCY_OPTIONS, currencyText, searchCurrencies } from '@/data/currencies';
 import { normalizeDestination, searchDestinations } from '@/data/destinations';
 import type { CreateTripFieldErrors } from '@/data/trips';
+import type { TripStop } from '@/data/tripStops';
 import { provisional } from '@/theme/provisional';
+
+import { StopsField } from './StopsField';
 import { spacing } from '@/theme/tokens';
 import tokens from '@/theme/tokens.json';
 
@@ -48,6 +51,8 @@ export type CreateTripScreenProps = {
   submitting: boolean;
   onSubmit: () => void;
   onBack: () => void;
+  /** Which country, and more cities after the destination. Omit to hide the cities section. */
+  stops?: { country: string | null; onCountryChange: (country: string | null) => void; extra: TripStop[]; onExtraChange: (stops: TripStop[]) => void };
   /** The next six are for Edit trip, which uses this same form; Create Trip passes none of them. */
   testID?: string;
   title?: string;
@@ -99,6 +104,7 @@ export function CreateTripScreen({
   currencyLockedMessage,
   onDeleteTrip,
   planB,
+  stops,
 }: CreateTripScreenProps) {
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [currencyQuery, setCurrencyQuery] = useState('');
@@ -196,6 +202,17 @@ export function CreateTripScreen({
           ) : null}
         </View>
       )}
+
+      {stops && destinationConfirmed ? (
+        <StopsField
+          destination={destinationQuery}
+          country={stops.country}
+          onCountryChange={stops.onCountryChange}
+          extraStops={stops.extra}
+          onExtraStopsChange={stops.onExtraChange}
+          disabled={submitting}
+        />
+      ) : null}
 
       <View style={{ gap: spacing.grid }}>
         <View className="flex-row" style={{ gap: spacing.grid }}>

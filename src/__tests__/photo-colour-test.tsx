@@ -17,7 +17,7 @@ const renderScreen = (ui: ReactElement) => render(<SafeAreaProvider initialMetri
 
 type TripRow = Database['public']['Tables']['trips']['Row'];
 const trip = (o: Partial<TripRow> = {}): TripRow => ({
-  id: 't1', owner_id: 'u1', destination: 'Switzerland', start_date: '2027-06-10', end_date: '2027-06-20', status: 'planning', currency: 'INR',
+  id: 't1', owner_id: 'u1', destination_label: null, destination: 'Switzerland', start_date: '2027-06-10', end_date: '2027-06-20', status: 'planning', currency: 'INR',
   budget_allocated_minor: 0, budget_committed_minor: 0, hero_image_url: null, plan_b_body: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', ...o,
 });
 

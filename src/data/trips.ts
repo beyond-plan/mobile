@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { MAX_DESTINATION_LENGTH, normalizeDestination } from '@/data/destinations';
+import { buildStops, saveTripStops, tripLabel, type TripStop } from '@/data/tripStops';
 import { isValidCalendarDate } from '@/lib/calendar';
 import { formatDateRange } from '@/lib/dateFormat';
 import { currencyExponent } from '@/lib/money';
@@ -42,6 +43,10 @@ export type CreateTripInput = {
   currency: string;
   /** The backup plan shown in the Plan B banner. Only Edit trip has this field; blank removes it. */
   planB?: string;
+  /** The destination's country, when the suggestion list doesn't know it and the person chose one. */
+  country?: string | null;
+  /** More cities after the destination, in order. */
+  extraStops?: TripStop[];
 };
 
 /** Matches the database rule (supabase/migrations/20261207000000_trip_plan_b_length.sql). */
@@ -155,10 +160,24 @@ export async function createTrip(
     throw memberError;
   }
 
+  // Only a trip with several cities, or a country the list doesn't know, has anything to save; otherwise the
+  // destination is the one stop.
+  const stops = buildStops(input.destination, input.country, input.extraStops);
+  if (input.country != null || stops.length > 1) {
+    try {
+      await saveTripStops(supabase, trip.id, stops);
+    } catch (stopsError) {
+      const { error: cleanupError } = await supabase.from('trips').delete().eq('id', trip.id);
+      if (cleanupError) console.warn('Failed to clean up a trip after its stops failed to save:', cleanupError);
+      throw stopsError;
+    }
+    return { ...trip, destination_label: stops.length > 1 ? tripLabel(stops) : null };
+  }
+
   return trip;
 }
 
-export type TripsListItem = { id: string; destination: string; dateRange: string; /** Over: its photo stays black and white. */ past?: boolean };
+export type TripsListItem = { id: string; destination: string; /** Several stops: the name to show (e.g. Vietnam). The destination still picks the photo. */ title?: string; dateRange: string; /** Over: its photo stays black and white. */ past?: boolean };
 
 /** Pure — maps already-fetched trip rows to the Trips tab's minimal list-item shape (id, destination,
  * formatted date range). Used to tell "no trips yet" apart from a populated list. */
@@ -166,6 +185,7 @@ export function assembleTripsListItems(trips: readonly TripRow[], locale: string
   return trips.map((t) => ({
     id: t.id,
     destination: t.destination,
+    ...(t.destination_label ? { title: t.destination_label } : {}),
     dateRange: formatDateRange(t.start_date, t.end_date, locale),
     ...(isPastTrip(t, today) ? { past: true } : {}),
   }));

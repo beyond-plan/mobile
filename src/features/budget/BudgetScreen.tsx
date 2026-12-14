@@ -36,6 +36,8 @@ export type BudgetTotals = {
 export type BudgetTrip = {
   id: string;
   destination: string;
+  /** The name to show when the trip has several stops (e.g. Vietnam); the destination still picks the photo. */
+  title?: string;
   /** Display string, e.g. "Jun 10 – Jun 20". */
   dateRange: string;
   actualMinor: number;
@@ -181,14 +183,14 @@ function BudgetTripCard({ trip, fmt, onOpen }: { trip: BudgetTrip; fmt: (minor: 
   return (
     <PressableOpacity
       onPress={onOpen}
-      accessibilityLabel={`${trip.destination}: ${fmt(trip.actualMinor)} spent of ${fmt(trip.allocatedMinor)}, ${standing}`}
+      accessibilityLabel={`${trip.title ?? trip.destination}: ${fmt(trip.actualMinor)} spent of ${fmt(trip.allocatedMinor)}, ${standing}`}
       testID={`budget-trip-${trip.id}`}
       className="min-h-touch rounded-card bg-card"
       style={{ padding: provisional.cardPadding, gap: provisional.layout.group }}>
       <View className="flex-row items-center" style={{ gap: provisional.layout.group }}>
         <PhotoSurface source={photo.source} imageLabel={photo.general ? photo.label : `${trip.destination} thumbnail`} width={provisional.iconWellLarge} height={provisional.iconWellLarge} grayscale={trip.status === 'completed'} />
         <View className="flex-1">
-          <AppText variant="heading">{trip.destination}</AppText>
+          <AppText variant="heading">{trip.title ?? trip.destination}</AppText>
           <AppText variant="caption" tone="secondary">
             {trip.dateRange}
           </AppText>

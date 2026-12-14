@@ -4,9 +4,10 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { normalizeDestination } from '@/data/destinations';
+import { destinationCountry, normalizeDestination } from '@/data/destinations';
 import { DOCUMENTS_BUCKET } from '@/data/documents';
 import type { CreateTripInput } from '@/data/trips';
+import { buildStops, saveTripStops } from '@/data/tripStops';
 import { formatShortDate } from '@/lib/dateFormat';
 import { currencyExponent } from '@/lib/money';
 import type { Database } from '@/types/database';
@@ -46,7 +47,7 @@ function toAmountText(minor: number, currency: string): string {
 export async function fetchTripEditData(supabase: Client, tripId: string): Promise<TripEditSource> {
   const { data, error } = await supabase
     .from('trips')
-    .select('id, owner_id, destination, start_date, end_date, currency, budget_allocated_minor, plan_b_body, trip_members(user_id), expenses(id), repayments(id)')
+    .select('id, owner_id, destination, start_date, end_date, currency, budget_allocated_minor, plan_b_body, trip_members(user_id), expenses(id), repayments(id), trip_stops(city, country, position)')
     .eq('id', tripId)
     .single();
   if (error) throw error;
@@ -61,9 +62,20 @@ export async function fetchTripEditData(supabase: Client, tripId: string): Promi
       budgetAmount: toAmountText(data.budget_allocated_minor, data.currency),
       currency: data.currency,
       planB: data.plan_b_body ?? '',
+      ...stopFields(data.destination, data.trip_stops ?? []),
     },
     hasExpenses: (data.expenses ?? []).length + (data.repayments ?? []).length > 0,
     otherTravellerCount: (data.trip_members ?? []).filter((m) => m.user_id !== data.owner_id).length,
+  };
+}
+
+/** The form's country and extra cities from the stored stops (the first stop is the destination itself). */
+function stopFields(destination: string, rows: readonly { city: string; country: string | null; position: number }[]): Pick<CreateTripInput, 'country' | 'extraStops'> {
+  const stops = [...rows].sort((a, b) => a.position - b.position);
+  const first = stops[0];
+  return {
+    country: first && destinationCountry(destination) === null ? first.country : null,
+    extraStops: stops.slice(1).map((s) => ({ city: s.city, country: s.country })),
   };
 }
 
@@ -118,6 +130,11 @@ export async function updateTrip(supabase: Client, tripId: string, input: Create
     .select('id');
   if (error) throw error;
   if (!data || data.length === 0) throw new Error('Trip not found or not editable.');
+
+  // Only the Edit trip form sends the stops; tests and other callers that don't leave them as they are.
+  if (input.extraStops !== undefined) {
+    await saveTripStops(supabase, tripId, buildStops(input.destination, input.country, input.extraStops));
+  }
 
   if (outside.length > 0) {
     // The trip is already saved, so a failure here only leaves an empty day behind.

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { defaultCurrencyForLocale, DEFAULT_CURRENCY } from '@/data/currencies';
 import { createTrip, validateCreateTripInput, type CreateTripFieldErrors } from '@/data/trips';
+import type { TripStop } from '@/data/tripStops';
 import { CreateTripScreen } from '@/features/trips/CreateTripScreen';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 import { getSupabaseClient } from '@/lib/supabase/client';
@@ -16,6 +17,8 @@ export default function CreateTripRoute() {
   const { session } = useAuth();
   const [destinationQuery, setDestinationQuery] = useState('');
   const [destinationConfirmed, setDestinationConfirmed] = useState(false);
+  const [country, setCountry] = useState<string | null>(null);
+  const [extraStops, setExtraStops] = useState<TripStop[]>([]);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [budgetAmount, setBudgetAmount] = useState('');
@@ -58,7 +61,7 @@ export default function CreateTripRoute() {
       return;
     }
 
-    const input = { destination: destinationConfirmed ? destinationQuery : '', startDate, endDate, budgetAmount, currency };
+    const input = { destination: destinationConfirmed ? destinationQuery : '', startDate, endDate, budgetAmount, currency, country, extraStops };
     const errors = validateCreateTripInput(input);
     setFieldErrors(errors);
     if (errors) return;
@@ -87,7 +90,9 @@ export default function CreateTripRoute() {
       onChangeDestination={() => {
         setDestinationQuery('');
         setDestinationConfirmed(false);
+        setCountry(null);
       }}
+      stops={{ country, onCountryChange: setCountry, extra: extraStops, onExtraChange: setExtraStops }}
       startDate={startDate}
       onStartDateChange={setStartDate}
       endDate={endDate}

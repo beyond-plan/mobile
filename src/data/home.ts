@@ -25,6 +25,7 @@ function toHomeTrip(row: TripRow, locale: string, today: string): HomeTrip {
   return {
     id: row.id,
     destination: row.destination,
+    ...(row.destination_label ? { title: row.destination_label } : {}),
     dateRange: formatDateRange(row.start_date, row.end_date, locale),
     status: statusDisplay(effectiveTripStatus(row, today)),
     ...(isPastTrip(row, today) ? { past: true } : {}),
@@ -76,6 +77,7 @@ export function assembleHomeProps(
     ? {
         id: next.id,
         destination: next.destination,
+        ...(next.destination_label ? { title: next.destination_label } : {}),
         dateRange: formatDateRange(next.start_date, next.end_date, locale),
         durationLabel: formatDurationLabel(next.start_date, next.end_date),
         ...(next.start_date ? { countdownLabel: countdownLabel(next.start_date, today) } : {}),

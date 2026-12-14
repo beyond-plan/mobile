@@ -28,6 +28,7 @@ function toBudgetTrip(row: TripRow, locale: string, spentMinor: number, today: s
   return {
     id: row.id,
     destination: row.destination,
+    ...(row.destination_label ? { title: row.destination_label } : {}),
     dateRange: formatDateRange(row.start_date, row.end_date, locale),
     actualMinor: spentMinor,
     allocatedMinor: row.budget_allocated_minor,

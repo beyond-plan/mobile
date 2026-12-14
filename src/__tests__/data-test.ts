@@ -34,6 +34,7 @@ function makeTrip(overrides: Partial<TripRow>): TripRow {
   return {
     id: 'trip-1',
     owner_id: 'user-1',
+    destination_label: null,
     destination: 'Switzerland',
     start_date: '2026-06-10',
     end_date: '2026-06-20',

@@ -1,7 +1,6 @@
 # Trip stops and Trail Stamps (scope)
 
-Status: proposed 2026-12-14, decisions taken the same day (all recommendations accepted). Nothing built, no database
-change applied.
+Status: proposed 2026-12-14, decisions taken the same day (all recommendations accepted). **Phase 1a built 2026-12-14** (stops, Create and Edit trip, card names); migration `20261225000000_trip_stops.sql` applied to dev (access check 396 checks, 0 failing). Phases 1b and 2 to 4 not started.
 
 ## The problem
 
@@ -161,3 +160,13 @@ Data tests (stop ordering and day labels, backfill from the destination list, he
 "counts once the end date has passed", the 195 percentage, the 300 cap), screen tests (Create Trip chips, the "Which
 country?" question, Trail Stamps cards and Up next, manual add and delete), accessibility labels (flags are read as the
 country name), access-check SQL, privacy policy and help text, STATUS.md.
+
+## As built in phase 1a (differences from the plan above)
+
+- **Country is stored by name** (for example "Vietnam"), from the app's existing country list (the one the Emergency card and Passport screens use), not as an ISO code. Flag codes are added in phase 2, when Trail Stamps needs them.
+- **No backfill.** A trip with no stop rows is treated as one stop, its destination, so existing trips need no data change.
+- **`trips.destination` stays the first city** and keeps picking the photo, checklist, visa hint and emergency numbers; the new `trips.destination_label` (for example "Vietnam") is the name shown on the Home, Trips, Trip Overview and Budget cards when there are several cities. Other screens (invite preview, balances, documents) still show the first city.
+- **"Which country?" is optional.** It only appears for a place the list doesn't know, and it can be skipped.
+- **An extra city the list doesn't know takes the trip's country.** A suggested city in another country keeps its own.
+- **Hoi An was added** to the suggested destinations (it was missing).
+- **Deferred to phase 1b:** stop dates and the itinerary day labels ("Day 4 · Hoi An"); per-country checklist merging and per-country visa hints for trips that span countries (such trips use the first stop's country for now).

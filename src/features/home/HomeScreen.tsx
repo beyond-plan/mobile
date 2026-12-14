@@ -28,6 +28,8 @@ export type StatusDisplay = { label: string; tone: 'emphasis' | 'muted' };
 export type HomeTrip = {
   id: string;
   destination: string;
+  /** The name to show when the trip has several stops (e.g. Vietnam); the destination still picks the photo. */
+  title?: string;
   /** Display string, e.g. "Jun 10 – Jun 20" (date formatting is owned by the data layer). */
   dateRange: string;
   status: StatusDisplay;
@@ -38,6 +40,8 @@ export type HomeTrip = {
 export type HomeNextTrip = {
   id: string;
   destination: string;
+  /** The name to show when the trip has several stops (e.g. Vietnam); the destination still picks the photo. */
+  title?: string;
   dateRange: string;
   /** Display string, e.g. "10 Days". Null when a duration can't be computed (one or both dates
    * missing — dates are optional, 2026-11-28) — the separator and label are both omitted, not shown
@@ -197,7 +201,7 @@ function NextTripCard({ trip, onOpen }: { trip: HomeNextTrip; onOpen?: () => voi
             <AppText variant="overline" tone="ivory">
               Next trip
             </AppText>
-            <AppText variant="display">{trip.destination}</AppText>
+            <AppText variant="display">{trip.title ?? trip.destination}</AppText>
             <View className="flex-row items-center" style={{ gap: spacing.grid }}>
               <Icon icon={CalendarDays} size={provisional.icon.smallSize} />
               <AppText variant="label">
@@ -206,7 +210,7 @@ function NextTripCard({ trip, onOpen }: { trip: HomeNextTrip; onOpen?: () => voi
               </AppText>
             </View>
           </View>
-          <IconButton icon={ArrowRight} variant="ivory" accessibilityLabel={`${trip.destination} trip details`} onPress={onOpen} testID="next-trip-open" />
+          <IconButton icon={ArrowRight} variant="ivory" accessibilityLabel={`${trip.title ?? trip.destination} trip details`} onPress={onOpen} testID="next-trip-open" />
         </View>
       </View>
     </PhotoSurface>
@@ -218,7 +222,7 @@ function TripPhotoCard({ trip, onOpen }: { trip: HomeTrip; onOpen?: () => void }
   return (
     <PressableOpacity
       onPress={onOpen}
-      accessibilityLabel={`${trip.destination}, ${trip.dateRange}, ${trip.status.label}`}
+      accessibilityLabel={`${trip.title ?? trip.destination}, ${trip.dateRange}, ${trip.status.label}`}
       testID={`home-trip-open-${trip.id}`}
       className="min-h-touch">
       <View testID={`home-trip-${trip.id}`}>
@@ -233,7 +237,7 @@ function TripPhotoCard({ trip, onOpen }: { trip: HomeTrip; onOpen?: () => void }
             <StatusPill label={trip.status.label} tone={trip.status.tone} />
             <View>
               <AppText variant="heading" numberOfLines={2}>
-                {trip.destination}
+                {trip.title ?? trip.destination}
               </AppText>
               <AppText variant="caption">{trip.dateRange}</AppText>
             </View>

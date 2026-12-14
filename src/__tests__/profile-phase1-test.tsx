@@ -16,22 +16,27 @@ const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top:
 const renderScreen = (ui: ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>);
 
 describe('profile stats', () => {
-  it('counts trips, different places and days already away (both ends counted, never past today)', () => {
+  const trip = (id: string, destination: string, start_date: string | null, end_date: string | null) => ({ id, destination, destination_label: null, start_date, end_date, status: 'planning' });
+
+  it('counts trips, countries and cities of finished trips, and days already away (both ends counted, never past today)', () => {
     const rows = [
-      { destination: 'Goa', start_date: '2026-01-01', end_date: '2026-01-05' }, // 5 days, finished
-      { destination: ' goa ', start_date: '2026-03-10', end_date: '2026-03-10' }, // 1 day, same place again
-      { destination: 'Paris', start_date: '2026-06-08', end_date: '2026-06-20' }, // under way: 3 days to today
-      { destination: 'Tokyo', start_date: '2026-09-01', end_date: '2026-09-09' }, // not started
-      { destination: 'Kyoto', start_date: null, end_date: null }, // no dates
+      trip('a', 'Goa', '2026-01-01', '2026-01-05'), // 5 days, finished
+      trip('b', ' goa ', '2026-03-10', '2026-03-10'), // 1 day, same place again
+      trip('c', 'Paris', '2026-06-08', '2026-06-20'), // under way: 3 days to today, not finished
+      trip('d', 'Tokyo', '2026-09-01', '2026-09-09'), // not started
+      trip('e', 'Kyoto', null, null), // no dates
     ];
-    expect(computeProfileStats(rows, '2026-06-10')).toEqual({ trips: 5, places: 4, daysAway: 9 });
-    expect(computeProfileStats([], '2026-06-10')).toEqual({ trips: 0, places: 0, daysAway: 0 });
+    expect(computeProfileStats(rows, [], '2026-06-10')).toEqual({ trips: 5, countries: 1, cities: 1, daysAway: 9, flags: ['🇮🇳'] });
+    expect(computeProfileStats([], [], '2026-06-10')).toEqual({ trips: 0, countries: 0, cities: 0, daysAway: 0, flags: [] });
   });
 
-  it('reads the trips the person is on', async () => {
-    const { client, calls } = fakeSupabase({ 'trips.select': [{ data: [{ destination: 'Goa', start_date: '2026-01-01', end_date: '2026-01-02' }] }] });
-    expect(await fetchProfileStats(client, '2026-06-10')).toEqual({ trips: 1, places: 1, daysAway: 2 });
-    expect(calls[0].table).toBe('trips');
+  it('reads the trips and stops the person can see', async () => {
+    const { client, calls } = fakeSupabase({
+      'trips.select': [{ data: [{ id: 't1', destination: 'Goa', destination_label: null, start_date: '2026-01-01', end_date: '2026-01-02', status: 'completed' }] }],
+      'trip_stops.select': [{ data: [] }],
+    });
+    expect(await fetchProfileStats(client, '2026-06-10')).toEqual({ trips: 1, countries: 1, cities: 1, daysAway: 2, flags: ['🇮🇳'] });
+    expect(calls.map((c) => c.table).sort()).toEqual(['trip_stops', 'trips']);
     await expect(fetchProfileStats(fakeSupabase({ 'trips.select': [{ error: { message: 'x' } }] }).client, '2026-06-10')).rejects.toBeTruthy();
   });
 });
@@ -148,7 +153,8 @@ describe('Profile page', () => {
       <ProfileScreen
         {...base}
         profile={{ name: 'Asha Rao', email: 'asha@example.invalid', photoUrl: null }}
-        stats={{ trips: 1, places: 2, daysAway: 9 }}
+        stats={{ trips: 1, countries: 2, cities: 3, daysAway: 9, flags: ['🇮🇳', '🇻🇳'] }}
+        onOpenTrailStamps={() => calls.push('stamps')}
         onOpenMyDocuments={() => calls.push('docs')}
         onOpenEmergencyContact={() => calls.push('emergency')}
         onOpenHelp={() => calls.push('help')}
@@ -158,13 +164,17 @@ describe('Profile page', () => {
       />,
     );
     expect(screen.getByLabelText('1 Trip')).toBeTruthy();
-    expect(screen.getByLabelText('2 Places')).toBeTruthy();
+    expect(screen.getByLabelText('2 Countries')).toBeTruthy();
+    expect(screen.getByLabelText('3 Cities')).toBeTruthy();
+    expect(screen.getByText('2 countries · 3 cities')).toBeTruthy();
+    expect(screen.getByLabelText('Trail Stamps, 2 countries · 3 cities')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('profile-trail-stamps'));
     expect(screen.getByLabelText('9 Days away')).toBeTruthy();
     for (const title of ['Your travel', 'Help and about', 'Account']) expect(screen.getByText(title)).toBeTruthy();
     for (const id of ['profile-my-documents', 'profile-emergency-contact', 'profile-help', 'profile-about', 'profile-privacy', 'profile-delete-account']) {
       await fireEvent.press(screen.getByTestId(id));
     }
-    expect(calls).toEqual(['docs', 'emergency', 'help', 'about', 'privacy', 'delete']);
+    expect(calls).toEqual(['stamps', 'docs', 'emergency', 'help', 'about', 'privacy', 'delete']);
   });
 
   it('leaves out numbers and groups that have nothing to show', async () => {

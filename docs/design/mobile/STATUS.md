@@ -120,3 +120,4 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 - **Trip stops** (2026-12-14, phase 1a): a trip can have several cities in one country; Create and Edit trip get "Add another city" and, for a place the list doesn't know, an optional "Which country?". Cards show the country name (for example "Vietnam") when there are several cities. Migration `20261225000000_trip_stops.sql` applied to dev. Scope: `docs/product/trip-stops-and-trail-stamps-scope.md`.
 
 - **Trip stops, phase 1b** (2026-12-14): optional nights per city on Create and Edit trip, and a "Day 4 · Hoi An" label under the Itinerary day selector when every city but the last has nights. Migration `20261226000000_trip_stop_nights.sql` applied to dev.
+- 2026-12-14: Trail Stamps (phase 2) built: Profile card and `/trail-stamps` page (country photo cards, Up next), Profile numbers now Countries and Cities. No approved design; Trips card style reused. Awaiting review.

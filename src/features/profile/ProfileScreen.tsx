@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { AnnouncedText, AppText, Avatar, Button, Card, Divider, Icon, PressableOpacity, Screen, SectionHeader, TitleBlock } from '@/components/ui';
 import { ChevronRight } from '@/components/ui/icons';
 import type { ProfileStats } from '@/data/profileStats';
+import { stampsSummary } from '@/data/trailStamps';
 import { provisional } from '@/theme/provisional';
 import { spacing } from '@/theme/tokens';
 
@@ -24,6 +25,8 @@ export type ProfileScreenProps = {
   onOpenEmergencyContact?: () => void;
   onOpenUpiId?: () => void;
   onOpenPassport?: () => void;
+  /** Opens Trail Stamps, the countries and cities travelled. */
+  onOpenTrailStamps?: () => void;
   /** Plays the intro pages again. */
   onOpenIntro?: () => void;
   onOpenHelp?: () => void;
@@ -55,6 +58,7 @@ export function ProfileScreen({
   onOpenEmergencyContact,
   onOpenUpiId,
   onOpenPassport,
+  onOpenTrailStamps,
   onOpenIntro,
   onOpenHelp,
   onOpenAbout,
@@ -120,7 +124,8 @@ export function ProfileScreen({
           <View className="flex-row">
             {[
               { label: stats.trips === 1 ? 'Trip' : 'Trips', value: stats.trips, id: 'trips' },
-              { label: stats.places === 1 ? 'Place' : 'Places', value: stats.places, id: 'places' },
+              { label: stats.countries === 1 ? 'Country' : 'Countries', value: stats.countries, id: 'countries' },
+              { label: stats.cities === 1 ? 'City' : 'Cities', value: stats.cities, id: 'cities' },
               { label: 'Days away', value: stats.daysAway, id: 'days' },
             ].map((s) => (
               <View key={s.id} className="flex-1 items-center" accessible accessibilityLabel={`${s.value} ${s.label}`} testID={`profile-stat-${s.id}`}>
@@ -130,6 +135,25 @@ export function ProfileScreen({
                 </AppText>
               </View>
             ))}
+          </View>
+        </Card>
+      ) : null}
+
+      {stats && onOpenTrailStamps ? (
+        <Card surface="dark" onPress={onOpenTrailStamps} accessibilityLabel={`Trail Stamps, ${stampsSummary(stats)}`} testID="profile-trail-stamps">
+          <View className="flex-row items-center justify-between" style={{ gap: spacing.grid }}>
+            <View className="flex-1" style={{ gap: spacing.grid / 2 }}>
+              <AppText variant="heading">Trail Stamps</AppText>
+              <AppText variant="label" tone="secondary" testID="profile-trail-stamps-summary">
+                {stats.countries === 0 ? 'Your countries and cities will appear here once a trip is over.' : stampsSummary(stats)}
+              </AppText>
+              {stats.flags.length > 0 ? (
+                <AppText variant="heading" aria-hidden testID="profile-trail-stamps-flags">
+                  {stats.flags.join(' ')}
+                </AppText>
+              ) : null}
+            </View>
+            <Icon icon={ChevronRight} tone="secondaryText" size={provisional.icon.smallSize} />
           </View>
         </Card>
       ) : null}

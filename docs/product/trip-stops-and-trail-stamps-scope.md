@@ -1,6 +1,6 @@
 # Trip stops and Trail Stamps (scope)
 
-Status: proposed 2026-12-14, decisions taken the same day (all recommendations accepted). **Phase 1a built and applied to dev 2026-12-14** (stops, Create and Edit trip, card names; access check 396 checks, 0 failing). **Phase 1b built 2026-12-14** (nights per city and the Itinerary day label); migration `20261226000000_trip_stop_nights.sql` applied to dev (access check 400 checks, 0 failing). Phases 2 to 4 not started.
+Status: proposed 2026-12-14, decisions taken the same day (all recommendations accepted). **Phase 1a built and applied to dev 2026-12-14** (stops, Create and Edit trip, card names; access check 396 checks, 0 failing). **Phase 1b built 2026-12-14** (nights per city and the Itinerary day label); migration `20261226000000_trip_stop_nights.sql` applied to dev (access check 400 checks, 0 failing). **Phase 2 (Trail Stamps page) built 2026-12-14**, no database change. Phases 3 and 4 not started.
 
 ## The problem
 
@@ -178,3 +178,13 @@ country name), access-check SQL, privacy policy and help text, STATUS.md.
 - **Itinerary:** under the day selector, "Day 4 · Hoi An" in ivory. It shows only when the trip has several cities, a start date, and every city but the last has nights. Otherwise nothing changes.
 - **Database:** one new optional column `trip_stops.nights` (1 to 365) and the same `set_trip_stops` function accepting it. The older `starts_on` / `ends_on` columns stay but are unused.
 - **Still deferred:** per-country checklist merging and per-country visa hints for a trip that spans countries (it uses the first city's country), and a separate "which city" when adding an activity (a new activity just takes its day).
+
+## As built in phase 2
+
+- **Where:** a "Trail Stamps" card on Profile under the numbers (summary line and up to five flags) opens the page (`src/app/trail-stamps.tsx`). No database change: it is worked out from the person's trips and their stops.
+- **Counts:** a trip counts once its end date has passed. Each country gets one card (most recent first) with the cities in visit order, the year of the latest trip, and a colour photo (first city with its own photo, else the country's, else the general photo). Tapping opens the trip, or the Trips tab when several trips share the country. Trips still ahead (or with no end date) show under "Up next", earliest first, with month and year.
+- **Header line:** "5 countries · 14 cities · 3% of the world". The percent is rounded down and left out below 1% (one country is 0.5%, so it shows from 2 countries). It divides by 195; the country list has 194 of them (North Korea is not in it) plus territories, and territories (for example Hong Kong, Puerto Rico) get a stamp but are not counted in the percent (`src/data/countryCodes.ts`).
+- **Cities as a line, not chips** ("Hanoi · Hoi An · Da Nang" on the photo), to keep the Trips card style. A place the list doesn't know and has no country is left off until a country is set (the Trail Captain can set one in Edit trip).
+- **Profile numbers:** "Places" became "Countries" and "Cities" (both from finished trips, the same as Trail Stamps), next to Trips and Days away.
+- **Flags** are emoji from a country-name to two-letter-code list; places with no flag (Abkhazia, Northern Cyprus, South Ossetia, Transnistria, Akrotiri and Dhekelia) show a stamp without one.
+- **Privacy policy:** no change needed yet (only data you already have); phase 3 adds the line about places you add yourself.

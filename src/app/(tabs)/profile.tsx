@@ -61,6 +61,7 @@ export default function ProfileRoute() {
       onOpenEmergencyContact={() => router.push('/emergency-contact')}
       onOpenUpiId={() => router.push('/upi-id')}
       onOpenPassport={() => router.push('/passport')}
+      onOpenTrailStamps={() => router.push('/trail-stamps')}
       onOpenHelp={() => router.push('/help')}
       onOpenAbout={() => router.push('/about')}
       onSignOut={handleSignOut}

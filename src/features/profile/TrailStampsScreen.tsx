@@ -1,0 +1,134 @@
+import { View } from 'react-native';
+
+import { AnnouncedText, AppText, Button, EmptyState, IconButton, PhotoSurface, PressableOpacity, Screen, ScreenHeader, SectionHeader, TitleBlock } from '@/components/ui';
+import { ArrowLeft, MapPin } from '@/components/ui/icons';
+import { stampsSummary, type CountryStamp, type TrailStamps, type UpNext } from '@/data/trailStamps';
+import { Placeholders } from '@/features/common/RouteStatusScreens';
+import { destinationPhoto } from '@/lib/destinationPhotos';
+import { provisional } from '@/theme/provisional';
+import { spacing } from '@/theme/tokens';
+
+export type TrailStampsScreenProps = {
+  /** null while loading. */
+  data: TrailStamps | null;
+  errorMessage: string | null;
+  onRetry: () => void;
+  onBack: () => void;
+  /** A country card opens its trips: the trip itself when there is one, the Trips tab when there are several. */
+  onOpenCountry?: (tripIds: readonly string[]) => void;
+  onOpenTrip?: (tripId: string) => void;
+};
+
+/**
+ * Trail Stamps: one card per country travelled, most recent first, then "Up next" for trips still ahead. Private to the
+ * person. No approved design (sketch in docs/product/trip-stops-and-trail-stamps-scope.md): the Trips list card style
+ * (colour photo, text on the fade) with a flag and the year added. Flags are emoji, so they need no artwork.
+ */
+export function TrailStampsScreen({ data, errorMessage, onRetry, onBack, onOpenCountry, onOpenTrip }: TrailStampsScreenProps) {
+  const loading = data === null && !errorMessage;
+  const empty = data !== null && data.stamps.length === 0;
+  const subtitle = data && data.stamps.length > 0 ? `${stampsSummary(data)}${data.percentOfWorld ? ` · ${data.percentOfWorld}% of the world` : ''}` : undefined;
+
+  return (
+    <Screen
+      testID="trail-stamps-screen"
+      growContent={!!errorMessage}
+      header={<ScreenHeader left={<IconButton icon={ArrowLeft} accessibilityLabel="Back" onPress={onBack} testID="trail-stamps-back" />} />}>
+      <TitleBlock title="Trail Stamps" subtitle={subtitle} />
+
+      {errorMessage ? (
+        <View className="flex-1 items-center justify-center" style={{ gap: provisional.layout.group }}>
+          <AnnouncedText variant="body" tone="secondary" className="text-center" testID="trail-stamps-error">
+            {errorMessage}
+          </AnnouncedText>
+          <Button label="Retry" variant="dark" onPress={onRetry} testID="trail-stamps-retry" />
+        </View>
+      ) : loading ? (
+        <View style={{ gap: spacing.grid }}>
+          <AppText variant="label" tone="secondary" testID="trail-stamps-loading">
+            Loading…
+          </AppText>
+          <Placeholders />
+        </View>
+      ) : (
+        <>
+          {empty ? (
+            <View testID="trail-stamps-empty">
+              <EmptyState icon={MapPin} title="No stamps yet" body="Each country you travel to gets a stamp here once the trip is over." />
+            </View>
+          ) : (
+            <View style={{ gap: provisional.layout.group }}>
+              {data!.stamps.map((s) => (
+                <StampCard key={s.country} stamp={s} onPress={onOpenCountry ? () => onOpenCountry(s.tripIds) : undefined} />
+              ))}
+            </View>
+          )}
+
+          {data!.upNext.length > 0 ? (
+            <View style={{ gap: spacing.grid }} testID="trail-stamps-up-next">
+              <SectionHeader title="Up next" />
+              <View style={{ gap: spacing.grid }}>
+                {data!.upNext.map((u) => (
+                  <UpNextRow key={u.tripId} item={u} onPress={onOpenTrip ? () => onOpenTrip(u.tripId) : undefined} />
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </>
+      )}
+    </Screen>
+  );
+}
+
+function StampCard({ stamp, onPress }: { stamp: CountryStamp; onPress?: () => void }) {
+  // The first city with its own photo, else the country's own, else the general photo.
+  const photo = [...stamp.photoCities, stamp.country].map(destinationPhoto).find((p) => !p.general) ?? destinationPhoto(stamp.country);
+  const trips = stamp.tripIds.length;
+  const label = [stamp.country, stamp.year ? String(stamp.year) : null, stamp.cities.join(', '), `${trips} ${trips === 1 ? 'trip' : 'trips'}`].filter(Boolean).join(', ');
+  return (
+    <PressableOpacity onPress={onPress} accessibilityLabel={label} accessibilityRole={onPress ? 'button' : undefined} testID={`trail-stamp-${stamp.country}`}>
+      <PhotoSurface source={photo.source} imageLabel={photo.label} height={provisional.hero.listCard}>
+        <View className="flex-1 justify-between" style={{ padding: spacing.screenMargin }}>
+          <View className="flex-row items-start justify-between">
+            <AppText variant="display" aria-hidden>
+              {stamp.flag ?? ''}
+            </AppText>
+            {stamp.year ? <AppText variant="labelEmphasis">{String(stamp.year)}</AppText> : null}
+          </View>
+          <View>
+            <AppText variant="title" numberOfLines={1}>
+              {stamp.country}
+            </AppText>
+            <AppText variant="label" numberOfLines={2} testID={`trail-stamp-cities-${stamp.country}`}>
+              {stamp.cities.join(' · ')}
+            </AppText>
+          </View>
+        </View>
+      </PhotoSurface>
+    </PressableOpacity>
+  );
+}
+
+function UpNextRow({ item, onPress }: { item: UpNext; onPress?: () => void }) {
+  return (
+    <PressableOpacity
+      onPress={onPress}
+      accessibilityLabel={`${item.title}${item.when ? `, ${item.when}` : ''}`}
+      accessibilityRole={onPress ? 'button' : undefined}
+      className="min-h-touch flex-row items-center rounded-card bg-card"
+      style={{ padding: provisional.cardPadding, gap: spacing.grid }}
+      testID={`trail-up-next-${item.tripId}`}>
+      <AppText variant="heading" aria-hidden>
+        {item.flag ?? ''}
+      </AppText>
+      <View className="flex-1">
+        <AppText variant="body">{item.title}</AppText>
+        {item.when ? (
+          <AppText variant="caption" tone="secondary">
+            {item.when}
+          </AppText>
+        ) : null}
+      </View>
+    </PressableOpacity>
+  );
+}

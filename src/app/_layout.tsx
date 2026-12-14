@@ -90,6 +90,7 @@ function RootLayoutNav() {
         <Stack.Screen name="emergency-contact" options={{ headerShown: false }} />
         <Stack.Screen name="upi-id" options={{ headerShown: false }} />
         <Stack.Screen name="passport" options={{ headerShown: false }} />
+        <Stack.Screen name="trail-stamps" options={{ headerShown: false }} />
         <Stack.Screen name="emergency-card" options={{ headerShown: false }} />
         <Stack.Screen name="help" options={{ headerShown: false }} />
         <Stack.Screen name="about" options={{ headerShown: false }} />

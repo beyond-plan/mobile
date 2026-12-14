@@ -316,6 +316,10 @@ begin
     ('anon', 'reads stops',                  'select count(*) from public.trip_stops', 'blocked'),
     ('B', 'writes the stops table directly', 'insert into public.trip_stops (trip_id, position, city) values (@trip_a, 0, ''Hanoi'')', 'blocked'),
     ('B', 'edits the card name directly',    'update public.trips set destination_label = ''Hacked'' where id = @trip_a', 'blocked'),
+    ('A', 'sets nights on a stop',           'select count(*) from (select public.set_trip_stops(@trip_a, ''[{"city":"Hanoi","nights":3},{"city":"Hoi An"}]''::jsonb, null)) s', 'allowed'),
+    ('A', 'sets zero nights',                'select count(*) from (select public.set_trip_stops(@trip_a, ''[{"city":"Hanoi","nights":0},{"city":"Hoi An"}]''::jsonb, null)) s', 'refused'),
+    ('A', 'sets 400 nights',                 'select count(*) from (select public.set_trip_stops(@trip_a, ''[{"city":"Hanoi","nights":400},{"city":"Hoi An"}]''::jsonb, null)) s', 'refused'),
+    ('B', 'sets nights as a traveller',      'select count(*) from (select public.set_trip_stops(@trip_a, ''[{"city":"Hanoi","nights":3}]''::jsonb, null)) s', 'blocked'),
     -- General documents (A keeps one; B is on A's trip, C is not)
     ('A', 'lists own general documents',     'select count(*) from public.personal_documents', 'n=1'),
     ('B', 'lists A''s general documents',    'select count(*) from public.personal_documents where user_id = @a', 'n=0'),

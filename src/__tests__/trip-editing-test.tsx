@@ -48,7 +48,7 @@ describe('fetchTripEditData', () => {
     });
     await expect(fetchTripEditData(client, 't1')).resolves.toEqual({
       id: 't1', ownerId: OWNER, hasExpenses: true, otherTravellerCount: 1,
-      input: { destination: 'Dubai', startDate: '', endDate: '', budgetAmount: '1500.5', currency: 'INR', planB: '', country: null, extraStops: [] },
+      input: { destination: 'Dubai', startDate: '', endDate: '', budgetAmount: '1500.5', currency: 'INR', planB: '', country: null, firstNights: null, extraStops: [] },
     });
   });
 });

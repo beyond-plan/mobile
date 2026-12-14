@@ -52,7 +52,14 @@ export type CreateTripScreenProps = {
   onSubmit: () => void;
   onBack: () => void;
   /** Which country, and more cities after the destination. Omit to hide the cities section. */
-  stops?: { country: string | null; onCountryChange: (country: string | null) => void; extra: TripStop[]; onExtraChange: (stops: TripStop[]) => void };
+  stops?: {
+    country: string | null;
+    onCountryChange: (country: string | null) => void;
+    extra: TripStop[];
+    onExtraChange: (stops: TripStop[]) => void;
+    firstNights: number | null;
+    onFirstNightsChange: (nights: number | null) => void;
+  };
   /** The next six are for Edit trip, which uses this same form; Create Trip passes none of them. */
   testID?: string;
   title?: string;
@@ -210,6 +217,8 @@ export function CreateTripScreen({
           onCountryChange={stops.onCountryChange}
           extraStops={stops.extra}
           onExtraStopsChange={stops.onExtraChange}
+          firstNights={stops.firstNights}
+          onFirstNightsChange={stops.onFirstNightsChange}
           disabled={submitting}
         />
       ) : null}

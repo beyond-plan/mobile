@@ -19,6 +19,7 @@ export default function CreateTripRoute() {
   const [destinationConfirmed, setDestinationConfirmed] = useState(false);
   const [country, setCountry] = useState<string | null>(null);
   const [extraStops, setExtraStops] = useState<TripStop[]>([]);
+  const [firstNights, setFirstNights] = useState<number | null>(null);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [budgetAmount, setBudgetAmount] = useState('');
@@ -61,7 +62,7 @@ export default function CreateTripRoute() {
       return;
     }
 
-    const input = { destination: destinationConfirmed ? destinationQuery : '', startDate, endDate, budgetAmount, currency, country, extraStops };
+    const input = { destination: destinationConfirmed ? destinationQuery : '', startDate, endDate, budgetAmount, currency, country, extraStops, firstNights };
     const errors = validateCreateTripInput(input);
     setFieldErrors(errors);
     if (errors) return;
@@ -92,7 +93,7 @@ export default function CreateTripRoute() {
         setDestinationConfirmed(false);
         setCountry(null);
       }}
-      stops={{ country, onCountryChange: setCountry, extra: extraStops, onExtraChange: setExtraStops }}
+      stops={{ country, onCountryChange: setCountry, extra: extraStops, onExtraChange: setExtraStops, firstNights, onFirstNightsChange: setFirstNights }}
       startDate={startDate}
       onStartDateChange={setStartDate}
       endDate={endDate}

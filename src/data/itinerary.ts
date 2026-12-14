@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { spentByDate } from '@/data/expenses';
 import { getPhotoUrl } from '@/data/profile';
 import { isValidCalendarDate } from '@/data/trips';
+import { stopForDay, type TripStop } from '@/data/tripStops';
 import type { ActivityAudience, ActivityKind, ActivityPerson, ItineraryActivity, ItineraryDay, ItineraryScreenProps } from '@/features/itinerary/ItineraryScreen';
 import { formatDateRange, formatShortDate, formatTimeOfDay, formatWeekday } from '@/lib/dateFormat';
 import { normalizeTime } from '@/lib/timeOfDay';
@@ -25,6 +26,8 @@ export type ItinerarySourceData = {
   meId?: string;
   /** Each person's join or skip. Absent rows fall back to the activity's audience. */
   choices?: readonly ChoiceRow[];
+  /** The trip's stops in order, for "Day 4 · Hoi An". Absent or a single stop: no label. */
+  stops?: readonly TripStop[];
 };
 
 export type ChoiceRow = { activity_id: string; user_id: string; going: boolean };
@@ -94,6 +97,12 @@ function toActivity(
   return { ...base, going: meGoing, goers, totalCount: people.length, split: audience === 'optional' || goers.length < people.length };
 }
 
+/** "Day 4 · Hoi An" for a trip with several stops and nights set; nothing otherwise. */
+function dayLabelFor(stops: readonly TripStop[] | undefined, tripStart: string | null, date: string): { dayLabel?: string } {
+  const found = stopForDay(stops ?? [], tripStart, date);
+  return found ? { dayLabel: `Day ${found.dayNumber} · ${found.city}` } : {};
+}
+
 /** Pure — maps already-fetched rows to ItineraryScreen's props. Unit-tested without a live project. */
 export function assembleItineraryProps(
   data: ItinerarySourceData,
@@ -130,6 +139,7 @@ export function assembleItineraryProps(
       isoDate: day.date,
       budget,
       activities: dayActivities,
+      ...dayLabelFor(data.stops, trip.start_date, day.date),
     };
   });
 
@@ -147,13 +157,16 @@ export function assembleItineraryProps(
 }
 
 export async function fetchItineraryData(supabase: SupabaseClient<Database>, tripId: string, meId?: string): Promise<ItinerarySourceData> {
-  const [tripResult, daysResult, expensesResult, extras] = await Promise.all([
+  const [tripResult, daysResult, expensesResult, extras, stopsResult] = await Promise.all([
     supabase.from('trips').select('*').eq('id', tripId).single(),
     supabase.from('itinerary_days').select('*').eq('trip_id', tripId),
     supabase.from('expenses').select('spent_on, amount_minor').eq('trip_id', tripId),
     fetchPeopleAndChoices(supabase, tripId),
+    supabase.from('trip_stops').select('city, country, nights, position').eq('trip_id', tripId).order('position'),
   ]);
-  const who = extras ? { people: extras.people, choices: extras.choices, meId } : {};
+  // The day labels are a bonus: if the stops can't load, the days show without them.
+  const stops = stopsResult.error ? [] : (stopsResult.data ?? []).map((r) => ({ city: r.city, country: r.country, nights: r.nights }));
+  const who = { ...(extras ? { people: extras.people, choices: extras.choices, meId } : {}), stops };
   if (tripResult.error) throw tripResult.error;
   if (daysResult.error) throw daysResult.error;
   if (expensesResult.error) throw expensesResult.error;

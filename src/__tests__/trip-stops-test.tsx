@@ -7,7 +7,9 @@ import { COUNTRIES } from '@/data/emergencyCard';
 import { assembleHomeProps } from '@/data/home';
 import { createTrip, assembleTripsListItems } from '@/data/trips';
 import { fetchTripEditData, updateTrip } from '@/data/tripEditing';
-import { buildStops, saveTripStops, stopsOrDestination, tripLabel, type TripStop } from '@/data/tripStops';
+import { assembleItineraryProps } from '@/data/itinerary';
+import { buildStops, saveTripStops, stopForDay, stopsOrDestination, tripLabel, type TripStop } from '@/data/tripStops';
+import { ItineraryScreen } from '@/features/itinerary/ItineraryScreen';
 import { StopsField } from '@/features/trips/StopsField';
 import { fakeSupabase } from '@/test-support/fakeSupabase';
 import type { Database } from '@/types/database';
@@ -52,15 +54,15 @@ describe('tripLabel', () => {
 describe('buildStops and stopsOrDestination', () => {
   it('puts the destination first with its listed country, then the extra cities', () => {
     expect(buildStops('hanoi', null, [{ city: 'Da Nang', country: 'Vietnam' }])).toEqual([
-      { city: 'Hanoi', country: 'Vietnam' },
-      { city: 'Da Nang', country: 'Vietnam' },
+      { city: 'Hanoi', country: 'Vietnam', nights: null },
+      { city: 'Da Nang', country: 'Vietnam', nights: null },
     ]);
   });
 
   it('uses the chosen country for a place the list does not know, and gives an unknown extra city the trip country', () => {
     expect(buildStops('Sapa Valley', 'Vietnam', [{ city: 'Mystery Bay', country: null }])).toEqual([
-      { city: 'Sapa Valley', country: 'Vietnam' },
-      { city: 'Mystery Bay', country: 'Vietnam' },
+      { city: 'Sapa Valley', country: 'Vietnam', nights: null },
+      { city: 'Mystery Bay', country: 'Vietnam', nights: null },
     ]);
   });
 
@@ -138,7 +140,7 @@ describe('editing a trip with stops', () => {
       fakeSupabase({ 'trips.select': [row('Hanoi', [{ city: 'Hoi An', country: 'Vietnam', position: 1 }, { city: 'Hanoi', country: 'Vietnam', position: 0 }])] }).client,
       't1',
     );
-    expect(listed.input.extraStops).toEqual([{ city: 'Hoi An', country: 'Vietnam' }]);
+    expect(listed.input.extraStops).toEqual([{ city: 'Hoi An', country: 'Vietnam', nights: null }]);
     expect(listed.input.country).toBeNull();
 
     const typed = await fetchTripEditData(fakeSupabase({ 'trips.select': [row('Sapa Valley', [{ city: 'Sapa Valley', country: 'Vietnam', position: 0 }])] }).client, 't1');
@@ -179,7 +181,8 @@ describe('the name on cards', () => {
 function Harness({ destination, initialExtra = [] as TripStop[], initialCountry = null as string | null }: { destination: string; initialExtra?: TripStop[]; initialCountry?: string | null }) {
   const [extra, setExtra] = useState<TripStop[]>(initialExtra);
   const [country, setCountry] = useState<string | null>(initialCountry);
-  return <StopsField destination={destination} country={country} onCountryChange={setCountry} extraStops={extra} onExtraStopsChange={setExtra} />;
+  const [firstNights, setFirstNights] = useState<number | null>(null);
+  return <StopsField destination={destination} country={country} onCountryChange={setCountry} extraStops={extra} onExtraStopsChange={setExtra} firstNights={firstNights} onFirstNightsChange={setFirstNights} />;
 }
 
 describe('StopsField', () => {
@@ -211,5 +214,85 @@ describe('StopsField', () => {
     expect(screen.getByTestId('stops-country')).toHaveTextContent(/Vietnam/);
     await fireEvent.press(screen.getByTestId('stops-country-change'));
     await waitFor(() => expect(screen.getByTestId('stops-country-search')).toBeTruthy());
+  });
+});
+
+describe('stopForDay', () => {
+  const stops: TripStop[] = [
+    { city: 'Hanoi', country: 'Vietnam', nights: 3 },
+    { city: 'Hoi An', country: 'Vietnam', nights: 2 },
+    { city: 'Da Nang', country: 'Vietnam' },
+  ];
+
+  it('puts each day in the city it is spent in: N nights cover N days, the last stop covers the rest', () => {
+    const day = (date: string) => stopForDay(stops, '2027-06-10', date);
+    expect(day('2027-06-10')).toEqual({ city: 'Hanoi', dayNumber: 1 });
+    expect(day('2027-06-12')).toEqual({ city: 'Hanoi', dayNumber: 3 });
+    expect(day('2027-06-13')).toEqual({ city: 'Hoi An', dayNumber: 4 });
+    expect(day('2027-06-14')).toEqual({ city: 'Hoi An', dayNumber: 5 });
+    expect(day('2027-06-15')).toEqual({ city: 'Da Nang', dayNumber: 6 });
+    expect(day('2027-06-30')).toEqual({ city: 'Da Nang', dayNumber: 21 });
+  });
+
+  it('gives no label for one stop, no start date, a day before the trip, or a missing night count', () => {
+    expect(stopForDay([stops[0]], '2027-06-10', '2027-06-10')).toBeNull();
+    expect(stopForDay(stops, null, '2027-06-10')).toBeNull();
+    expect(stopForDay(stops, '2027-06-10', '2027-06-09')).toBeNull();
+    expect(stopForDay([{ city: 'A', country: null }, { city: 'B', country: null }], '2027-06-10', '2027-06-10')).toBeNull();
+  });
+});
+
+describe('nights on stops', () => {
+  it('keeps nights on the first city and the extra ones when building and saving stops', async () => {
+    const built = buildStops('Hanoi', null, [{ city: 'Hoi An', country: null, nights: 2 }, { city: 'Da Nang', country: null }], 3);
+    expect(built.map((s) => s.nights)).toEqual([3, 2, null]);
+    const { client, calls } = fakeSupabase({});
+    await saveTripStops(client, 't1', built);
+    expect((calls[0].values as { p_stops: { nights: number | null }[] }).p_stops.map((s) => s.nights)).toEqual([3, 2, null]);
+  });
+
+  it('loads the nights back for editing', async () => {
+    const { client } = fakeSupabase({
+      'trips.select': [{ data: { id: 't1', owner_id: 'u1', destination: 'Hanoi', start_date: '2027-06-10', end_date: '2027-06-20', currency: 'INR', budget_allocated_minor: 0, plan_b_body: null, trip_members: [], expenses: [], repayments: [], trip_stops: [{ city: 'Hanoi', country: 'Vietnam', nights: 3, position: 0 }, { city: 'Hoi An', country: 'Vietnam', nights: null, position: 1 }] } }],
+    });
+    const loaded = await fetchTripEditData(client, 't1');
+    expect(loaded.input.firstNights).toBe(3);
+    expect(loaded.input.extraStops).toEqual([{ city: 'Hoi An', country: 'Vietnam', nights: null }]);
+  });
+});
+
+describe('the Itinerary day label', () => {
+  const day = { id: 'd1', trip_id: 't1', date: '2027-06-13', day_budget_minor: null };
+  const stops: TripStop[] = [{ city: 'Hanoi', country: 'Vietnam', nights: 3 }, { city: 'Hoi An', country: 'Vietnam' }];
+
+  it('shows the day number and city for a trip with nights set, and nothing otherwise', () => {
+    const withLabel = assembleItineraryProps({ trip: TRIP, days: [day], activities: [], expenses: [], stops }, 'en-IN');
+    expect(withLabel.days[0].dayLabel).toBe('Day 4 · Hoi An');
+    const plain = assembleItineraryProps({ trip: TRIP, days: [day], activities: [], expenses: [] }, 'en-IN');
+    expect(plain.days[0].dayLabel).toBeUndefined();
+  });
+
+  it('shows the label on the screen', async () => {
+    const props = assembleItineraryProps({ trip: TRIP, days: [day], activities: [], expenses: [], stops }, 'en-IN');
+    await renderScreen(<ItineraryScreen {...props} onBack={() => {}} />);
+    expect(screen.getByTestId('itinerary-day-label')).toHaveTextContent('Day 4 · Hoi An');
+  });
+});
+
+describe('StopsField nights', () => {
+  it('shows nights only once there is a second city, and steps them up and down', async () => {
+    await renderScreen(<Harness destination="Hanoi" />);
+    expect(screen.queryByTestId('stops-nights')).toBeNull();
+    await fireEvent.press(screen.getByTestId('stops-add'));
+    await fireEvent.changeText(screen.getByTestId('stops-city-search'), 'da nan');
+    await fireEvent.press(screen.getByTestId('stops-city-option-da-nang'));
+    expect(screen.getByTestId('stops-nights-0-value')).toHaveTextContent('Not set');
+    expect(screen.queryByTestId('stops-nights-1')).toBeNull(); // the last city is the rest of the trip
+    await fireEvent.press(screen.getByTestId('stops-nights-0-plus'));
+    await fireEvent.press(screen.getByTestId('stops-nights-0-plus'));
+    expect(screen.getByTestId('stops-nights-0-value')).toHaveTextContent('2 nights');
+    await fireEvent.press(screen.getByTestId('stops-nights-0-minus'));
+    await fireEvent.press(screen.getByTestId('stops-nights-0-minus'));
+    expect(screen.getByTestId('stops-nights-0-value')).toHaveTextContent('Not set');
   });
 });

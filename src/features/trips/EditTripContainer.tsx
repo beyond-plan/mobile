@@ -80,6 +80,8 @@ function EditTripForm({ source, onBack }: { source: TripEditSource; onBack: () =
         onCountryChange: (country) => set({ country }),
         extra: input.extraStops ?? [],
         onExtraChange: (extraStops) => set({ extraStops }),
+        firstNights: input.firstNights ?? null,
+        onFirstNightsChange: (firstNights) => set({ firstNights }),
       }}
       startDate={input.startDate}
       onStartDateChange={(startDate) => set({ startDate })}

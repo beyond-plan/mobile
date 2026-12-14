@@ -18,6 +18,9 @@ type Props = {
   /** More cities after the destination, in order. */
   extraStops: readonly TripStop[];
   onExtraStopsChange: (stops: TripStop[]) => void;
+  /** Nights in the destination (the first city). */
+  firstNights: number | null;
+  onFirstNightsChange: (nights: number | null) => void;
   disabled?: boolean;
 };
 
@@ -26,7 +29,7 @@ type Props = {
  * and "Add another city" for the rest of the trip. A trip is one country with its cities, so a typed city takes
  * the trip's country. No approved design exists; built from the existing field, chip and card styles.
  */
-export function StopsField({ destination, country, onCountryChange, extraStops, onExtraStopsChange, disabled = false }: Props) {
+export function StopsField({ destination, country, onCountryChange, extraStops, onExtraStopsChange, firstNights, onFirstNightsChange, disabled = false }: Props) {
   const [countryQuery, setCountryQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [cityQuery, setCityQuery] = useState('');
@@ -108,6 +111,28 @@ export function StopsField({ destination, country, onCountryChange, extraStops, 
         </View>
       ) : null}
 
+      {extraStops.length > 0 ? (
+        <View style={{ gap: spacing.grid }} testID="stops-nights">
+          <AppText variant="labelEmphasis" tone="white">
+            How many nights in each? (optional)
+          </AppText>
+          <NightsRow city={destination} nights={firstNights} onChange={onFirstNightsChange} disabled={disabled} testID="stops-nights-0" />
+          {extraStops.slice(0, -1).map((s, i) => (
+            <NightsRow
+              key={`${s.city}-${i}`}
+              city={s.city}
+              nights={s.nights ?? null}
+              onChange={(nights) => onExtraStopsChange(extraStops.map((x, j) => (j === i ? { ...x, nights } : x)))}
+              disabled={disabled}
+              testID={`stops-nights-${i + 1}`}
+            />
+          ))}
+          <AppText variant="caption" tone="secondary">
+            {extraStops[extraStops.length - 1].city} is the rest of the trip. With nights set, the Itinerary shows which city each day is in.
+          </AppText>
+        </View>
+      ) : null}
+
       {adding ? (
         <View style={{ gap: spacing.grid }}>
           <TextField
@@ -141,6 +166,40 @@ export function StopsField({ destination, country, onCountryChange, extraStops, 
           Add another city
         </AppText>
       ) : null}
+    </View>
+  );
+}
+
+/** A city with a small minus, the nights and a plus. Minus on one night clears it. */
+function NightsRow({ city, nights, onChange, disabled, testID }: { city: string; nights: number | null; onChange: (nights: number | null) => void; disabled: boolean; testID: string }) {
+  const step = (by: number) => {
+    const next = (nights ?? 0) + by;
+    onChange(next < 1 ? null : Math.min(next, 365));
+  };
+  return (
+    <View className="flex-row items-center" style={{ gap: spacing.grid }} testID={testID}>
+      <AppText variant="body" className="flex-1">
+        {city}
+      </AppText>
+      <PressableOpacity
+        onPress={disabled || nights === null ? undefined : () => step(-1)}
+        accessibilityRole="button"
+        accessibilityLabel={`Fewer nights in ${city}`}
+        testID={`${testID}-minus`}
+        className="min-h-touch min-w-touch items-center justify-center rounded-full border border-border">
+        <AppText variant="labelEmphasis">−</AppText>
+      </PressableOpacity>
+      <AppText variant="label" tone={nights === null ? 'secondary' : 'white'} testID={`${testID}-value`}>
+        {nights === null ? 'Not set' : `${nights} ${nights === 1 ? 'night' : 'nights'}`}
+      </AppText>
+      <PressableOpacity
+        onPress={disabled ? undefined : () => step(1)}
+        accessibilityRole="button"
+        accessibilityLabel={`More nights in ${city}`}
+        testID={`${testID}-plus`}
+        className="min-h-touch min-w-touch items-center justify-center rounded-full border border-border">
+        <AppText variant="labelEmphasis">+</AppText>
+      </PressableOpacity>
     </View>
   );
 }

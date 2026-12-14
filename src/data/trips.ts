@@ -47,6 +47,8 @@ export type CreateTripInput = {
   country?: string | null;
   /** More cities after the destination, in order. */
   extraStops?: TripStop[];
+  /** Nights in the destination (the first city), if given. */
+  firstNights?: number | null;
 };
 
 /** Matches the database rule (supabase/migrations/20261207000000_trip_plan_b_length.sql). */
@@ -162,7 +164,7 @@ export async function createTrip(
 
   // Only a trip with several cities, or a country the list doesn't know, has anything to save; otherwise the
   // destination is the one stop.
-  const stops = buildStops(input.destination, input.country, input.extraStops);
+  const stops = buildStops(input.destination, input.country, input.extraStops, input.firstNights);
   if (input.country != null || stops.length > 1) {
     try {
       await saveTripStops(supabase, trip.id, stops);

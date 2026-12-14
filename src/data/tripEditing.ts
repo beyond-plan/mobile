@@ -47,7 +47,7 @@ function toAmountText(minor: number, currency: string): string {
 export async function fetchTripEditData(supabase: Client, tripId: string): Promise<TripEditSource> {
   const { data, error } = await supabase
     .from('trips')
-    .select('id, owner_id, destination, start_date, end_date, currency, budget_allocated_minor, plan_b_body, trip_members(user_id), expenses(id), repayments(id), trip_stops(city, country, position)')
+    .select('id, owner_id, destination, start_date, end_date, currency, budget_allocated_minor, plan_b_body, trip_members(user_id), expenses(id), repayments(id), trip_stops(city, country, nights, position)')
     .eq('id', tripId)
     .single();
   if (error) throw error;
@@ -70,12 +70,13 @@ export async function fetchTripEditData(supabase: Client, tripId: string): Promi
 }
 
 /** The form's country and extra cities from the stored stops (the first stop is the destination itself). */
-function stopFields(destination: string, rows: readonly { city: string; country: string | null; position: number }[]): Pick<CreateTripInput, 'country' | 'extraStops'> {
+function stopFields(destination: string, rows: readonly { city: string; country: string | null; nights?: number | null; position: number }[]): Pick<CreateTripInput, 'country' | 'extraStops' | 'firstNights'> {
   const stops = [...rows].sort((a, b) => a.position - b.position);
   const first = stops[0];
   return {
     country: first && destinationCountry(destination) === null ? first.country : null,
-    extraStops: stops.slice(1).map((s) => ({ city: s.city, country: s.country })),
+    firstNights: first?.nights ?? null,
+    extraStops: stops.slice(1).map((s) => ({ city: s.city, country: s.country, nights: s.nights ?? null })),
   };
 }
 
@@ -133,7 +134,7 @@ export async function updateTrip(supabase: Client, tripId: string, input: Create
 
   // Only the Edit trip form sends the stops; tests and other callers that don't leave them as they are.
   if (input.extraStops !== undefined) {
-    await saveTripStops(supabase, tripId, buildStops(input.destination, input.country, input.extraStops));
+    await saveTripStops(supabase, tripId, buildStops(input.destination, input.country, input.extraStops, input.firstNights));
   }
 
   if (outside.length > 0) {

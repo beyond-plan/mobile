@@ -1,6 +1,6 @@
 # Trip stops and Trail Stamps (scope)
 
-Status: proposed 2026-12-14, decisions taken the same day (all recommendations accepted). **Phase 1a built 2026-12-14** (stops, Create and Edit trip, card names); migration `20261225000000_trip_stops.sql` applied to dev (access check 396 checks, 0 failing). Phases 1b and 2 to 4 not started.
+Status: proposed 2026-12-14, decisions taken the same day (all recommendations accepted). **Phase 1a built and applied to dev 2026-12-14** (stops, Create and Edit trip, card names; access check 396 checks, 0 failing). **Phase 1b built 2026-12-14** (nights per city and the Itinerary day label); migration `20261226000000_trip_stop_nights.sql` applied to dev (access check 400 checks, 0 failing). Phases 2 to 4 not started.
 
 ## The problem
 
@@ -170,3 +170,11 @@ country name), access-check SQL, privacy policy and help text, STATUS.md.
 - **An extra city the list doesn't know takes the trip's country.** A suggested city in another country keeps its own.
 - **Hoi An was added** to the suggested destinations (it was missing).
 - **Deferred to phase 1b:** stop dates and the itinerary day labels ("Day 4 · Hoi An"); per-country checklist merging and per-country visa hints for trips that span countries (such trips use the first stop's country for now).
+
+## As built in phase 1b
+
+- **Nights, not dates.** Each city except the last has an optional number of nights (a small minus, the number and a plus, under "How many nights in each?"; it appears once there is a second city). The last city is the rest of the trip. Days are worked out from the trip's start date, so changing the trip's dates moves the days with it.
+- **How days map to cities:** a city with N nights covers N days from the day you arrive; the last city covers the rest. Hanoi 3 nights from June 10 means Hanoi on June 10 to 12 and the next city from June 13.
+- **Itinerary:** under the day selector, "Day 4 · Hoi An" in ivory. It shows only when the trip has several cities, a start date, and every city but the last has nights. Otherwise nothing changes.
+- **Database:** one new optional column `trip_stops.nights` (1 to 365) and the same `set_trip_stops` function accepting it. The older `starts_on` / `ends_on` columns stay but are unused.
+- **Still deferred:** per-country checklist merging and per-country visa hints for a trip that spans countries (it uses the first city's country), and a separate "which city" when adding an activity (a new activity just takes its day).

@@ -95,6 +95,8 @@ export type ItineraryDay = {
   date: string;
   /** YYYY-MM-DD, so "Add activity" can default to the selected day. Absent in sample fixtures. */
   isoDate?: string;
+  /** "Day 4 · Hoi An", for a trip with several cities and nights set. */
+  dayLabel?: string;
   budget: DayBudgetSummary | null;
   activities: readonly ItineraryActivity[];
 };
@@ -185,6 +187,12 @@ export function ItineraryScreen({ locale, days, initialDayKey, planB, onBack, on
       <TitleBlock title="Itinerary" subtitle="Your day-by-day travel plan" />
 
       {days.length > 0 ? <DaySelector days={days} selectedKey={day.key} onSelect={setDayKey} /> : null}
+
+      {day?.dayLabel ? (
+        <AppText variant="labelEmphasis" tone="ivory" testID="itinerary-day-label">
+          {day.dayLabel}
+        </AppText>
+      ) : null}
 
       {day?.budget ? <DayBudgetCard locale={locale} {...day.budget} /> : null}
 

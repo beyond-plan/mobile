@@ -6,6 +6,8 @@ The text lives in one place, `src/content/privacyPolicy.ts`. The in-app Privacy 
 
 ## Blanks to fill in
 
+**Filled 2026-12-14 (user decisions):** minimum age 13; deletion request by email completed within 30 days; rights wording names India's DPDP Act 2023 and, for people in the EU or UK, the GDPR; email provider is Supabase's built-in sender for now (change it when custom SMTP is chosen). **Still blank:** operator name, country, contact email, effective date.
+
 Fill each in once, in `POLICY_DETAILS` at the top of `src/content/privacyPolicy.ts`; the policy, the app and the website all use it.
 
 | Blank | What to put |

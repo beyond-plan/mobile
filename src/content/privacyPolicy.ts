@@ -16,10 +16,10 @@ export const POLICY_DETAILS = {
   operatorName: '[OPERATOR NAME]',
   country: '[COUNTRY]',
   contactEmail: '[CONTACT EMAIL]',
-  emailProvider: '[EMAIL PROVIDER]',
-  deletionPeriod: '[DELETION PERIOD]',
-  rightsUnderLaw: '[RIGHTS UNDER APPLICABLE LAW]',
-  minimumAge: '[MINIMUM AGE]',
+  emailProvider: 'Supabase, our sign-in provider,',
+  deletionPeriod: '30 days',
+  rightsUnderLaw: 'These rights come from India’s Digital Personal Data Protection Act, 2023 and, if you are in the EU or the UK, from the GDPR. You can also complain to your local data protection authority',
+  minimumAge: '13',
 };
 
 const D = POLICY_DETAILS;

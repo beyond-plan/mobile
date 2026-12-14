@@ -1,11 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { COUNTRY_CODES, NOT_COUNTED_AS_COUNTRIES } from '@/data/countryCodes';
 import { COUNTRIES } from '@/data/emergencyCard';
 import { buildTrailStamps, COUNTRIES_IN_THE_WORLD, fetchTrailStamps, flagFor, monthYear, type StampStop, type StampTrip } from '@/data/trailStamps';
 import { TrailStampsScreen } from '@/features/profile/TrailStampsScreen';
+import { AddVisitedPlaceScreen } from '@/features/profile/AddVisitedPlaceScreen';
+import { fetchProfileStats } from '@/data/profileStats';
+import { addVisitedPlace, fetchVisitedPlaces, removeVisitedPlace, validateVisitedPlace, type VisitedPlace } from '@/data/visitedPlaces';
 import { fakeSupabase } from '@/test-support/fakeSupabase';
 
 const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -148,5 +151,92 @@ describe('Trail Stamps screen', () => {
     await renderScreen(<TrailStampsScreen {...base} data={buildTrailStamps([], [], TODAY)} />);
     expect(screen.getByTestId('trail-stamps-empty')).toBeTruthy();
     expect(screen.queryByText('Up next')).toBeNull();
+  });
+});
+
+describe('places I have been', () => {
+  const place = (id: string, country: string, city: string | null, year: number | null): VisitedPlace => ({ id, country, city, year });
+
+  it('checks what was typed: a country from the list, an optional city, an optional year not in the future', () => {
+    expect(validateVisitedPlace({ country: 'Japan', city: '  Kyoto ', year: '2019' }, 2026).value).toEqual({ country: 'Japan', city: 'Kyoto', year: 2019 });
+    expect(validateVisitedPlace({ country: 'Japan', city: '', year: '' }, 2026).value).toEqual({ country: 'Japan', city: null, year: null });
+    expect(validateVisitedPlace({ country: 'Atlantis', city: '', year: '' }, 2026).errors.country).toBeTruthy();
+    expect(validateVisitedPlace({ country: '', city: '', year: '' }, 2026).value).toBeNull();
+    expect(validateVisitedPlace({ country: 'Japan', city: '', year: '2027' }, 2026).errors.year).toBeTruthy();
+    expect(validateVisitedPlace({ country: 'Japan', city: '', year: '1899' }, 2026).errors.year).toBeTruthy();
+    expect(validateVisitedPlace({ country: 'Japan', city: '', year: '20x9' }, 2026).errors.year).toBeTruthy();
+    expect(validateVisitedPlace({ country: 'Japan', city: 'x'.repeat(81), year: '' }, 2026).errors.city).toBeTruthy();
+  });
+
+  it('adds, lists and removes the places', async () => {
+    const { client, calls } = fakeSupabase({ 'visited_places.select': [{ data: [{ id: 'p1', country: 'Japan', city: 'Kyoto', year: 2019 }] }] });
+    expect(await fetchVisitedPlaces(client)).toEqual([place('p1', 'Japan', 'Kyoto', 2019)]);
+    await addVisitedPlace(client, { country: 'Peru', city: null, year: 2015 });
+    await removeVisitedPlace(client, 'p1');
+    expect(calls[1]).toMatchObject({ table: 'visited_places', op: 'insert', values: { country: 'Peru', city: null, year: 2015 } });
+    expect(calls[2]).toMatchObject({ table: 'visited_places', op: 'delete', filters: [['eq', 'id', 'p1']] });
+    await expect(addVisitedPlace(fakeSupabase({ 'visited_places.insert': [{ error: { message: 'x' } }] }).client, { country: 'Peru', city: null, year: null })).rejects.toBeTruthy();
+  });
+
+  it('merges them with trips: same country once, a stamp of their own otherwise, newest year first', () => {
+    const trips = [trip('viet', 'Hanoi', '2026-06-01', '2026-06-15', 'Vietnam')];
+    const result = buildTrailStamps(trips, [stop('viet', 'Hanoi')], TODAY, [place('a', 'Vietnam', 'Sapa', 2012), place('b', 'Japan', 'Kyoto', 2019), place('c', 'Peru', null, null), place('d', 'Japan', 'Osaka', 2021)]);
+    expect(result.stamps.map((s) => s.country)).toEqual(['Vietnam', 'Japan', 'Peru']);
+    const vietnam = result.stamps[0];
+    expect(vietnam.cities).toEqual(['Hanoi', 'Sapa']);
+    expect(vietnam.year).toBe(2026);
+    expect(vietnam.addedByYou).toBe(false);
+    const japan = result.stamps[1];
+    expect(japan).toMatchObject({ cities: ['Kyoto', 'Osaka'], year: 2021, addedByYou: true, tripIds: [] });
+    expect(result.countries).toBe(3);
+    expect(result.cities).toBe(4);
+    expect(result.added).toHaveLength(4);
+  });
+
+  it('counts them in the Profile numbers and still works when they cannot be read', async () => {
+    const trips = [{ id: 'g', destination: 'Goa', destination_label: null, start_date: '2026-01-01', end_date: '2026-01-02', status: 'completed' }];
+    const ok = fakeSupabase({ 'trips.select': [{ data: trips }], 'visited_places.select': [{ data: [{ id: 'p', country: 'Japan', city: 'Kyoto', year: 2019 }] }] });
+    expect(await fetchProfileStats(ok.client, TODAY)).toMatchObject({ countries: 2, cities: 2 });
+    const broken = fakeSupabase({ 'trips.select': [{ data: trips }], 'visited_places.select': [{ error: { message: 'x' } }] });
+    expect(await fetchProfileStats(broken.client, TODAY)).toMatchObject({ countries: 1, cities: 1 });
+  });
+
+  const base = { errorMessage: null, onRetry: jest.fn(), onBack: jest.fn() };
+  const withAdded = buildTrailStamps([], [], TODAY, [place('p1', 'Japan', 'Kyoto', 2019)]);
+
+  it('shows an added place with its label, a list to remove from, and the add button', async () => {
+    const removed: string[] = [];
+    const onAddPlace = jest.fn();
+    await renderScreen(<TrailStampsScreen {...base} data={withAdded} onAddPlace={onAddPlace} onRemovePlace={(id) => removed.push(id)} />);
+    expect(screen.getByText('Added by you · 2019')).toBeTruthy();
+    expect(screen.getByLabelText('Japan, 2019, Kyoto, added by you')).toBeTruthy();
+    expect(screen.getByText('Places you added')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('trail-stamps-remove-p1'));
+    await fireEvent.press(screen.getByTestId('trail-stamps-add'));
+    expect(removed).toEqual(['p1']);
+    expect(onAddPlace).toHaveBeenCalled();
+  });
+
+  it('lets a person add a first place from an empty page', async () => {
+    const onAddPlace = jest.fn();
+    await renderScreen(<TrailStampsScreen {...base} data={buildTrailStamps([], [], TODAY)} onAddPlace={onAddPlace} />);
+    await fireEvent.press(screen.getByTestId('trail-stamps-add'));
+    expect(onAddPlace).toHaveBeenCalled();
+  });
+
+  it('adds a place: search a country, pick it, then save', async () => {
+    const Form = () => {
+      const [country, setCountry] = useState('');
+      return (
+        <AddVisitedPlaceScreen country={country} onCountryChange={setCountry} city="" onCityChange={jest.fn()} year="" onYearChange={jest.fn()} errors={{}} saving={false} errorMessage={null} onSave={onSave} onBack={jest.fn()} />
+      );
+    };
+    const onSave = jest.fn();
+    await renderScreen(<Form />);
+    await fireEvent.changeText(screen.getByTestId('add-visited-place-country-search'), 'jap');
+    await fireEvent.press(screen.getByTestId('add-visited-place-country-option-Japan'));
+    expect(screen.getByTestId('add-visited-place-country')).toHaveTextContent('Japan');
+    await fireEvent.press(screen.getByTestId('add-visited-place-save'));
+    expect(onSave).toHaveBeenCalled();
   });
 });

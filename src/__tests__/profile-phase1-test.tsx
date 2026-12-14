@@ -36,7 +36,7 @@ describe('profile stats', () => {
       'trip_stops.select': [{ data: [] }],
     });
     expect(await fetchProfileStats(client, '2026-06-10')).toEqual({ trips: 1, countries: 1, cities: 1, daysAway: 2, flags: ['🇮🇳'] });
-    expect(calls.map((c) => c.table).sort()).toEqual(['trip_stops', 'trips']);
+    expect(calls.map((c) => c.table).sort()).toEqual(['trip_stops', 'trips', 'visited_places']);
     await expect(fetchProfileStats(fakeSupabase({ 'trips.select': [{ error: { message: 'x' } }] }).client, '2026-06-10')).rejects.toBeTruthy();
   });
 });

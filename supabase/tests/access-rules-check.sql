@@ -104,6 +104,8 @@ begin
   -- A keeps a general document (private to A, never on any trip).
   insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes)
   values (a, 'identity', 'A passport', a || '/p.pdf', 'application/pdf', 100);
+  -- A has been to Japan before using the app.
+  insert into public.visited_places (user_id, country, city, year) values (a, 'Japan', 'Kyoto', 2019);
   update public.profiles set avatar_path = a || '/a.jpg' where id = a;
   update public.profiles set passport_country = 'India', passport_expires_on = '2031-04-18' where id = a;
   -- A has an emergency contact and medical details, and shares ONLY the contact with their trips.
@@ -336,6 +338,23 @@ begin
     ('B', 'records a file in A''s folder',   'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) values (@b, ''other'', ''x'', ''#a/y.pdf'', ''application/pdf'', 1)', 'refused'),
     ('B', 'uses an unknown category',        'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) values (@b, ''secret'', ''x'', ''#b/z.pdf'', ''application/pdf'', 1)', 'refused'),
     ('B', 'adds more than 30',               'insert into public.personal_documents (user_id, category, title, storage_path, mime_type, size_bytes) select @b, ''other'', ''x'', ''#b/'' || g || ''.pdf'', ''application/pdf'', 1 from generate_series(1, 31) g', 'refused'),
+    -- Places I've been (A has one; B is on A's trip, C is not)
+    ('A', 'lists own visited places',       'select count(*) from public.visited_places', 'n=1'),
+    ('B', 'lists A''s visited places',      'select count(*) from public.visited_places where user_id = @a', 'n=0'),
+    ('C', 'lists A''s visited places',      'select count(*) from public.visited_places where user_id = @a', 'n=0'),
+    ('anon', 'lists visited places',         'select count(*) from public.visited_places', 'blocked'),
+    ('A', 'adds own visited place',          'insert into public.visited_places (country, city, year) values (''Thailand'', ''Phuket'', 2020)', 'allowed'),
+    ('A', 'changes own visited place',       'update public.visited_places set year = 2018 where user_id = @a', 'allowed'),
+    ('A', 'removes own visited place',       'delete from public.visited_places where user_id = @a', 'allowed'),
+    ('B', 'adds a place as A',               'insert into public.visited_places (user_id, country) values (@a, ''Peru'')', 'blocked'),
+    ('B', 'changes A''s visited place',      'update public.visited_places set country = ''Nepal'' where user_id = @a', 'blocked'),
+    ('B', 'moves A''s place to B',           'update public.visited_places set user_id = @b where user_id = @a', 'blocked'),
+    ('A', 'moves own place to B',            'update public.visited_places set user_id = @b where user_id = @a', 'blocked'),
+    ('B', 'removes A''s visited place',      'delete from public.visited_places where user_id = @a', 'blocked'),
+    ('anon', 'adds a visited place',         'insert into public.visited_places (user_id, country) values (@a, ''Peru'')', 'blocked'),
+    ('B', 'adds a place with no country',    'insert into public.visited_places (country) values ('' '')', 'refused'),
+    ('B', 'adds a year in the future',       'insert into public.visited_places (country, year) values (''Peru'', 2300)', 'refused'),
+    ('B', 'adds more than 300',              'insert into public.visited_places (country) select ''Peru'' from generate_series(1, 301)', 'refused'),
     ('A', 'reads own passport details',     'select count(*) from public.profiles where id = @a and passport_country is not null', 'n=1'),
     ('B', 'reads A''s passport details',    'select count(*) from public.profiles where id = @a and passport_country is not null', 'n=0'),
     ('C', 'reads A''s passport expiry',     'select count(*) from public.profiles where id = @a and passport_expires_on is not null', 'n=0'),

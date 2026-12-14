@@ -121,3 +121,4 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 
 - **Trip stops, phase 1b** (2026-12-14): optional nights per city on Create and Edit trip, and a "Day 4 · Hoi An" label under the Itinerary day selector when every city but the last has nights. Migration `20261226000000_trip_stop_nights.sql` applied to dev.
 - 2026-12-14: Trail Stamps (phase 2) built: Profile card and `/trail-stamps` page (country photo cards, Up next), Profile numbers now Countries and Cities. No approved design; Trips card style reused. Awaiting review.
+- 2026-12-14: Trail Stamps phase 3: "Add a place I've been" form, "Added by you" stamps and a remove list; `visited_places` applied to dev. Awaiting review.

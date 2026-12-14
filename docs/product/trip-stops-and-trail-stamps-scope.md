@@ -1,6 +1,6 @@
 # Trip stops and Trail Stamps (scope)
 
-Status: proposed 2026-12-14, decisions taken the same day (all recommendations accepted). **Phase 1a built and applied to dev 2026-12-14** (stops, Create and Edit trip, card names; access check 396 checks, 0 failing). **Phase 1b built 2026-12-14** (nights per city and the Itinerary day label); migration `20261226000000_trip_stop_nights.sql` applied to dev (access check 400 checks, 0 failing). **Phase 2 (Trail Stamps page) built 2026-12-14**, no database change. Phases 3 and 4 not started.
+Status: proposed 2026-12-14, decisions taken the same day (all recommendations accepted). **Phase 1a built and applied to dev 2026-12-14** (stops, Create and Edit trip, card names; access check 396 checks, 0 failing). **Phase 1b built 2026-12-14** (nights per city and the Itinerary day label); migration `20261226000000_trip_stop_nights.sql` applied to dev (access check 400 checks, 0 failing). **Phase 2 (Trail Stamps page) built 2026-12-14**, no database change. **Phase 3 (Add a place I've been) built 2026-12-14**; migration `20261227000000_visited_places.sql` applied to dev (access check 416 checks, 0 failing). Phase 4 not started.
 
 ## The problem
 
@@ -188,3 +188,11 @@ country name), access-check SQL, privacy policy and help text, STATUS.md.
 - **Profile numbers:** "Places" became "Countries" and "Cities" (both from finished trips, the same as Trail Stamps), next to Trips and Days away.
 - **Flags** are emoji from a country-name to two-letter-code list; places with no flag (Abkhazia, Northern Cyprus, South Ossetia, Transnistria, Akrotiri and Dhekelia) show a stamp without one.
 - **Privacy policy:** no change needed yet (only data you already have); phase 3 adds the line about places you add yourself.
+
+## As built in phase 3
+
+- **Table `visited_places`:** country (by name, from the app's list), optional city, optional year (1900 to the current year), private to the person (read, add, change, remove only your own; owner column can't be changed), 300 per person, deleted with the account. No staff access.
+- **Page:** a pinned "Add a place I've been" button on Trail Stamps opens a form (country search, city, year). Added places join the same country's stamp (cities merged, newest year) or make their own, labelled "Added by you" when no finished trip is there. A "Places you added" list under the cards has a Remove button on each.
+- **Edit:** by removing and adding again (no separate edit form yet).
+- **Counts:** they count in the page header and the Profile Countries and Cities numbers. If they can't be read, the page still works from trips.
+- **Privacy policy and the Delete account list** now mention them.

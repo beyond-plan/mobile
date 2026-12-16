@@ -29,3 +29,10 @@
 - **Empty Home:** with no trips, Home shows one photo card, "Plan your first trip", with "Join a trip with an invite link" under it.
 - **Friends and expenses:** Add expense shows "Splitting with friends? Invite friends" on a trip with nobody to split with, and "Invite more friends" once splitting is on. Friends still need the app and an invite link; adding people by name only was considered and not chosen.
 - **Still to come (need files and words from the owner):** a short animation on every launch, and an "In memory of Jenny" page in Profile.
+
+## New logo and launch animation, 2026-12-16 (user decisions)
+
+- **The Route Buddy mascot replaces the apple-leaf T everywhere:** a walking pin character with a compass on its chest, shown with the Tomo name. App icon, Android icon layers (foreground, background, monochrome), in-app logo (Home, sign-in, About), still splash picture and the Play Store icon all use it. Source kit: `assets/brand/Tomo-Route-Buddy-Brand-Kit`; the apple-leaf T artwork is no longer used. Icon and splash changes appear only in a new build.
+- **Launch animation on every launch** (about 2.3 seconds, tap to skip): the mascot pops in, takes a few steps, the name slides up beneath it, then it fades into the app. It is drawn in code from the mascot and wordmark pictures (no animation file). With "reduce motion" on, it is a plain one-second fade. This fulfils the "short animation on every launch" item that was waiting on files and words.
+- The "In memory of Jenny" page is still waiting on the owner's words and photos.
+- Quality note: the kit's "Tomo" wordmark is 1105 px wide and shows stair-stepped edges when enlarged; fine at app sizes, replace with a higher-resolution or vector wordmark before using it large (feature graphic, posters).

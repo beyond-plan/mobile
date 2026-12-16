@@ -49,7 +49,7 @@ export const provisional = {
   /** The logo picture's height (its width follows the picture). */
   logo: {
     row: { height: 40 },
-    stacked: { height: 110 },
+    stacked: { height: 72 },
   },
   icon: { size: 24, smallSize: 16, strokeWidth: 1.75 },
   /** Loading placeholder block heights. */

@@ -6,9 +6,10 @@ import { Manrope_700Bold } from '@expo-google-fonts/manrope/700Bold';
 import { useFonts } from 'expo-font';
 import { ErrorBoundary as RouterErrorBoundary, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import 'react-native-reanimated';
 
+import { LaunchAnimation } from '@/features/common/LaunchAnimation';
 import { UpdateGate } from '@/features/common/UpdateGate';
 import { AppServices } from '@/lib/AppServices';
 import { noteCrash } from '@/lib/errorLog';
@@ -61,12 +62,8 @@ export default function RootLayout() {
 function RootLayoutNav() {
   // Splash stays up until the initial session lookup resolves too, so sign-in/tabs never flash.
   const { initializing } = useAuth();
-
-  useEffect(() => {
-    if (!initializing) {
-      SplashScreen.hideAsync();
-    }
-  }, [initializing]);
+  // The launch animation covers the app for about two seconds; the still splash picture goes once it is drawn.
+  const [introDone, setIntroDone] = useState(false);
 
   if (initializing) {
     return null;
@@ -98,6 +95,7 @@ function RootLayoutNav() {
         <Stack.Screen name="report-problem" options={{ headerShown: false }} />
       </Stack>
       <UpdateGate />
+      {introDone ? null : <LaunchAnimation onReady={() => SplashScreen.hideAsync()} onDone={() => setIntroDone(true)} />}
     </ThemeProvider>
   );
 }

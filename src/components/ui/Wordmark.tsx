@@ -9,11 +9,11 @@ type Props = {
 
 const LOGO = require('../../../assets/images/tomo-logo.png');
 /** Trimmed width ÷ height of the logo image. */
-const LOGO_RATIO = 1200 / 495;
+const LOGO_RATIO = 1200 / 307;
 
 /**
- * The Tomo logo: the apple-leaf T and the name, as one picture (user-supplied artwork, 2026-12-06,
- * replacing the pin logo). Announced to screen readers as one heading, "Tomo".
+ * The Tomo logo: the Route Buddy mascot and the name, as one picture (user-supplied artwork, 2026-12-16,
+ * replacing the apple-leaf T). Announced to screen readers as one heading, "Tomo".
  */
 export function Wordmark({ layout = 'row' }: Props) {
   const height = provisional.logo[layout].height;

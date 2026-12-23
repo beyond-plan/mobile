@@ -36,3 +36,8 @@
 - **Launch animation on every launch** (about 2.3 seconds, tap to skip): the mascot pops in, takes a few steps, the name slides up beneath it, then it fades into the app. It is drawn in code from the mascot and wordmark pictures (no animation file). With "reduce motion" on, it is a plain one-second fade. This fulfils the "short animation on every launch" item that was waiting on files and words.
 - The "In memory of Jenny" page is still waiting on the owner's words and photos.
 - Quality note: the kit's "Tomo" wordmark is 1105 px wide and shows stair-stepped edges when enlarged; fine at app sizes, replace with a higher-resolution or vector wordmark before using it large (feature graphic, posters).
+
+## Tomo Listen and a fifth tab, 2026-12-24 (user decisions)
+
+- **A new bottom tab, Listen** (icon `Languages`), between Trips and Budget: Home, Trips, Listen, Budget, Profile. This **overrides** the earlier rule that the global bar is exactly four tabs. Explore is still deferred.
+- **Tomo Listen** translates a nearby conversation into the person's language as chat bubbles: translated text only, nothing recorded or saved, microphone indicator always visible, no listening in the background. Scope, provider facts and phases: `docs/product/tomo-listen-scope.md`. No approved design exists for it: it uses existing components and is flagged for review.

@@ -28,8 +28,11 @@ import Coffee from 'lucide-react-native/icons/coffee';
 import Coins from 'lucide-react-native/icons/coins';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import House from 'lucide-react-native/icons/house';
+import Languages from 'lucide-react-native/icons/languages';
 import Layers2 from 'lucide-react-native/icons/layers-2';
 import MapPin from 'lucide-react-native/icons/map-pin';
+import Mic from 'lucide-react-native/icons/mic';
+import Pause from 'lucide-react-native/icons/pause';
 import Phone from 'lucide-react-native/icons/phone';
 import Mountain from 'lucide-react-native/icons/mountain';
 import Plane from 'lucide-react-native/icons/plane';
@@ -67,8 +70,11 @@ export {
   Coins,
   Ellipsis,
   House,
+  Languages,
   Layers2,
   MapPin,
+  Mic,
+  Pause,
   Mountain,
   Plane,
   Sparkles,

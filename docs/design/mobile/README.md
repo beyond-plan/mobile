@@ -19,7 +19,7 @@ No image has been upscaled or redrawn. Source images lack reliable 3× density m
 
 - Dark-only matte Tomo palette and typography are frozen. See `design-tokens.json` and `design-tokens.md`.
 - Reference canvas: 393 × 852 dp; responsive, not a fixed device constraint. 20 dp horizontal margin, 8 dp spacing grid, 18 dp standard card radius, minimum 48 dp touch targets.
-- Phase 1 global bottom navigation is exactly Home / Trips / Budget / Profile. Explore is deferred. Explore appears in the supplied screen references; do not implement it in the global Phase 1 bar. The Trip Overview screenshot also shows a separate five-item in-trip selector; see its screen spec and do not conflate it with global navigation.
+- Global bottom navigation was Home / Trips / Budget / Profile in Phase 1; **Listen was added as a fifth tab on 2026-12-24 (user decision): Home / Trips / Listen / Budget / Profile.** Explore is deferred. Explore appears in the supplied screen references; do not implement it in the global Phase 1 bar. The Trip Overview screenshot also shows a separate five-item in-trip selector; see its screen spec and do not conflate it with global navigation.
 - No gradients, glassmorphism, decorative artwork, default shadows, unapproved colors, or invented Tomo logo assets.
 - Use Lucide outline icons. Exact mappings are in `icon-mapping.md`; verify package exports before coding and do not add dependencies as part of this handoff.
 

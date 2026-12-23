@@ -1,5 +1,5 @@
-import { useContext, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useContext, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaView } from 'react-native-safe-area-context';
 
 import { visibleBanner } from '@/data/appSettings';
@@ -34,6 +34,9 @@ type Props = {
   sectionGap?: number;
   /** No side margins or top inset, so a photo can run to the edges; children add their own margins. */
   edgeToEdge?: boolean;
+  /** Lets a screen follow its own scrolling (a chat that keeps its newest message in view). Omit for every other screen. */
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>;
+  scrollProps?: Pick<ScrollViewProps, 'onScroll' | 'onContentSizeChange' | 'scrollEventThrottle'>;
   children: ReactNode;
   testID?: string;
 };
@@ -42,7 +45,7 @@ type Props = {
  * Screen shell: #0D0D0D background, 20 dp horizontal margin (approved token), respects the top safe
  * area. The bottom inset is owned by the tab bar shell, which is wired in the screen phase.
  */
-export function Screen({ header, footer, growContent, sectionGap = provisional.layout.stack, edgeToEdge = false, children, testID }: Props) {
+export function Screen({ header, footer, growContent, sectionGap = provisional.layout.stack, edgeToEdge = false, scrollRef, scrollProps, children, testID }: Props) {
   const staleSince = useStaleSince();
   const waiting = usePendingChanges().length;
   const dropped = useDroppedChanges();
@@ -55,6 +58,8 @@ export function Screen({ header, footer, growContent, sectionGap = provisional.l
     <>
       {header ? <View className="px-screen">{header}</View> : null}
       <ScrollView testID="screen-scroll"
+        ref={scrollRef}
+        {...scrollProps}
         className="flex-1"
         contentContainerClassName={`${edgeToEdge ? '' : 'px-screen'} ${footer ? '' : 'pb-screen'}`}
         contentContainerStyle={{ gap: sectionGap, ...(growContent ? { flexGrow: 1 } : null), ...(!footer && bottomInset > 0 ? { paddingBottom: spacing.screenMargin + bottomInset } : null) }}

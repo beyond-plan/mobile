@@ -1,7 +1,7 @@
 # Interaction and navigation guidance
 
 ## Approved Phase 1 navigation
-- Main tabs: Home, Trips, Budget, Profile.
+- Main tabs: Home, Trips, Listen, Budget, Profile (Listen added 2026-12-24, user decision; it was Home, Trips, Budget, Profile before).
 - Explore is explicitly deferred. It appears in two supplied screenshot captures, but these are visual references from an earlier scope. Use the four-tab Home reference and written product decision as the Phase 1 navigation contract.
 - Itinerary is reached from Home shortcut and relevant trip context; exact route identifiers are not specified here. Follow existing project routes if present.
 

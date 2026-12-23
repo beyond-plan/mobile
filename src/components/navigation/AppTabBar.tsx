@@ -2,13 +2,14 @@ import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 
 import { TabBar, type TabItem } from '@/components/ui';
-import { BriefcaseBusiness, House, Layers2, UserRound } from '@/components/ui/icons';
+import { BriefcaseBusiness, House, Languages, Layers2, UserRound } from '@/components/ui/icons';
 import { provisional } from '@/theme/provisional';
 
-/** Phase 1 tabs, in order. Explore is deferred and intentionally absent. */
+/** Tabs, in order. Explore is deferred and intentionally absent. Listen was added 2026-12-24 (user decision). */
 export const PHASE1_TABS = [
   { key: 'index', label: 'Home', icon: House },
   { key: 'trips', label: 'Trips', icon: BriefcaseBusiness },
+  { key: 'listen', label: 'Listen', icon: Languages },
   { key: 'budget', label: 'Budget', icon: Layers2 },
   { key: 'profile', label: 'Profile', icon: UserRound },
 ] as const satisfies readonly TabItem<string>[];

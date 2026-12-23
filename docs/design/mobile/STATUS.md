@@ -123,3 +123,4 @@ Renamed Prava, then Jenny, then **Tomo**. App id `com.tomo.travel`, link scheme 
 - 2026-12-14: Trail Stamps (phase 2) built: Profile card and `/trail-stamps` page (country photo cards, Up next), Profile numbers now Countries and Cities. No approved design; Trips card style reused. Awaiting review.
 - 2026-12-14: Trail Stamps phase 3: "Add a place I've been" form, "Added by you" stamps and a remove list; `visited_places` applied to dev. Awaiting review.
 - 2026-12-16: New Route Buddy logo and icons replace the apple-leaf T; launch animation added (`LaunchAnimation`, plays on every launch, tap to skip). Awaiting review on a phone (new build needed for the icon and splash).
+- 2026-12-24: Tomo Listen phase 2: new Listen tab and screens (start, listening, paused, ended, error) with sample translations; session manager, sentence cutting and tests. No audio, provider or backend yet (phases 3 and 4). No approved design; awaiting review.

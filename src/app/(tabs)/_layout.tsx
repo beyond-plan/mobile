@@ -6,7 +6,7 @@ import { UnderTabsContext } from '@/lib/underTabs';
 import { peekPendingInvite } from '@/lib/pendingInvite';
 import { useAuth } from '@/lib/supabase/AuthProvider';
 
-/** Phase 1 four-tab shell: Home / Trips / Budget / Profile. Explore is deferred. */
+/** Tab shell: Home / Trips / Listen / Budget / Profile (Listen added 2026-12-24, user decision). Explore is deferred. */
 export default function TabLayout() {
   const { session, initializing } = useAuth();
 
@@ -21,6 +21,7 @@ export default function TabLayout() {
       <Tabs tabBar={(props) => <AppTabBar {...props} />} screenOptions={{ headerShown: false }}>
         <Tabs.Screen name="index" options={{ title: 'Home' }} />
         <Tabs.Screen name="trips" options={{ title: 'Trips' }} />
+        <Tabs.Screen name="listen" options={{ title: 'Listen' }} />
         <Tabs.Screen name="budget" options={{ title: 'Budget' }} />
         <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
       </Tabs>

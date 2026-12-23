@@ -48,5 +48,8 @@ Use Lucide outline icons; verify these exact component exports exist in the pack
 | Activity type picker chevron (Activity form) | `ChevronDown` (reused from Create Trip) |
 | Checklist item, to do | `Circle` (added for the checklist, user decision 2026-12-03) |
 | Checklist item, done | `CircleCheck` (added for the checklist, user decision 2026-12-03) |
+| Listen tab | `Languages` (added for Tomo Listen, user decision 2026-12-24) |
+| Microphone-on indicator (Listen) | `Mic` (added for Tomo Listen, 2026-12-24) |
+| Pause listening (Listen) | `Pause` (added for Tomo Listen, 2026-12-24) |
 
 Some screenshot glyphs may resemble other symbols or use custom strokes. Treat names above as implementation candidates, not pixel-perfect validation. Do not recreate screenshot destination photography or the Tomo wordmark as icon assets. No individual SVG files are supplied; use the installed Lucide registry.

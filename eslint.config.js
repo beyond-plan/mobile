@@ -8,7 +8,7 @@ const colorMessage =
 
 module.exports = defineConfig([
   // admin/ is a separate web app with its own build (admin/README.md).
-  globalIgnores(['dist/*', '.expo/*', 'admin/**']),
+  globalIgnores(['dist/*', '.expo/*', 'admin/**', 'supabase/functions/**']),
   expoConfig,
   {
     // Test-only helpers run in Node under Jest.

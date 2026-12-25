@@ -50,6 +50,17 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     [
+      '@siteed/audio-studio',
+      {
+        // Listening stops when the app leaves the screen, so no background recording, notifications, phone-state or Bluetooth permissions.
+        enableBackgroundAudio: false,
+        enableNotifications: false,
+        enablePhoneStateHandling: false,
+        enableDeviceDetection: false,
+        iosConfig: { microphoneUsageDescription: 'Tomo uses the microphone to translate what people around you are saying. Audio is never saved.' },
+      },
+    ],
+    [
       'expo-splash-screen',
       {
         image: './assets/images/Tomo-Android-Foreground-432.png',

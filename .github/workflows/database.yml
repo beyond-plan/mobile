@@ -31,7 +31,7 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0 # pinned so CI does not depend on a GitHub API lookup; bump on purpose
 
       # Applies every migration in order. If one fails to apply on a fresh database, this step fails.
       # Services the check doesn't need are left out to start faster; sign-in and storage stay, because

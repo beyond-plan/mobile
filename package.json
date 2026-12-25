@@ -78,5 +78,8 @@
       "^lucide-react-native/icons/(.*)$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/icons/$1.js"
     }
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "css-select": "^7.0.0"
+  }
 }
